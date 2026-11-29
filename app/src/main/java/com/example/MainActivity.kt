@@ -1,0 +1,187 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.features.regions.RegionCatalog
+import com.example.ui.AppScreen
+import com.example.ui.GameViewModel
+import com.example.ui.screens.CharacterCustomizationScreen
+import com.example.ui.screens.GameplayScreen
+import com.example.ui.screens.HelpScreen
+import com.example.ui.screens.IranMapScreen
+import com.example.ui.screens.LevelSelectionScreen
+import com.example.ui.screens.MainMenuScreen
+import com.example.ui.screens.RegionSelectionScreen
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SplashScreen
+import com.example.ui.theme.IranAdventureTheme
+
+class MainActivity : ComponentActivity() {
+    private val viewModel: GameViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        configureImmersiveLandscapeBars()
+
+        setContent {
+            IranAdventureTheme {
+                val screen by viewModel.currentScreen.collectAsStateWithLifecycle()
+                val profile by viewModel.playerProfile.collectAsStateWithLifecycle()
+                val progressMap by viewModel.levelProgressMap.collectAsStateWithLifecycle()
+                val settings by viewModel.settings.collectAsStateWithLifecycle()
+                val activeLevel by viewModel.activeLevel.collectAsStateWithLifecycle()
+                val hud by viewModel.hudState.collectAsStateWithLifecycle()
+                val completionSummary by viewModel.completionSummary.collectAsStateWithLifecycle()
+                val showGameOverModal by viewModel.showGameOverModal.collectAsStateWithLifecycle()
+                val revealedHint by viewModel.revealedHint.collectAsStateWithLifecycle()
+                val statusBanner by viewModel.statusBanner.collectAsStateWithLifecycle()
+
+                val snackbarHostState = remember { SnackbarHostState() }
+                LaunchedEffect(statusBanner) {
+                    val msg = statusBanner
+                    if (!msg.isNullOrEmpty()) {
+                        snackbarHostState.showSnackbar(msg)
+                        viewModel.clearStatusBanner()
+                    }
+                }
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    AnimatedContent(
+                        targetState = screen,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "ScreenTransition"
+                    ) { target ->
+                        when (target) {
+                            is AppScreen.Splash -> SplashScreen(
+                                onFinished = { viewModel.navigateTo(AppScreen.MainMenu) }
+                            )
+
+                            is AppScreen.MainMenu -> MainMenuScreen(
+                                profile = profile,
+                                progressMap = progressMap,
+                                totalLevelsCount = viewModel.allLevels.size,
+                                onContinueClick = { viewModel.continueLastUnlocked() },
+                                onMapClick = { viewModel.navigateTo(AppScreen.IranMap) },
+                                onRegionsClick = { viewModel.navigateTo(AppScreen.RegionSelection) },
+                                onCustomizationClick = { viewModel.navigateTo(AppScreen.CharacterCustomization) },
+                                onSettingsClick = { viewModel.navigateTo(AppScreen.Settings) },
+                                onHelpClick = { viewModel.navigateTo(AppScreen.Help) }
+                            )
+
+                            is AppScreen.IranMap -> IranMapScreen(
+                                allLevels = viewModel.allLevels,
+                                progressMap = progressMap,
+                                onSelectRegion = { regionId ->
+                                    viewModel.navigateTo(AppScreen.LevelSelection(regionId))
+                                },
+                                onBack = { viewModel.navigateTo(AppScreen.MainMenu) }
+                            )
+
+                            is AppScreen.RegionSelection -> RegionSelectionScreen(
+                                allLevels = viewModel.allLevels,
+                                progressMap = progressMap,
+                                onSelectRegion = { regionId ->
+                                    viewModel.navigateTo(AppScreen.LevelSelection(regionId))
+                                },
+                                onBack = { viewModel.navigateTo(AppScreen.MainMenu) }
+                            )
+
+                            is AppScreen.LevelSelection -> {
+                                val region = RegionCatalog.getById(target.regionId)
+                                val regionLevels = viewModel.levelsForRegion(target.regionId)
+                                LevelSelectionScreen(
+                                    region = region,
+                                    levels = regionLevels,
+                                    progressMap = progressMap,
+                                    onSelectLevel = { levelId -> viewModel.startLevel(levelId) },
+                                    onBack = { viewModel.navigateTo(AppScreen.RegionSelection) }
+                                )
+                            }
+
+                            is AppScreen.Gameplay -> {
+                                val level = activeLevel ?: viewModel.allLevels.first()
+                                GameplayScreen(
+                                    level = level,
+                                    engine = viewModel.gameEngine,
+                                    input = viewModel.inputState,
+                                    hud = hud,
+                                    hapticsEnabled = settings.hapticsEnabled,
+                                    completionSummary = completionSummary,
+                                    showGameOverModal = showGameOverModal,
+                                    revealedHint = revealedHint,
+                                    onPauseToggle = { paused -> viewModel.togglePause(paused) },
+                                    onRestartLevel = { viewModel.restartCurrentLevel() },
+                                    onDismissGameOver = { viewModel.dismissGameOverAndRespawn() },
+                                    onRequestHint = { viewModel.requestHintViaRewardedAd() },
+                                    onNextLevel = { nextId -> viewModel.startLevel(nextId) },
+                                    onExitToLevels = {
+                                        viewModel.navigateTo(AppScreen.LevelSelection(level.regionId))
+                                    },
+                                    onExitToMenu = { viewModel.navigateTo(AppScreen.MainMenu) }
+                                )
+                            }
+
+                            is AppScreen.Settings -> SettingsScreen(
+                                settings = settings,
+                                profile = profile,
+                                onMusicChange = { viewModel.updateMusicEnabled(it) },
+                                onSfxChange = { viewModel.updateSfxEnabled(it) },
+                                onHapticsChange = { viewModel.updateHapticsEnabled(it) },
+                                onClaimBonusGems = { viewModel.claimBonusGemsViaRewardedAd() },
+                                onPurchaseRemoveAds = { viewModel.purchaseRemoveAds() },
+                                onResetProgress = { viewModel.resetProgress() },
+                                onBack = { viewModel.navigateTo(AppScreen.MainMenu) }
+                            )
+
+                            is AppScreen.Help -> HelpScreen(
+                                onBack = { viewModel.navigateTo(AppScreen.MainMenu) }
+                            )
+
+                            is AppScreen.CharacterCustomization -> CharacterCustomizationScreen(
+                                profile = profile,
+                                onSelectOrUnlockSkin = { skinId -> viewModel.selectOrUnlockSkin(skinId) },
+                                onBack = { viewModel.navigateTo(AppScreen.MainMenu) }
+                            )
+                        }
+                    }
+
+                    SnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(16.dp)
+                    )
+                }
+            }
+        }
+    }
+
+    private fun configureImmersiveLandscapeBars() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.navigationBars())
+    }
+}

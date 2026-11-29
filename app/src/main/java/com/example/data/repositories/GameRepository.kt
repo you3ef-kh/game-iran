@@ -1,0 +1,204 @@
+package com.example.data.repositories
+
+import com.example.data.local.GameDao
+import com.example.data.local.LevelProgressEntity
+import com.example.data.local.PlayerProfileEntity
+import com.example.data.local.SettingsEntity
+import com.example.features.levels.LevelDefinition
+import com.example.features.player.PlayerSkinCatalog
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+class GameRepository(private val dao: GameDao) {
+
+    val levelProgressMap: Flow<Map<String, LevelProgressEntity>> =
+        dao.observeAllLevelProgress().map { list -> list.associateBy { it.levelId } }
+
+    val playerProfile: Flow<PlayerProfileEntity> =
+        dao.observePlayerProfile().map { it ?: PlayerProfileEntity() }
+
+    val settings: Flow<SettingsEntity> =
+        dao.observeSettings().map { it ?: SettingsEntity() }
+
+    suspend fun ensureInitialized(levels: List<LevelDefinition>) {
+        if (dao.getPlayerProfile() == null) {
+            dao.upsertPlayerProfile(
+                PlayerProfileEntity(
+                    lastUnlockedRegionId = levels.firstOrNull()?.regionId?.id ?: "isfahan",
+                    lastUnlockedLevelId = levels.firstOrNull()?.levelId ?: "isfahan_01"
+                )
+            )
+        }
+        if (dao.getSettings() == null) {
+            dao.upsertSettings(SettingsEntity())
+        }
+        val firstLevel = levels.firstOrNull() ?: return
+        val existingFirst = dao.getLevelProgress(firstLevel.levelId)
+        if (existingFirst == null) {
+            val initialEntries = levels.mapIndexed { idx, lvl ->
+                LevelProgressEntity(
+                    levelId = lvl.levelId,
+                    regionId = lvl.regionId.id,
+                    unlocked = (idx == 0)
+                )
+            }
+            dao.upsertAllLevelProgress(initialEntries)
+        }
+    }
+
+    suspend fun recordAttemptStarted(level: LevelDefinition) {
+        val current = dao.getLevelProgress(level.levelId) ?: LevelProgressEntity(
+            levelId = level.levelId,
+            regionId = level.regionId.id,
+            unlocked = true
+        )
+        dao.upsertLevelProgress(current.copy(unlocked = true, attempts = current.attempts + 1))
+    }
+
+    suspend fun recordDeath(level: LevelDefinition) {
+        val current = dao.getLevelProgress(level.levelId) ?: LevelProgressEntity(
+            levelId = level.levelId,
+            regionId = level.regionId.id,
+            unlocked = true
+        )
+        dao.upsertLevelProgress(current.copy(deaths = current.deaths + 1))
+
+        val profile = dao.getPlayerProfile() ?: PlayerProfileEntity()
+        dao.upsertPlayerProfile(profile.copy(totalDeaths = profile.totalDeaths + 1))
+    }
+
+    suspend fun recordLevelCompleted(
+        level: LevelDefinition,
+        allLevels: List<LevelDefinition>,
+        elapsedMs: Long,
+        deathsInRun: Int,
+        gemsCollected: Int,
+        totalGemsInLevel: Int
+    ): Int {
+        val timeBonus = ((level.parTimeSec * 1000f - elapsedMs).coerceAtLeast(0f) / 100f).toInt()
+        val deathPenalty = (deathsInRun * 25).coerceAtMost(200)
+        val earnedScore = (300 + timeBonus + gemsCollected * 50 - deathPenalty).coerceAtLeast(100)
+
+        val stars = when {
+            deathsInRun == 0 && (totalGemsInLevel == 0 || gemsCollected >= totalGemsInLevel) -> 3
+            deathsInRun <= 2 -> 2
+            else -> 1
+        }
+
+        val prev = dao.getLevelProgress(level.levelId) ?: LevelProgressEntity(
+            levelId = level.levelId,
+            regionId = level.regionId.id,
+            unlocked = true
+        )
+        val newGemsDelta = (gemsCollected - prev.collectedGems).coerceAtLeast(0)
+        val bestTime = if (prev.bestTimeMs == 0L) elapsedMs else minOf(prev.bestTimeMs, elapsedMs)
+        val bestScore = maxOf(prev.bestScore, earnedScore)
+        val bestStars = maxOf(prev.stars, stars)
+
+        dao.upsertLevelProgress(
+            prev.copy(
+                unlocked = true,
+                completed = true,
+                bestTimeMs = bestTime,
+                bestScore = bestScore,
+                collectedGems = maxOf(prev.collectedGems, gemsCollected),
+                stars = bestStars
+            )
+        )
+
+        // Unlock next level if available
+        val currentIdx = allLevels.indexOfFirst { it.levelId == level.levelId }
+        val nextLevel = if (currentIdx in 0 until allLevels.lastIndex) allLevels[currentIdx + 1] else null
+        if (nextLevel != null) {
+            val nextPrev = dao.getLevelProgress(nextLevel.levelId) ?: LevelProgressEntity(
+                levelId = nextLevel.levelId,
+                regionId = nextLevel.regionId.id
+            )
+            if (!nextPrev.unlocked) {
+                dao.upsertLevelProgress(nextPrev.copy(unlocked = true))
+            }
+        }
+
+        val profile = dao.getPlayerProfile() ?: PlayerProfileEntity()
+        val scoreGain = (earnedScore - prev.bestScore).coerceAtLeast(0)
+        val updatedLastRegion = nextLevel?.regionId?.id ?: profile.lastUnlockedRegionId
+        val updatedLastLevel = nextLevel?.levelId ?: profile.lastUnlockedLevelId
+
+        // Only advance lastUnlocked pointer if progressing forward
+        val currentLastIdx = allLevels.indexOfFirst { it.levelId == profile.lastUnlockedLevelId }
+        val nextIdx = nextLevel?.let { allLevels.indexOf(it) } ?: currentIdx
+
+        dao.upsertPlayerProfile(
+            profile.copy(
+                lastUnlockedRegionId = if (nextIdx > currentLastIdx) updatedLastRegion else profile.lastUnlockedRegionId,
+                lastUnlockedLevelId = if (nextIdx > currentLastIdx) updatedLastLevel else profile.lastUnlockedLevelId,
+                totalGems = profile.totalGems + newGemsDelta,
+                totalScore = profile.totalScore + scoreGain,
+                levelsCompletedSinceAd = profile.levelsCompletedSinceAd + 1
+            )
+        )
+        return stars
+    }
+
+    suspend fun grantBonusGems(amount: Int) {
+        val profile = dao.getPlayerProfile() ?: PlayerProfileEntity()
+        dao.upsertPlayerProfile(profile.copy(totalGems = profile.totalGems + amount))
+    }
+
+    suspend fun resetAdCounter() {
+        val profile = dao.getPlayerProfile() ?: PlayerProfileEntity()
+        dao.upsertPlayerProfile(profile.copy(levelsCompletedSinceAd = 0))
+    }
+
+    suspend fun setAdsRemoved() {
+        val profile = dao.getPlayerProfile() ?: PlayerProfileEntity()
+        dao.upsertPlayerProfile(profile.copy(adsRemoved = true))
+    }
+
+    suspend fun unlockOrEquipSkin(skinId: String): Boolean {
+        val skin = PlayerSkinCatalog.getById(skinId)
+        val profile = dao.getPlayerProfile() ?: PlayerProfileEntity()
+        val unlocked = profile.unlockedSkinsCsv.split(",").filter { it.isNotBlank() }.toMutableSet()
+        if (unlocked.contains(skinId)) {
+            dao.upsertPlayerProfile(profile.copy(selectedSkinId = skinId))
+            return true
+        }
+        if (profile.totalGems >= skin.costGems) {
+            unlocked.add(skinId)
+            dao.upsertPlayerProfile(
+                profile.copy(
+                    totalGems = profile.totalGems - skin.costGems,
+                    unlockedSkinsCsv = unlocked.joinToString(","),
+                    selectedSkinId = skinId
+                )
+            )
+            return true
+        }
+        return false
+    }
+
+    suspend fun updateSettings(update: (SettingsEntity) -> SettingsEntity) {
+        val current = dao.getSettings() ?: SettingsEntity()
+        dao.upsertSettings(update(current))
+    }
+
+    suspend fun resetAllProgress(levels: List<LevelDefinition>) {
+        dao.clearAllLevelProgress()
+        val initialEntries = levels.mapIndexed { idx, lvl ->
+            LevelProgressEntity(
+                levelId = lvl.levelId,
+                regionId = lvl.regionId.id,
+                unlocked = (idx == 0)
+            )
+        }
+        dao.upsertAllLevelProgress(initialEntries)
+        val oldProfile = dao.getPlayerProfile() ?: PlayerProfileEntity()
+        dao.upsertPlayerProfile(
+            PlayerProfileEntity(
+                adsRemoved = oldProfile.adsRemoved,
+                lastUnlockedRegionId = levels.firstOrNull()?.regionId?.id ?: "isfahan",
+                lastUnlockedLevelId = levels.firstOrNull()?.levelId ?: "isfahan_01"
+            )
+        )
+    }
+}

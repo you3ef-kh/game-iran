@@ -1,0 +1,238 @@
+[
+  {
+    "levelId": "yazd_01",
+    "regionId": "yazd",
+    "orderInRegion": 1,
+    "levelName": "کوچه‌های خشتی",
+    "difficulty": "EASY",
+    "background": "yazd",
+    "worldWidth": 1080,
+    "worldHeight": 540,
+    "spawnX": 52,
+    "spawnY": 370,
+    "hasDash": false,
+    "parTimeSec": 20,
+    "specialMechanicFa": "باد کویر یزد",
+    "hintFa": "جریان باد تو را به عقب می‌راند؛ پرش‌هایت را در زمان آرامش باد تنظیم کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 310, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 400, "y": 395, "width": 200, "height": 145, "style": "DESERT_BRICK" },
+      { "id": "p3", "x": 695, "y": 420, "width": 385, "height": 120, "style": "DESERT_BRICK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FALLING_PLATFORM", "x": 745, "y": 340, "width": 110, "height": 24, "delaySec": 0.24 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 355, "y": 335 },
+      { "id": "c2", "x": 800, "y": 295 }
+    ],
+    "environmentEvents": [
+      { "type": "WIND_GUST", "forceX": -290, "periodSec": 4.5, "activeDurationSec": 1.6 }
+    ],
+    "exit": { "x": 965, "y": 348, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "yazd_02",
+    "regionId": "yazd",
+    "orderInRegion": 2,
+    "levelName": "سایه بادگیر",
+    "difficulty": "NORMAL",
+    "background": "yazd",
+    "worldWidth": 1180,
+    "worldHeight": 540,
+    "spawnX": 50,
+    "spawnY": 370,
+    "hasDash": false,
+    "parTimeSec": 23,
+    "specialMechanicFa": "جریان باد + سکوی پنهان",
+    "hintFa": "بین دو سکوی بلند، یک سکوی مخفی کمکت می‌کند!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 260, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 350, "y": 375, "width": 140, "height": 26, "style": "DESERT_BRICK" },
+      { "id": "p3", "x": 760, "y": 395, "width": 420, "height": 145, "style": "DESERT_BRICK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "INVISIBLE_PLATFORM", "x": 565, "y": 350, "width": 115, "height": 24 },
+      { "id": "t2", "type": "HIDDEN_SPIKE", "x": 910, "y": 367, "width": 52, "height": 28, "triggerX": 885, "triggerY": 375, "triggerRadius": 90, "delaySec": 0.08 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 620, "y": 300 },
+      { "id": "c2", "x": 935, "y": 315 }
+    ],
+    "environmentEvents": [
+      { "type": "WIND_GUST", "forceX": -340, "periodSec": 4.2, "activeDurationSec": 1.6 }
+    ],
+    "exit": { "x": 1065, "y": 323, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "yazd_03",
+    "regionId": "yazd",
+    "orderInRegion": 3,
+    "levelName": "ریزش دیوار",
+    "difficulty": "NORMAL",
+    "background": "yazd",
+    "worldWidth": 1240,
+    "worldHeight": 540,
+    "spawnX": 50,
+    "spawnY": 370,
+    "hasDash": false,
+    "parTimeSec": 24,
+    "specialMechanicFa": "دیوار خشتی سقوط‌کننده",
+    "hintFa": "از زیر دیوارهای خشتی سریع عبور کن یا اول تحریکشان کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 490, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 585, "y": 410, "width": 230, "height": 130, "style": "DESERT_BRICK" },
+      { "id": "p3", "x": 905, "y": 430, "width": 335, "height": 110, "style": "DESERT_BRICK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FALLING_CEILING", "x": 240, "y": 150, "width": 70, "height": 70, "triggerX": 265, "triggerY": 395, "triggerRadius": 90, "moveDy": 210, "delaySec": 0.14 },
+      { "id": "t2", "type": "SUDDEN_PIT", "x": 665, "y": 410, "width": 95, "height": 130, "triggerX": 690, "triggerY": 385, "triggerRadius": 85, "delaySec": 0.08 },
+      { "id": "t3", "type": "MOVING_WALL", "x": 990, "y": 285, "width": 44, "height": 145, "moveDx": 0, "moveDy": -95, "cycleSec": 2.3 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 275, "y": 375 },
+      { "id": "c2", "x": 710, "y": 335 }
+    ],
+    "exit": { "x": 1125, "y": 358, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "yazd_04",
+    "regionId": "yazd",
+    "orderInRegion": 4,
+    "levelName": "سراب کویر",
+    "difficulty": "HARD",
+    "background": "yazd",
+    "worldWidth": 1300,
+    "worldHeight": 540,
+    "spawnX": 50,
+    "spawnY": 370,
+    "hasDash": true,
+    "parTimeSec": 26,
+    "specialMechanicFa": "سراب خروج قلابی و باد شدید",
+    "hintFa": "باد قوی و دروازه سراب هر دو فریبنده‌اند؛ از سکوی بالایی با Dash بگذر!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 260, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 365, "y": 375, "width": 180, "height": 26, "style": "DESERT_BRICK" },
+      { "id": "p3", "x": 650, "y": 430, "width": 290, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p4", "x": 965, "y": 265, "width": 270, "height": 26, "style": "DESERT_BRICK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FAKE_EXIT", "x": 835, "y": 358, "width": 48, "height": 72, "labelFa": "این سراب بود!" },
+      { "id": "t2", "type": "DISAPPEARING_GROUND", "x": 730, "y": 300, "width": 110, "height": 22, "cycleSec": 2.8 },
+      { "id": "t3", "type": "MOVING_OBSTACLE", "x": 1005, "y": 220, "width": 36, "height": 36, "moveDx": 115, "moveDy": 0, "cycleSec": 2.0 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 455, "y": 325 },
+      { "id": "c2", "x": 785, "y": 250 },
+      { "id": "c3", "x": 1090, "y": 210 }
+    ],
+    "environmentEvents": [
+      { "type": "WIND_GUST", "forceX": 310, "periodSec": 4.4, "activeDurationSec": 1.5 }
+    ],
+    "exit": { "x": 1165, "y": 193, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "yazd_05",
+    "regionId": "yazd",
+    "orderInRegion": 5,
+    "levelName": "تندباد یزد",
+    "difficulty": "HARD",
+    "background": "yazd",
+    "worldWidth": 1360,
+    "worldHeight": 540,
+    "spawnX": 52,
+    "spawnY": 370,
+    "hasDash": true,
+    "parTimeSec": 28,
+    "specialMechanicFa": "شن‌های روان و سکوهای زمان‌بندی‌شده",
+    "hintFa": "در لحظه آرامش طوفان با Dash از روی سکوهای چشمک‌زن عبور کن.",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 240, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 585, "y": 395, "width": 160, "height": 145, "style": "DESERT_BRICK" },
+      { "id": "p3", "x": 1030, "y": 395, "width": 330, "height": 145, "style": "DESERT_BRICK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "DISAPPEARING_GROUND", "x": 325, "y": 405, "width": 115, "height": 24, "cycleSec": 2.6 },
+      { "id": "t2", "type": "FALLING_PLATFORM", "x": 825, "y": 385, "width": 115, "height": 24, "delaySec": 0.2 },
+      { "id": "t3", "type": "TRIGGERED_TRAP", "x": 1140, "y": 367, "width": 52, "height": 28, "triggerX": 1075, "triggerY": 375, "triggerRadius": 90, "moveDx": -75, "moveDy": 0, "speed": 260, "delaySec": 0.1 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 380, "y": 350 },
+      { "id": "c2", "x": 880, "y": 330 }
+    ],
+    "environmentEvents": [
+      { "type": "WIND_GUST", "forceX": -360, "periodSec": 4.0, "activeDurationSec": 1.6 }
+    ],
+    "exit": { "x": 1245, "y": 323, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "yazd_06",
+    "regionId": "yazd",
+    "orderInRegion": 6,
+    "levelName": "آشتی‌کنان",
+    "difficulty": "EXPERT",
+    "background": "yazd",
+    "worldWidth": 1400,
+    "worldHeight": 540,
+    "spawnX": 52,
+    "spawnY": 370,
+    "hasDash": true,
+    "parTimeSec": 29,
+    "specialMechanicFa": "راهروهای باریک با تله‌های متوالی",
+    "hintFa": "در کوچه باریک با صبر پیش برو؛ هر قدم یک غافلگیری دارد!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 320, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 320, "y": 200, "width": 440, "height": 42, "style": "DESERT_BRICK" },
+      { "id": "p3", "x": 320, "y": 430, "width": 440, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p4", "x": 850, "y": 390, "width": 160, "height": 26, "style": "BRIDGE_WOOD", "moveDx": 110, "moveDy": 0, "moveSpeed": 1.9 },
+      { "id": "p5", "x": 1150, "y": 410, "width": 250, "height": 130, "style": "DESERT_BRICK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "HIDDEN_SPIKE", "x": 415, "y": 402, "width": 48, "height": 28, "triggerX": 395, "triggerY": 405, "triggerRadius": 85, "delaySec": 0.08 },
+      { "id": "t2", "type": "FALLING_CEILING", "x": 575, "y": 242, "width": 75, "height": 62, "triggerX": 605, "triggerY": 395, "triggerRadius": 95, "moveDy": 126, "delaySec": 0.14 },
+      { "id": "t3", "type": "MOVING_OBSTACLE", "x": 890, "y": 315, "width": 34, "height": 34, "moveDx": 110, "moveDy": 0, "cycleSec": 1.8 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 440, "y": 345 },
+      { "id": "c2", "x": 960, "y": 275 },
+      { "id": "c3", "x": 1215, "y": 345 }
+    ],
+    "exit": { "x": 1295, "y": 338, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "yazd_07",
+    "regionId": "yazd",
+    "orderInRegion": 7,
+    "levelName": "قلب کویر",
+    "difficulty": "EXPERT",
+    "background": "yazd",
+    "worldWidth": 1500,
+    "worldHeight": 540,
+    "spawnX": 52,
+    "spawnY": 370,
+    "hasDash": true,
+    "parTimeSec": 32,
+    "specialMechanicFa": "ترکیب تمام تله‌های کویری",
+    "hintFa": "بادگیرها می‌غرند؛ از سکوهای ناپایدار بگذر و دروازه فراری را غافلگیر کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 230, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 485, "y": 385, "width": 170, "height": 155, "style": "DESERT_BRICK" },
+      { "id": "p3", "x": 955, "y": 385, "width": 545, "height": 155, "style": "DESERT_BRICK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "DISAPPEARING_GROUND", "x": 295, "y": 405, "width": 110, "height": 24, "delaySec": 0.2 },
+      { "id": "t2", "type": "MOVING_WALL", "x": 555, "y": 245, "width": 42, "height": 140, "moveDx": 0, "moveDy": -95, "cycleSec": 2.2 },
+      { "id": "t3", "type": "FALLING_PLATFORM", "x": 745, "y": 370, "width": 110, "height": 24, "delaySec": 0.18 },
+      { "id": "t4", "type": "HIDDEN_SPIKE", "x": 1065, "y": 357, "width": 52, "height": 28, "triggerX": 1040, "triggerY": 365, "triggerRadius": 90, "delaySec": 0.08 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 350, "y": 345 },
+      { "id": "c2", "x": 800, "y": 315 },
+      { "id": "c3", "x": 1245, "y": 325 }
+    ],
+    "environmentEvents": [
+      { "type": "WIND_GUST", "forceX": -320, "periodSec": 4.2, "activeDurationSec": 1.5 }
+    ],
+    "exit": { "x": 1270, "y": 313, "width": 48, "height": 72, "moveDx": 135, "moveDy": 0, "triggerDistance": 105, "speed": 265 }
+  }
+]

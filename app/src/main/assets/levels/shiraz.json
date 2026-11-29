@@ -1,0 +1,226 @@
+[
+  {
+    "levelId": "shiraz_01",
+    "regionId": "shiraz",
+    "orderInRegion": 1,
+    "levelName": "باغ ارم",
+    "difficulty": "EASY",
+    "background": "shiraz",
+    "worldWidth": 1100,
+    "worldHeight": 540,
+    "spawnX": 52,
+    "spawnY": 370,
+    "hasDash": false,
+    "parTimeSec": 21,
+    "specialMechanicFa": "ستون‌های متحرک شیراز",
+    "hintFa": "ستون‌های سنگی در فواصل منظم بالا و پایین می‌روند؛ زمان پرشت را تنظیم کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 280, "height": 110, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 580, "y": 395, "width": 170, "height": 145, "style": "STONE_PILLAR" },
+      { "id": "p3", "x": 830, "y": 420, "width": 270, "height": 120, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "DYNAMIC_ENVIRONMENT", "x": 365, "y": 385, "width": 115, "height": 26, "moveDx": 0, "moveDy": -65, "cycleSec": 3.2 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 420, "y": 275 },
+      { "id": "c2", "x": 665, "y": 340 }
+    ],
+    "exit": { "x": 985, "y": 348, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "shiraz_02",
+    "regionId": "shiraz",
+    "orderInRegion": 2,
+    "levelName": "سروهای بلند",
+    "difficulty": "NORMAL",
+    "background": "shiraz",
+    "worldWidth": 1200,
+    "worldHeight": 540,
+    "spawnX": 52,
+    "spawnY": 370,
+    "hasDash": false,
+    "parTimeSec": 23,
+    "specialMechanicFa": "صعود پله‌ای و تیغ پنهان",
+    "hintFa": "روی آخرین پله قبل از دروازه، تیغ مخفی کمین کرده است!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 240, "height": 110, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 300, "y": 360, "width": 145, "height": 26, "style": "STONE_PILLAR" },
+      { "id": "p3", "x": 510, "y": 295, "width": 145, "height": 26, "style": "STONE_PILLAR" },
+      { "id": "p4", "x": 900, "y": 340, "width": 300, "height": 200, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FALLING_PLATFORM", "x": 720, "y": 310, "width": 110, "height": 24, "delaySec": 0.22 },
+      { "id": "t2", "type": "HIDDEN_SPIKE", "x": 965, "y": 312, "width": 52, "height": 28, "triggerX": 945, "triggerY": 318, "triggerRadius": 90, "delaySec": 0.08 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 372, "y": 310 },
+      { "id": "c2", "x": 582, "y": 245 },
+      { "id": "c3", "x": 775, "y": 260 }
+    ],
+    "exit": { "x": 1100, "y": 268, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "shiraz_03",
+    "regionId": "shiraz",
+    "orderInRegion": 3,
+    "levelName": "دروازه قرآن",
+    "difficulty": "NORMAL",
+    "background": "shiraz",
+    "worldWidth": 1260,
+    "worldHeight": 540,
+    "spawnX": 52,
+    "spawnY": 370,
+    "hasDash": true,
+    "parTimeSec": 24,
+    "specialMechanicFa": "دروازه فراری و مسیر نامرئی",
+    "hintFa": "وقتی دروازه به بالا می‌پرد، سکوی نامرئی کناری راهت را باز می‌کند!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 270, "height": 110, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 355, "y": 385, "width": 180, "height": 155, "style": "STONE_PILLAR" },
+      { "id": "p3", "x": 635, "y": 415, "width": 625, "height": 125, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "MOVING_OBSTACLE", "x": 420, "y": 335, "width": 34, "height": 34, "moveDx": 0, "moveDy": -85, "cycleSec": 2.0 },
+      { "id": "t2", "type": "INVISIBLE_PLATFORM", "x": 850, "y": 325, "width": 115, "height": 22 },
+      { "id": "t3", "type": "INVISIBLE_PLATFORM", "x": 1005, "y": 270, "width": 115, "height": 22 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 445, "y": 245 },
+      { "id": "c2", "x": 905, "y": 275 }
+    ],
+    "exit": { "x": 935, "y": 343, "width": 48, "height": 72, "moveDx": 155, "moveDy": -145, "triggerDistance": 115, "speed": 265 }
+  },
+  {
+    "levelId": "shiraz_04",
+    "regionId": "shiraz",
+    "orderInRegion": 4,
+    "levelName": "تالار تخت جمشید",
+    "difficulty": "HARD",
+    "background": "shiraz",
+    "worldWidth": 1340,
+    "worldHeight": 540,
+    "spawnX": 52,
+    "spawnY": 370,
+    "hasDash": true,
+    "parTimeSec": 27,
+    "specialMechanicFa": "ستون‌های کوبنده و تیغه‌های هخامنشی",
+    "hintFa": "از زیر ستون‌های سنگی با شتاب (Dash) بگذر!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 450, "height": 110, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 790, "y": 410, "width": 550, "height": 130, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "MOVING_WALL", "x": 275, "y": 290, "width": 44, "height": 140, "moveDx": 0, "moveDy": -95, "cycleSec": 2.2 },
+      { "id": "t2", "type": "DISAPPEARING_GROUND", "x": 520, "y": 405, "width": 95, "height": 24, "cycleSec": 2.6 },
+      { "id": "t3", "type": "DISAPPEARING_GROUND", "x": 655, "y": 405, "width": 95, "height": 24, "cycleSec": 2.6 },
+      { "id": "t4", "type": "MOVING_OBSTACLE", "x": 940, "y": 360, "width": 38, "height": 38, "moveDx": 165, "moveDy": 0, "cycleSec": 2.1 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 297, "y": 240 },
+      { "id": "c2", "x": 625, "y": 340 },
+      { "id": "c3", "x": 1030, "y": 310 }
+    ],
+    "exit": { "x": 1225, "y": 338, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "shiraz_05",
+    "regionId": "shiraz",
+    "orderInRegion": 5,
+    "levelName": "راز حافظیه",
+    "difficulty": "HARD",
+    "background": "shiraz",
+    "worldWidth": 1380,
+    "worldHeight": 540,
+    "spawnX": 52,
+    "spawnY": 370,
+    "hasDash": true,
+    "parTimeSec": 28,
+    "specialMechanicFa": "فریب دروازه و تله پرتابی",
+    "hintFa": "پس از رسیدن به حیاط اول، از حفره پنهان نترس و بالا برو!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 310, "height": 110, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 405, "y": 380, "width": 250, "height": 160, "style": "STONE_PILLAR" },
+      { "id": "p3", "x": 755, "y": 320, "width": 160, "height": 24, "style": "STONE_PILLAR" },
+      { "id": "p4", "x": 1020, "y": 265, "width": 360, "height": 275, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "SUDDEN_PIT", "x": 215, "y": 430, "width": 95, "height": 110, "triggerX": 245, "triggerY": 405, "triggerRadius": 85, "delaySec": 0.08 },
+      { "id": "t2", "type": "FAKE_EXIT", "x": 575, "y": 308, "width": 48, "height": 72, "labelFa": "این فال غلط بود!" },
+      { "id": "t3", "type": "TRIGGERED_TRAP", "x": 1145, "y": 237, "width": 48, "height": 28, "triggerX": 1075, "triggerY": 245, "triggerRadius": 85, "moveDx": -80, "moveDy": 0, "speed": 260, "delaySec": 0.08 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 260, "y": 350 },
+      { "id": "c2", "x": 835, "y": 270 },
+      { "id": "c3", "x": 1170, "y": 195 }
+    ],
+    "exit": { "x": 1275, "y": 193, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "shiraz_06",
+    "regionId": "shiraz",
+    "orderInRegion": 6,
+    "levelName": "سنگ‌فرش کهن",
+    "difficulty": "EXPERT",
+    "background": "shiraz",
+    "worldWidth": 1440,
+    "worldHeight": 540,
+    "spawnX": 52,
+    "spawnY": 370,
+    "hasDash": true,
+    "parTimeSec": 30,
+    "specialMechanicFa": "زنجیره سکوهای سقوطی و سقف متحرک",
+    "hintFa": "توقف یعنی سقوط! روی سکوهای سنگی با سرعت ثابت پیش برو.",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 220, "height": 110, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 820, "y": 385, "width": 620, "height": 155, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FALLING_PLATFORM", "x": 285, "y": 405, "width": 100, "height": 24, "delaySec": 0.16 },
+      { "id": "t2", "type": "FALLING_PLATFORM", "x": 465, "y": 380, "width": 100, "height": 24, "delaySec": 0.16 },
+      { "id": "t3", "type": "DISAPPEARING_GROUND", "x": 645, "y": 380, "width": 100, "height": 24, "delaySec": 0.18 },
+      { "id": "t4", "type": "FALLING_CEILING", "x": 965, "y": 135, "width": 80, "height": 68, "triggerX": 995, "triggerY": 360, "triggerRadius": 95, "moveDy": 182, "delaySec": 0.12 },
+      { "id": "t5", "type": "MOVING_OBSTACLE", "x": 1125, "y": 335, "width": 36, "height": 36, "moveDx": 120, "moveDy": 0, "cycleSec": 1.8 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 335, "y": 350 },
+      { "id": "c2", "x": 695, "y": 325 },
+      { "id": "c3", "x": 1185, "y": 295 }
+    ],
+    "exit": { "x": 1320, "y": 313, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "shiraz_07",
+    "regionId": "shiraz",
+    "orderInRegion": 7,
+    "levelName": "تاج پارس",
+    "difficulty": "EXPERT",
+    "background": "shiraz",
+    "worldWidth": 1540,
+    "worldHeight": 540,
+    "spawnX": 52,
+    "spawnY": 370,
+    "hasDash": true,
+    "parTimeSec": 34,
+    "specialMechanicFa": "فینال بزرگ شیراز (ترکیب کامل تله‌ها)",
+    "hintFa": "این آخرین آزمون این فصل است؛ تیزبین باش و از Dash در لحظه طلایی استفاده کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 230, "height": 110, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 500, "y": 370, "width": 170, "height": 170, "style": "STONE_PILLAR" },
+      { "id": "p3", "x": 970, "y": 385, "width": 570, "height": 155, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "DYNAMIC_ENVIRONMENT", "x": 300, "y": 395, "width": 115, "height": 26, "moveDx": 0, "moveDy": -65, "cycleSec": 2.6 },
+      { "id": "t2", "type": "HIDDEN_SPIKE", "x": 560, "y": 342, "width": 48, "height": 28, "triggerX": 540, "triggerY": 350, "triggerRadius": 85, "delaySec": 0.08 },
+      { "id": "t3", "type": "DISAPPEARING_GROUND", "x": 755, "y": 365, "width": 115, "height": 24, "delaySec": 0.18 },
+      { "id": "t4", "type": "FALLING_CEILING", "x": 1070, "y": 140, "width": 75, "height": 68, "triggerX": 1095, "triggerY": 360, "triggerRadius": 95, "moveDy": 177, "delaySec": 0.12 },
+      { "id": "t5", "type": "FAKE_EXIT", "x": 1220, "y": 313, "width": 48, "height": 72, "labelFa": "آخریش قلابی بود!" }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 355, "y": 295 },
+      { "id": "c2", "x": 810, "y": 310 },
+      { "id": "c3", "x": 1350, "y": 325 }
+    ],
+    "exit": { "x": 1335, "y": 313, "width": 48, "height": 72, "moveDx": 110, "moveDy": -85, "triggerDistance": 95, "speed": 260 }
+  }
+]

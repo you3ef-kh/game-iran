@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">سفر ایران</string>
+    <string name="app_subtitle">ماجراجویی پر از غافلگیری در سرزمین فیروزه و آفتاب</string>
+    <string name="menu_continue">ادامه سفر</string>
+    <string name="menu_play_map">نقشه ایران</string>
+    <string name="menu_regions">انتخاب منطقه</string>
+    <string name="menu_character">شخصی‌سازی آرش</string>
+    <string name="menu_settings">تنظیمات</string>
+    <string name="menu_help">راهنما</string>
+    <string name="back">بازگشت</string>
+    <string name="pause">توقف</string>
+    <string name="resume">ادامه بازی</string>
+    <string name="restart">شروع مجدد</string>
+    <string name="next_level">مرحله بعد</string>
+    <string name="level_completed">مرحله تکمیل شد!</string>
+    <string name="game_over_title">ای وای! غافلگیر شدی</string>
+    <string name="game_over_retry">تلاش دوباره</string>
+    <string name="hint_watch_ad">راهنمایی مرحله (تبلیغ تشویقی)</string>
+    <string name="remove_ads_title">حذف کامل تبلیغات</string>
+    <string name="settings_music">موسیقی پس‌زمینه</string>
+    <string name="settings_sfx">افکت‌های صوتی</string>
+    <string name="settings_haptics">لرزش کنترل‌ها</string>
+    <string name="settings_reset">بازنشانی پیشرفت</string>
+    <string name="difficulty_easy">آسان</string>
+    <string name="difficulty_normal">معمولی</string>
+    <string name="difficulty_hard">سخت</string>
+    <string name="difficulty_expert">حرفه‌ای</string>
+</resources>

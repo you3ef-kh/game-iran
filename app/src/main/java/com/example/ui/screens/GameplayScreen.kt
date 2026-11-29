@@ -1,0 +1,588 @@
+package com.example.ui.screens
+
+import android.view.KeyEvent
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Air
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Diamond
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.HeartBroken
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.VerticalAlignTop
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.core.game.EnginePhase
+import com.example.core.game.GameEngine
+import com.example.core.game.GameSurfaceView
+import com.example.core.game.HudSnapshot
+import com.example.core.input.GameInputState
+import com.example.features.levels.LevelDefinition
+import com.example.ui.CompletionSummary
+import com.example.ui.components.GlassPanel
+import com.example.ui.components.PrimaryGameButton
+import com.example.ui.theme.CrimsonTrap
+import com.example.ui.theme.DeepLapis
+import com.example.ui.theme.DeepLapisLight
+import com.example.ui.theme.EmeraldGarden
+import com.example.ui.theme.MidnightBlue
+import com.example.ui.theme.MutedSlate
+import com.example.ui.theme.SaffronGold
+import com.example.ui.theme.SandCream
+import com.example.ui.theme.TurquoiseLight
+import com.example.ui.theme.TurquoisePrimary
+
+@Composable
+fun GameplayScreen(
+    level: LevelDefinition,
+    engine: GameEngine,
+    input: GameInputState,
+    hud: HudSnapshot,
+    hapticsEnabled: Boolean,
+    completionSummary: CompletionSummary?,
+    showGameOverModal: Boolean,
+    revealedHint: String?,
+    onPauseToggle: (Boolean) -> Unit,
+    onRestartLevel: () -> Unit,
+    onDismissGameOver: () -> Unit,
+    onRequestHint: () -> Unit,
+    onNextLevel: (String) -> Unit,
+    onExitToLevels: () -> Unit,
+    onExitToMenu: () -> Unit
+) {
+    BackHandler {
+        if (hud.phase == EnginePhase.PAUSED) {
+            onPauseToggle(false)
+        } else {
+            onPauseToggle(true)
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var surfaceRef by remember { mutableStateOf<GameSurfaceView?>(null) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> {
+                    engine.setPaused(true)
+                    surfaceRef?.pauseLoop()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    surfaceRef?.resumeLoop()
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            surfaceRef?.pauseLoop()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MidnightBlue)
+            .onPreviewKeyEvent { keyEvent ->
+                val native = keyEvent.nativeKeyEvent
+                val isDown = native.action == KeyEvent.ACTION_DOWN
+                val isUp = native.action == KeyEvent.ACTION_UP
+                when (native.keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_A -> {
+                        if (isDown) input.setMoveLeft(true) else if (isUp) input.setMoveLeft(false)
+                        true
+                    }
+                    KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_D -> {
+                        if (isDown) input.setMoveRight(true) else if (isUp) input.setMoveRight(false)
+                        true
+                    }
+                    KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_W, KeyEvent.KEYCODE_DPAD_UP -> {
+                        if (isDown) input.onJumpDown() else if (isUp) input.onJumpUp()
+                        true
+                    }
+                    KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_K -> {
+                        if (isDown) input.onDashPress()
+                        true
+                    }
+                    else -> false
+                }
+            }
+    ) {
+        // Native SurfaceView 60 FPS Canvas
+        AndroidView(
+            factory = { ctx ->
+                GameSurfaceView(ctx, engine).also { surfaceRef = it }
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // Top HUD Overlay
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Level Info & Live Stats
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MidnightBlue.copy(alpha = 0.78f),
+                    border = BorderStroke(1.dp, TurquoisePrimary.copy(alpha = 0.5f))
+                ) {
+                    Text(
+                        text = "${level.orderInRegion}. ${level.levelName}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = SandCream,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+
+                HudPill(
+                    icon = Icons.Default.Timer,
+                    text = "${String.format("%.1f", hud.elapsedMs / 1000f)}ث",
+                    tint = TurquoiseLight
+                )
+                HudPill(
+                    icon = Icons.Default.HeartBroken,
+                    text = "${hud.deathsInRun}",
+                    tint = CrimsonTrap
+                )
+                HudPill(
+                    icon = Icons.Default.Diamond,
+                    text = "${hud.gemsCollected}/${hud.totalGems}",
+                    tint = SaffronGold
+                )
+                if (hud.windActive) {
+                    HudPill(
+                        icon = Icons.Default.Air,
+                        text = "باد شدید!",
+                        tint = SaffronGold
+                    )
+                }
+            }
+
+            // Quick Actions: Hint, Quick Restart, Pause
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HudIconButton(
+                    icon = Icons.Default.Lightbulb,
+                    contentDescription = "راهنمای مرحله",
+                    tint = SaffronGold,
+                    onClick = onRequestHint,
+                    testTag = "hud_hint_button"
+                )
+                HudIconButton(
+                    icon = Icons.Default.Refresh,
+                    contentDescription = "شروع مجدد",
+                    tint = TurquoiseLight,
+                    onClick = onRestartLevel,
+                    testTag = "hud_restart_button"
+                )
+                HudIconButton(
+                    icon = Icons.Default.Pause,
+                    contentDescription = "توقف",
+                    tint = SandCream,
+                    onClick = { onPauseToggle(true) },
+                    testTag = "hud_pause_button"
+                )
+            }
+        }
+
+        // Optional Revealed Hint Toast
+        if (!revealedHint.isNullOrEmpty() && hud.phase == EnginePhase.PLAYING) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = DeepLapis.copy(alpha = 0.92f),
+                border = BorderStroke(1.5.dp, SaffronGold),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(top = 56.dp, start = 24.dp, end = 24.dp)
+            ) {
+                Text(
+                    text = "راهنما: $revealedHint",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SaffronGold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                )
+            }
+        }
+
+        // Physical LTR Bottom Touch Controls (Left/Right on left thumb, Dash/Jump on right thumb)
+        if (hud.phase == EnginePhase.PLAYING) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    // Left thumb: Left & Right movement pads
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        HoldActionButton(
+                            icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            contentDescription = "حرکت به چپ",
+                            hapticsEnabled = hapticsEnabled,
+                            onDown = { input.setMoveLeft(true) },
+                            onUp = { input.setMoveLeft(false) },
+                            testTag = "ctrl_left"
+                        )
+                        HoldActionButton(
+                            icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "حرکت به راست",
+                            hapticsEnabled = hapticsEnabled,
+                            onDown = { input.setMoveRight(true) },
+                            onUp = { input.setMoveRight(false) },
+                            testTag = "ctrl_right"
+                        )
+                    }
+
+                    // Right thumb: Dash (if level enables it) & Jump
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (level.hasDash) {
+                            HoldActionButton(
+                                icon = Icons.Default.Bolt,
+                                contentDescription = "شتاب سریع",
+                                hapticsEnabled = hapticsEnabled,
+                                sizeDp = 62,
+                                accentColor = if (hud.dashReadyFraction >= 1f) SaffronGold else MutedSlate,
+                                onDown = { input.onDashPress() },
+                                onUp = {},
+                                testTag = "ctrl_dash"
+                            )
+                        }
+                        HoldActionButton(
+                            icon = Icons.Default.VerticalAlignTop,
+                            contentDescription = "پرش",
+                            hapticsEnabled = hapticsEnabled,
+                            sizeDp = 76,
+                            accentColor = TurquoisePrimary,
+                            onDown = { input.onJumpDown() },
+                            onUp = { input.onJumpUp() },
+                            testTag = "ctrl_jump"
+                        )
+                    }
+                }
+            }
+        }
+
+        // Pause Menu Dialog
+        if (hud.phase == EnginePhase.PAUSED) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MidnightBlue.copy(alpha = 0.78f)),
+                contentAlignment = Alignment.Center
+            ) {
+                GlassPanel(modifier = Modifier.width(360.dp)) {
+                    Text(
+                        text = "بازی متوقف شد",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = SaffronGold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "${level.levelName} (${level.difficulty.titleFa})",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SandCream
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    PrimaryGameButton(
+                        text = "ادامه بازی",
+                        onClick = { onPauseToggle(false) },
+                        containerColor = EmeraldGarden,
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "pause_resume_button"
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    PrimaryGameButton(
+                        text = "شروع مجدد",
+                        onClick = onRestartLevel,
+                        containerColor = TurquoisePrimary,
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "pause_restart_button"
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PrimaryGameButton(
+                            text = "فهرست مراحل",
+                            onClick = onExitToLevels,
+                            containerColor = DeepLapisLight,
+                            modifier = Modifier.weight(1f)
+                        )
+                        PrimaryGameButton(
+                            text = "منوی اصلی",
+                            onClick = onExitToMenu,
+                            containerColor = DeepLapisLight,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Game Over / Trial-and-Error Helper Modal (triggered every 5 deaths)
+        if (showGameOverModal && completionSummary == null && hud.phase != EnginePhase.PAUSED) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MidnightBlue.copy(alpha = 0.75f)),
+                contentAlignment = Alignment.Center
+            ) {
+                GlassPanel(
+                    modifier = Modifier.width(380.dp),
+                    borderColor = CrimsonTrap
+                ) {
+                    Text(
+                        text = "ای وای! غافلگیر شدی",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = CrimsonTrap
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "تا اینجا ${hud.deathsInRun} بار در این مرحله شکست خوردی. ناامید نشو، الگوها را یاد بگیر!",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SandCream
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    PrimaryGameButton(
+                        text = "تلاش دوباره",
+                        icon = Icons.Default.Refresh,
+                        onClick = onDismissGameOver,
+                        containerColor = TurquoisePrimary,
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "gameover_retry_button"
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    PrimaryGameButton(
+                        text = "دریافت راهنمایی (تبلیغ تشویقی)",
+                        icon = Icons.Default.Lightbulb,
+                        onClick = {
+                            onRequestHint()
+                            onDismissGameOver()
+                        },
+                        containerColor = SaffronGold,
+                        contentColor = MidnightBlue,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+
+        // Level Completed Overlay
+        if (completionSummary != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MidnightBlue.copy(alpha = 0.80f)),
+                contentAlignment = Alignment.Center
+            ) {
+                GlassPanel(
+                    modifier = Modifier.width(400.dp),
+                    borderColor = SaffronGold
+                ) {
+                    Text(
+                        text = "آفرین! مرحله تکمیل شد",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = SaffronGold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        repeat(3) { idx ->
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = if (idx < completionSummary.stars) SaffronGold else MutedSlate.copy(alpha = 0.3f),
+                                modifier = Modifier.size(34.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "زمان: ${String.format("%.1f", completionSummary.elapsedMs / 1000f)} ثانیه  •  شکست‌ها: ${completionSummary.deathsInRun}  •  فیروزه: ${completionSummary.gemsCollected}/${completionSummary.totalGems}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SandCream
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    if (completionSummary.hasNextLevel && completionSummary.nextLevelId != null) {
+                        PrimaryGameButton(
+                            text = "مرحله بعد",
+                            onClick = { onNextLevel(completionSummary.nextLevelId) },
+                            containerColor = EmeraldGarden,
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "victory_next_button"
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PrimaryGameButton(
+                            text = "تکرار",
+                            onClick = onRestartLevel,
+                            containerColor = TurquoisePrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        PrimaryGameButton(
+                            text = "مراحل",
+                            onClick = onExitToLevels,
+                            containerColor = DeepLapisLight,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HudPill(icon: ImageVector, text: String, tint: Color) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MidnightBlue.copy(alpha = 0.78f)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(text = text, style = MaterialTheme.typography.labelLarge, color = SandCream)
+        }
+    }
+}
+
+@Composable
+private fun HudIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    tint: Color,
+    onClick: () -> Unit,
+    testTag: String
+) {
+    Surface(
+        shape = CircleShape,
+        color = MidnightBlue.copy(alpha = 0.80f),
+        border = BorderStroke(1.dp, TurquoisePrimary.copy(alpha = 0.5f)),
+        modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .size(48.dp)
+            .clickable(onClick = onClick)
+            .testTag(testTag)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(imageVector = icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+@Composable
+private fun HoldActionButton(
+    icon: ImageVector,
+    contentDescription: String,
+    hapticsEnabled: Boolean,
+    sizeDp: Int = 68,
+    accentColor: Color = TurquoisePrimary,
+    onDown: () -> Unit,
+    onUp: () -> Unit,
+    testTag: String
+) {
+    var pressed by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+
+    Surface(
+        shape = CircleShape,
+        color = if (pressed) accentColor.copy(alpha = 0.78f) else DeepLapis.copy(alpha = 0.68f),
+        border = BorderStroke(2.dp, accentColor.copy(alpha = 0.9f)),
+        modifier = Modifier
+            .size(sizeDp.dp)
+            .testTag(testTag)
+            .pointerInput(hapticsEnabled) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    if (hapticsEnabled) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                    onDown()
+                    waitForUpOrCancellation()
+                    pressed = false
+                    onUp()
+                }
+            }
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = SandCream,
+                modifier = Modifier.size((sizeDp * 0.48f).dp)
+            )
+        }
+    }
+}

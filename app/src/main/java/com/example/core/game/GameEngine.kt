@@ -1,0 +1,381 @@
+package com.example.core.game
+
+import android.graphics.Canvas
+import android.graphics.Color
+import com.example.core.audio.SoundEngine
+import com.example.core.collision.CollisionSystem
+import com.example.core.input.GameInputState
+import com.example.core.physics.PhysicsSystem
+import com.example.core.rendering.GameRenderer
+import com.example.core.rendering.Particle
+import com.example.features.levels.LevelDefinition
+import com.example.features.obstacles.CollectibleRuntime
+import com.example.features.obstacles.PlatformRuntime
+import com.example.features.player.PlayerEntity
+import com.example.features.player.PlayerSkin
+import com.example.features.player.PlayerSkinCatalog
+import com.example.features.traps.ExitRuntime
+import com.example.features.traps.TrapRuntime
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.random.Random
+
+enum class EnginePhase {
+    PLAYING,
+    PAUSED,
+    DYING,
+    VICTORY
+}
+
+data class HudSnapshot(
+    val elapsedMs: Long = 0L,
+    val deathsInRun: Int = 0,
+    val gemsCollected: Int = 0,
+    val totalGems: Int = 0,
+    val phase: EnginePhase = EnginePhase.PLAYING,
+    val dashReadyFraction: Float = 1f,
+    val windActive: Boolean = false
+)
+
+interface GameSessionListener {
+    fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int)
+    fun onPlayerDied(deathsInRun: Int)
+}
+
+class GameEngine(
+    val input: GameInputState,
+    private val soundEngine: SoundEngine,
+    private val listener: GameSessionListener
+) {
+    private val physics = PhysicsSystem()
+    private val collision = CollisionSystem()
+    private val renderer by lazy { GameRenderer() }
+
+    private val lock = Any()
+
+    private var currentLevel: LevelDefinition? = null
+    private var currentSkin: PlayerSkin = PlayerSkinCatalog.skins.first()
+
+    private val player = PlayerEntity()
+    private var platforms = emptyList<PlatformRuntime>()
+    private var traps = emptyList<TrapRuntime>()
+    private var collectibles = emptyList<CollectibleRuntime>()
+    private var exit: ExitRuntime? = null
+    private val particles = ArrayList<Particle>(64)
+
+    private var phase: EnginePhase = EnginePhase.PLAYING
+    private var worldTime: Float = 0f
+    private var elapsedPlayTimeSec: Float = 0f
+    private var deathAnimTimer: Float = 0f
+    private var deathsInRun: Int = 0
+    private var gemsCollected: Int = 0
+    private var cameraX: Float = 0f
+    private var cameraShake: Float = 0f
+    private var activeWindForceX: Float = 0f
+
+    private val _hudState = MutableStateFlow(HudSnapshot())
+    val hudState: StateFlow<HudSnapshot> = _hudState.asStateFlow()
+
+    fun loadLevel(level: LevelDefinition, skin: PlayerSkin) {
+        synchronized(lock) {
+            currentLevel = level
+            currentSkin = skin
+            platforms = level.platforms.map { PlatformRuntime(it) }
+            traps = level.traps.map { TrapRuntime(it) }
+            collectibles = level.collectibles.map { CollectibleRuntime(it) }
+            exit = ExitRuntime(level.exit)
+            deathsInRun = 0
+            elapsedPlayTimeSec = 0f
+            resetWorldStateLocked()
+            emitHudLocked()
+        }
+    }
+
+    fun updateSkin(skin: PlayerSkin) {
+        synchronized(lock) {
+            currentSkin = skin
+        }
+    }
+
+    fun restartFullRun() {
+        synchronized(lock) {
+            deathsInRun = 0
+            elapsedPlayTimeSec = 0f
+            resetWorldStateLocked()
+            emitHudLocked()
+        }
+    }
+
+    fun quickRespawn() {
+        synchronized(lock) {
+            resetWorldStateLocked()
+            emitHudLocked()
+        }
+    }
+
+    fun setPaused(paused: Boolean) {
+        synchronized(lock) {
+            if (paused && phase == EnginePhase.PLAYING) {
+                phase = EnginePhase.PAUSED
+                input.clearAll()
+                emitHudLocked()
+            } else if (!paused && phase == EnginePhase.PAUSED) {
+                phase = EnginePhase.PLAYING
+                emitHudLocked()
+            }
+        }
+    }
+
+    private fun resetWorldStateLocked() {
+        val lvl = currentLevel ?: return
+        player.resetTo(lvl.spawnX, lvl.spawnY)
+        platforms.forEach { it.reset() }
+        traps.forEach { it.reset() }
+        collectibles.forEach { it.reset() }
+        exit?.reset()
+        particles.clear()
+        gemsCollected = 0
+        deathAnimTimer = 0f
+        cameraShake = 0f
+        cameraX = 0f
+        activeWindForceX = 0f
+        phase = EnginePhase.PLAYING
+        input.clearAll()
+    }
+
+    fun update(dt: Float, viewWidth: Int, viewHeight: Int) {
+        synchronized(lock) {
+            val lvl = currentLevel ?: return
+            val clampedDt = dt.coerceIn(0.001f, 0.033f)
+            worldTime += clampedDt
+
+            if (cameraShake > 0f) {
+                cameraShake = (cameraShake - clampedDt * 26f).coerceAtLeast(0f)
+            }
+            updateParticlesLocked(clampedDt)
+
+            when (phase) {
+                EnginePhase.PAUSED -> return
+                EnginePhase.VICTORY -> {
+                    player.animTime += clampedDt
+                    emitHudLocked()
+                    return
+                }
+                EnginePhase.DYING -> {
+                    deathAnimTimer -= clampedDt
+                    player.animTime += clampedDt
+                    if (deathAnimTimer <= 0f) {
+                        resetWorldStateLocked()
+                        emitHudLocked()
+                    }
+                    return
+                }
+                EnginePhase.PLAYING -> Unit
+            }
+
+            elapsedPlayTimeSec += clampedDt
+
+            // 1. Environment events (e.g. Yazd wind gusts)
+            activeWindForceX = 0f
+            for (ev in lvl.environmentEvents) {
+                if (ev.type.equals("WIND_GUST", ignoreCase = true) && ev.periodSec > 0f) {
+                    val mod = worldTime % ev.periodSec
+                    if (mod < ev.activeDurationSec) {
+                        activeWindForceX += ev.forceX
+                    }
+                }
+            }
+
+            // 2. Update platforms and collectibles
+            for (p in platforms) p.update(clampedDt)
+            for (c in collectibles) c.update(clampedDt)
+
+            // 3. Step player physics
+            val prevX = player.x
+            val prevY = player.y
+            val physEvents = physics.stepPreCollision(
+                player = player,
+                input = input,
+                dt = clampedDt,
+                allowDash = lvl.hasDash,
+                windForceX = activeWindForceX
+            )
+            if (physEvents.jumped) {
+                soundEngine.playJump()
+                spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height, 6, 0xFFFFF8EE.toInt())
+            }
+            if (physEvents.dashed) {
+                soundEngine.playDash()
+                spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height * 0.5f, 10, 0xFF00E5FF.toInt())
+            }
+
+            // 4. Resolve collisions
+            val activeExit = exit ?: return
+            val outcome = collision.resolveWorldCollisions(
+                player = player,
+                prevX = prevX,
+                prevY = prevY,
+                platforms = platforms,
+                traps = traps,
+                collectibles = collectibles,
+                exit = activeExit,
+                worldWidth = lvl.worldWidth
+            )
+
+            // 5. Update traps & exit reactions
+            for (t in traps) {
+                t.update(
+                    dt = clampedDt,
+                    player = player,
+                    playerStoodOn = outcome.stoodOnTraps.contains(t),
+                    onTrapActivated = {
+                        soundEngine.playTrapActivate()
+                        cameraShake = 4.5f
+                    }
+                )
+            }
+            activeExit.update(clampedDt, player) {
+                soundEngine.playTrapActivate()
+            }
+
+            // 6. Post-collision animation & landing sound
+            val landedNow = physics.updateAnimationPostCollision(player, clampedDt)
+            if (landedNow) {
+                soundEngine.playLanding()
+                spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height, 5, 0xFFF4EAD5.toInt())
+            }
+
+            // 7. Gem pickups
+            if (outcome.collectedGems.isNotEmpty()) {
+                gemsCollected += outcome.collectedGems.size
+                soundEngine.playCollectGem()
+                for (g in outcome.collectedGems) {
+                    spawnDustBurst(g.def.x, g.currentY(), 10, 0xFF00E5FF.toInt())
+                }
+            }
+
+            // 8. Check death (pit fall or deadly trap)
+            if (outcome.hitDeadlyTrap || player.y > lvl.worldHeight + 60f) {
+                triggerDeathLocked()
+                return
+            }
+
+            // 9. Check victory
+            if (outcome.reachedExit) {
+                phase = EnginePhase.VICTORY
+                player.animTime = 0f
+                soundEngine.playVictory()
+                spawnDustBurst(activeExit.x + activeExit.width * 0.5f, activeExit.y + activeExit.height * 0.5f, 22, 0xFFFFCA3A.toInt())
+                emitHudLocked()
+                listener.onLevelCompleted(
+                    elapsedMs = (elapsedPlayTimeSec * 1000f).toLong(),
+                    deathsInRun = deathsInRun,
+                    gemsCollected = gemsCollected,
+                    totalGems = collectibles.size
+                )
+                return
+            }
+
+            // 10. Smooth camera horizontal follow
+            if (viewHeight > 0) {
+                val scale = viewHeight.toFloat() / lvl.worldHeight
+                val viewWorldW = viewWidth.toFloat() / scale
+                val targetCamX = (player.x + player.width * 0.5f - viewWorldW * 0.42f)
+                    .coerceIn(0f, (lvl.worldWidth - viewWorldW).coerceAtLeast(0f))
+                cameraX += (targetCamX - cameraX) * (clampedDt * 8f).coerceAtMost(1f)
+            }
+
+            emitHudLocked()
+        }
+    }
+
+    private fun triggerDeathLocked() {
+        phase = EnginePhase.DYING
+        deathAnimTimer = 0.36f // Super fast Level-Devil style respawn!
+        player.animTime = 0f
+        deathsInRun++
+        cameraShake = 9f
+        soundEngine.playDeath()
+        spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height * 0.5f, 18, 0xFFE63946.toInt())
+        emitHudLocked()
+        listener.onPlayerDied(deathsInRun)
+    }
+
+    fun render(canvas: Canvas, viewWidth: Int, viewHeight: Int) {
+        synchronized(lock) {
+            val lvl = currentLevel ?: return
+            val activeExit = exit ?: return
+            renderer.render(
+                canvas = canvas,
+                viewWidth = viewWidth,
+                viewHeight = viewHeight,
+                level = lvl,
+                player = player,
+                skin = currentSkin,
+                platforms = platforms,
+                traps = traps,
+                collectibles = collectibles,
+                exit = activeExit,
+                particles = particles,
+                cameraX = cameraX,
+                cameraShake = cameraShake,
+                windForceX = activeWindForceX,
+                worldTime = worldTime,
+                isDying = (phase == EnginePhase.DYING),
+                isVictory = (phase == EnginePhase.VICTORY)
+            )
+        }
+    }
+
+    private fun spawnDustBurst(cx: Float, cy: Float, count: Int, color: Int) {
+        for (i in 0 until count) {
+            if (particles.size >= 110) particles.removeAt(0)
+            val angle = Random.nextFloat() * 2f * Math.PI.toFloat()
+            val speed = 55f + Random.nextFloat() * 175f
+            val life = 0.25f + Random.nextFloat() * 0.35f
+            particles.add(
+                Particle(
+                    x = cx,
+                    y = cy,
+                    vx = cos(angle.toDouble()).toFloat() * speed,
+                    vy = sin(angle.toDouble()).toFloat() * speed - 35f,
+                    life = life,
+                    maxLife = life,
+                    size = 2.5f + Random.nextFloat() * 3.5f,
+                    color = color
+                )
+            )
+        }
+    }
+
+    private fun updateParticlesLocked(dt: Float) {
+        val it = particles.iterator()
+        while (it.hasNext()) {
+            val p = it.next()
+            p.life -= dt
+            if (p.life <= 0f) {
+                it.remove()
+            } else {
+                p.vy += 260f * dt
+                p.x += p.vx * dt
+                p.y += p.vy * dt
+            }
+        }
+    }
+
+    private fun emitHudLocked() {
+        val dashReady = if (player.dashCooldown <= 0f) 1f else (1f - player.dashCooldown / PhysicsSystem.DASH_COOLDOWN).coerceIn(0f, 1f)
+        _hudState.value = HudSnapshot(
+            elapsedMs = (elapsedPlayTimeSec * 1000f).toLong(),
+            deathsInRun = deathsInRun,
+            gemsCollected = gemsCollected,
+            totalGems = collectibles.size,
+            phase = phase,
+            dashReadyFraction = dashReady,
+            windActive = kotlin.math.abs(activeWindForceX) > 20f
+        )
+    }
+}

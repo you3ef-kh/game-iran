@@ -1,0 +1,6 @@
+{
+  "name": "سفر ایران",
+  "description": "بازی پلتفرمر دوبعدی ایرانی با مکانیزم غافلگیری، تله‌های غیرمنتظره و سفر در مناطق مختلف ایران",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
