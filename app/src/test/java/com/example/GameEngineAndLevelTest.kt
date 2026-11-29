@@ -20,12 +20,14 @@ import com.example.features.levels.StageVisualTheme
 import com.example.features.levels.TrapDef
 import com.example.features.levels.TrapType
 import com.example.features.obstacles.PlatformRuntime
+import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerAnimState
 import com.example.features.player.PlayerEntity
 import com.example.features.player.PlayerSkinCatalog
 import com.example.features.regions.RegionCatalog
 import com.example.features.regions.RegionId
 import com.example.features.traps.TrapRuntime
+import com.example.ui.components.IranVectorMapData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -527,5 +529,86 @@ class GameEngineAndLevelTest {
         assertEquals(PlayerAnimState.IDLE, player.animState)
         physics.updateAnimationPostCollision(player, 0.016f)
         assertTrue(player.y > prevY)
+    }
+
+    @Test
+    fun firstJumpNeverBackflipsAndSecondAirJumpTriggersSingleBackflip() {
+        val physics = PhysicsSystem()
+        val input = GameInputState()
+        val player = PlayerEntity(x = 120f, y = 300f, isGrounded = true)
+
+        input.onJumpDown()
+        val firstJump = physics.stepPreCollision(player, input, 0.016f, allowDash = false, windForceX = 0f)
+        assertTrue(firstJump.jumped)
+        assertFalse("First jump must NOT trigger backflip on takeoff", player.isBackflipping)
+
+        // Hang in mid-air for > 0.6s without tapping jump again -> STILL no backflip
+        input.onJumpUp()
+        repeat(40) {
+            physics.stepPreCollision(player, input, 0.016f, allowDash = false, windForceX = 0f)
+            assertFalse("First jump must NEVER auto-backflip mid-air", player.isBackflipping)
+            assertEquals(0f, player.backflipAngleDeg, 0.001f)
+        }
+
+        // Second tap in mid-air triggers Air Boost + backflip
+        input.onJumpDown()
+        val secondJump = physics.stepPreCollision(player, input, 0.016f, allowDash = false, windForceX = 0f)
+        assertTrue(secondJump.airBoosted)
+        assertTrue("Second mid-air jump must start backflip", player.isBackflipping)
+        assertEquals(30f, player.width, 0.001f)
+        assertEquals(46f, player.height, 0.001f)
+
+        // Landing resets backflip flags cleanly
+        player.isGrounded = true
+        physics.updateAnimationPostCollision(player, 0.016f)
+        assertFalse(player.isBackflipping)
+        assertFalse(player.backflipDoneThisJump)
+        assertEquals(0f, player.backflipAngleDeg, 0.001f)
+    }
+
+    @Test
+    fun characterGenderAndAutoRegionalOutfitResolveCorrectly() {
+        assertEquals(CharacterGender.BOY, CharacterGender.fromId("boy"))
+        assertEquals(CharacterGender.GIRL, CharacterGender.fromId("girl"))
+        assertEquals(CharacterGender.BOY, CharacterGender.fromId("unknown"))
+
+        val hormozSkin = PlayerSkinCatalog.resolveEffectiveSkin("arash_classic", RegionId.HORMOZGAN, autoRegionalOutfit = true)
+        assertEquals("hormozgan_bandari", hormozSkin.id)
+
+        val customOverride = PlayerSkinCatalog.resolveEffectiveSkin("shiraz_emerald", RegionId.HORMOZGAN, autoRegionalOutfit = false)
+        assertEquals("shiraz_emerald", customOverride.id)
+    }
+
+    @Test
+    fun iranVectorMapAndUniqueStageThemesMatchAll7ActiveProvinces() {
+        val transform = IranVectorMapData.computeTransform(900f, 600f)
+        assertTrue(transform.width > 0f && transform.height > 0f)
+        assertTrue(transform.left >= 0f && transform.top >= 0f)
+
+        assertEquals(7, IranVectorMapData.provincePolygons.size)
+        for (region in RegionCatalog.regions) {
+            val poly = IranVectorMapData.provincePolygons[region.id]
+            assertTrue("Missing vector polygon for ${region.id}", poly != null && poly.size >= 4)
+            assertTrue(region.mapXFraction in 0.1f..0.9f)
+            assertTrue(region.mapYFraction in 0.1f..0.92f)
+            val tapped = IranVectorMapData.findTappedProvince(
+                tapOffset = transform.toScreen(region.mapXFraction, region.mapYFraction),
+                transform = transform,
+                regions = RegionCatalog.regions
+            )
+            assertEquals("Tap on ${region.id} pin should select ${region.id}", region.id, tapped?.id)
+        }
+
+        // Verify distinct visual themes across Khuzestan Shadegan vs Gilan Anzali Lagoon and Hormozgan's 4 stages
+        val shadegan = StageVisualTheme.KHUZESTAN_SHADEGAN
+        val anzali = StageVisualTheme.GILAN_ANZALI_LAGOON
+        assertFalse(shadegan == anzali)
+        val hormozganThemes = setOf(
+            StageVisualTheme.HORMOZGAN_HARBOR,
+            StageVisualTheme.HORMOZGAN_QESHM,
+            StageVisualTheme.HORMOZGAN_HORMOZ,
+            StageVisualTheme.HORMOZGAN_KISH
+        )
+        assertEquals(4, hormozganThemes.size)
     }
 }

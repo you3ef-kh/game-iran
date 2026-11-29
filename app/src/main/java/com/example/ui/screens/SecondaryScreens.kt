@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.data.local.PlayerProfileEntity
 import com.example.data.local.SettingsEntity
+import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerAnimState
 import com.example.features.player.PlayerSkinCatalog
 import com.example.ui.components.ArashLivePreview
@@ -298,19 +299,22 @@ fun HelpScreen(onBack: () -> Unit) {
 @Composable
 fun CharacterCustomizationScreen(
     profile: PlayerProfileEntity,
+    onSelectGender: (CharacterGender) -> Unit,
+    onAutoRegionalOutfitChange: (Boolean) -> Unit,
     onSelectOrUnlockSkin: (String) -> Unit,
     onClaimBonusGems: () -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
 
+    val currentGender = CharacterGender.fromId(profile.selectedGender)
     val unlockedSet = remember(profile.unlockedSkinsCsv) {
         profile.unlockedSkinsCsv.split(",").filter { it.isNotBlank() }.toSet()
     }
     var inspectedSkinId by remember(profile.selectedSkinId) { mutableStateOf(profile.selectedSkinId) }
     val inspectedSkin = PlayerSkinCatalog.getById(inspectedSkinId)
     val isInspectedUnlocked = unlockedSet.contains(inspectedSkin.id) || inspectedSkin.costGems == 0
-    val isInspectedEquipped = profile.selectedSkinId == inspectedSkin.id
+    val isInspectedEquipped = profile.selectedSkinId == inspectedSkin.id && !profile.autoRegionalOutfit
     val missingGems = (inspectedSkin.costGems - profile.totalGems).coerceAtLeast(0)
 
     var previewState by remember { mutableStateOf(PlayerAnimState.IDLE) }
@@ -322,8 +326,8 @@ fun CharacterCustomizationScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         TopBarHeader(
-            title = "شخصی‌سازی و لباس‌های مناطق ایران",
-            subtitle = "پیش‌نمایش زنده همه لباس‌ها حتی پیش از خرید",
+            title = "شخصیت بازی و لباس‌های مناطق ایران",
+            subtitle = "انتخاب شخصیت پسر/دختر و پیش‌نمایش زنده همه لباس‌های بومی",
             onBack = onBack,
             trailingContent = {
                 StatBadge(
@@ -347,6 +351,41 @@ fun CharacterCustomizationScreen(
                     .weight(1.05f)
                     .fillMaxHeight()
             ) {
+                // Boy / Girl selector bar
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CharacterGender.entries.forEach { g ->
+                        val active = currentGender == g
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (active) SaffronGold else DeepLapisLight,
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (active) SandCream else TurquoisePrimary.copy(alpha = 0.4f)
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { onSelectGender(g) }
+                                .testTag("gender_${g.id}_button")
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(vertical = 7.dp)
+                            ) {
+                                Text(
+                                    text = "شخصیت ${g.titleFa}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (active) MidnightBlue else SandCream
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -385,6 +424,7 @@ fun CharacterCustomizationScreen(
                 ArashLivePreview(
                     skin = inspectedSkin,
                     animState = previewState,
+                    gender = currentGender,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
@@ -461,13 +501,47 @@ fun CharacterCustomizationScreen(
                 }
             }
 
-            // Right: Status Banner + All 13 Regional Skins List (Preview stays fixed on the left!)
+            // Right: Auto-Regional Toggle + Status Banner + All 13 Regional Skins List
             Column(
                 modifier = Modifier
                     .weight(0.95f)
                     .fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = DeepLapis.copy(alpha = 0.90f),
+                    border = BorderStroke(1.dp, TurquoisePrimary.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "هماهنگی خودکار لباس با استان",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = SaffronGold
+                            )
+                            Text(
+                                text = "در هر استان پوشش بومی همان منطقه خودکار فعال شود",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MutedSlate
+                            )
+                        }
+                        Switch(
+                            checked = profile.autoRegionalOutfit,
+                            onCheckedChange = onAutoRegionalOutfitChange,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MidnightBlue,
+                                checkedTrackColor = TurquoisePrimary
+                            ),
+                            modifier = Modifier.testTag("auto_regional_outfit_switch")
+                        )
+                    }
+                }
                 if (!isInspectedUnlocked && missingGems > 0) {
                     val relicHint = if (inspectedSkin.unlockRelicId == "arjan_ring") {
                         " یا با یافتن «حلقه طلایی ارجان» در مرحله ارجان بهبهان (خوزستان) رایگان آزاد کن!"

@@ -176,13 +176,6 @@ class PhysicsSystem {
             airBoosted = true
         }
 
-        // Automatic acrobatic backflip on long high jumps (even without air boost)
-        if (!player.isGrounded && !player.isBackflipping && !player.backflipDoneThisJump &&
-            player.airTime > 0.34f && player.vy < 180f && abs(player.vx) > 155f
-        ) {
-            startBackflip(player)
-        }
-
         // Update backflip rotation smoothly (purely visual; hitbox never rotates)
         if (player.isBackflipping) {
             player.backflipTimer += dt
@@ -226,6 +219,7 @@ class PhysicsSystem {
             player.isBackflipping = false
             player.backflipTimer = 0f
             player.backflipAngleDeg = 0f
+            player.backflipDoneThisJump = false
         }
 
         player.animState = when {

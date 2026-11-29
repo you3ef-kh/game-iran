@@ -1,5 +1,17 @@
 package com.example.features.player
 
+import com.example.features.regions.RegionId
+
+enum class CharacterGender(val id: String, val titleFa: String, val subtitleFa: String) {
+    BOY("boy", "پسر", "قهرمان ماجراجو با پوشش بومی و استایل ساحلی خلیج فارس"),
+    GIRL("girl", "دختر", "قهرمان باحجاب با پوشش اصیل و رنگارنگ استان‌های ایران");
+
+    companion object {
+        fun fromId(id: String?): CharacterGender =
+            entries.find { it.id.equals(id, ignoreCase = true) } ?: BOY
+    }
+}
+
 enum class PlayerAnimState(val titleFa: String) {
     IDLE("ایستاده"),
     WALKING("راه‌رفتن"),
@@ -226,6 +238,27 @@ object PlayerSkinCatalog {
     )
 
     fun getById(id: String): PlayerSkin = skins.find { it.id == id } ?: skins.first()
+
+    fun regionalDefaultSkin(regionId: RegionId): PlayerSkin = when (regionId) {
+        RegionId.ISFAHAN -> getById("isfahan_lapis")
+        RegionId.YAZD -> getById("yazd_saffron")
+        RegionId.SHIRAZ -> getById("shiraz_emerald")
+        RegionId.GILAN -> getById("gilan_forest")
+        RegionId.KHUZESTAN -> getById("khuzestan_noble")
+        RegionId.KERMAN -> getById("kerman_citadel")
+        RegionId.HORMOZGAN -> getById("hormozgan_bandari")
+    }
+
+    fun resolveEffectiveSkin(
+        selectedSkinId: String,
+        regionId: RegionId?,
+        autoRegionalOutfit: Boolean
+    ): PlayerSkin {
+        if (autoRegionalOutfit && regionId != null) {
+            return regionalDefaultSkin(regionId)
+        }
+        return getById(selectedSkinId)
+    }
 }
 
 data class PlayerEntity(

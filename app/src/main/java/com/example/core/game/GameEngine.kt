@@ -10,6 +10,7 @@ import com.example.core.rendering.Particle
 import com.example.features.levels.LevelDefinition
 import com.example.features.obstacles.CollectibleRuntime
 import com.example.features.obstacles.PlatformRuntime
+import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerEntity
 import com.example.features.player.PlayerSkin
 import com.example.features.player.PlayerSkinCatalog
@@ -67,6 +68,7 @@ class GameEngine(
 
     private var currentLevel: LevelDefinition? = null
     private var currentSkin: PlayerSkin = PlayerSkinCatalog.skins.first()
+    private var currentGender: CharacterGender = CharacterGender.BOY
 
     @Volatile var ambientEffectsEnabled: Boolean = true
 
@@ -103,10 +105,15 @@ class GameEngine(
     private val _hudState = MutableStateFlow(HudSnapshot())
     val hudState: StateFlow<HudSnapshot> = _hudState.asStateFlow()
 
-    fun loadLevel(level: LevelDefinition, skin: PlayerSkin) {
+    fun loadLevel(
+        level: LevelDefinition,
+        skin: PlayerSkin,
+        gender: CharacterGender = currentGender
+    ) {
         synchronized(lock) {
             currentLevel = level
             currentSkin = skin
+            currentGender = gender
             platforms = level.platforms.map { PlatformRuntime(it) }
             traps = level.traps.map { TrapRuntime(it, level.difficulty) }
             collectibles = level.collectibles.map { CollectibleRuntime(it) }
@@ -127,6 +134,12 @@ class GameEngine(
     fun updateSkin(skin: PlayerSkin) {
         synchronized(lock) {
             currentSkin = skin
+        }
+    }
+
+    fun updateGender(gender: CharacterGender) {
+        synchronized(lock) {
+            currentGender = gender
         }
     }
 
@@ -474,7 +487,8 @@ class GameEngine(
                 isVictory = (phase == EnginePhase.VICTORY),
                 ambientEffectsEnabled = ambientEffectsEnabled,
                 waterCurrentActive = activeWaterCurrentActive,
-                sandstormActive = activeSandstormActive
+                sandstormActive = activeSandstormActive,
+                gender = currentGender
             )
         }
     }

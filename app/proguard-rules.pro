@@ -19,3 +19,11 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+-keep class * extends androidx.room.RoomDatabase
+-keep @androidx.room.Entity class * { *; }
+-keep @androidx.room.Dao interface * { *; }
+-keepclassmembers class com.example.features.levels.** { *; }
+-keepclassmembers class com.example.features.player.** { *; }
+-keepclassmembers class com.example.features.regions.** { *; }
+-dontwarn javax.annotation.**

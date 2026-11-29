@@ -1,6 +1,9 @@
 package com.example.core.game
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.PixelFormat
+import android.os.Build
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 
@@ -9,56 +12,77 @@ class GameSurfaceView(
     private val engine: GameEngine
 ) : SurfaceView(context), SurfaceHolder.Callback {
 
+    private val loopLock = Any()
     private var gameThread: GameLoopThread? = null
     private var surfaceReady = false
 
     init {
+        holder.setFormat(PixelFormat.OPAQUE)
         holder.addCallback(this)
         isFocusable = true
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
-        surfaceReady = true
-        startLoop()
+        synchronized(loopLock) {
+            surfaceReady = true
+            startLoopLocked()
+        }
     }
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
-        surfaceReady = false
-        stopLoop()
+        val threadToJoin: GameLoopThread?
+        synchronized(loopLock) {
+            surfaceReady = false
+            threadToJoin = stopLoopLocked()
+        }
+        joinThreadSafely(threadToJoin)
     }
 
     fun resumeLoop() {
-        if (surfaceReady) {
-            startLoop()
+        synchronized(loopLock) {
+            if (surfaceReady) {
+                startLoopLocked()
+            }
         }
     }
 
     fun pauseLoop() {
-        stopLoop()
+        val threadToJoin: GameLoopThread?
+        synchronized(loopLock) {
+            threadToJoin = stopLoopLocked()
+        }
+        joinThreadSafely(threadToJoin)
     }
 
-    private fun startLoop() {
+    private fun startLoopLocked() {
         if (gameThread?.running == true) return
         val thread = GameLoopThread(holder, engine, this)
         thread.running = true
-        thread.start()
         gameThread = thread
+        thread.start()
     }
 
-    private fun stopLoop() {
-        val thread = gameThread ?: return
+    private fun stopLoopLocked(): GameLoopThread? {
+        val thread = gameThread ?: return null
         thread.running = false
-        var retry = true
-        while (retry) {
+        thread.interrupt()
+        gameThread = null
+        return thread
+    }
+
+    private fun joinThreadSafely(thread: GameLoopThread?) {
+        if (thread == null || thread === Thread.currentThread()) return
+        var retries = 0
+        while (thread.isAlive && retries < 4) {
             try {
-                thread.join(400)
-                retry = false
+                thread.join(250)
+                retries++
             } catch (_: InterruptedException) {
+                retries++
             }
         }
-        gameThread = null
     }
 
     private class GameLoopThread(
@@ -79,15 +103,31 @@ class GameSurfaceView(
                 val dt = ((frameStartNs - lastTimeNs) / 1_000_000_000f).coerceIn(0.001f, 0.033f)
                 lastTimeNs = frameStartNs
 
-                val width = surfaceView.width
-                val height = surfaceView.height
-                engine.update(dt, width, height)
+                val surface = surfaceHolder.surface
+                if (surface == null || !surface.isValid) {
+                    try {
+                        sleep(8)
+                    } catch (_: InterruptedException) {
+                    }
+                    continue
+                }
 
-                var canvas: android.graphics.Canvas? = null
+                val viewW = surfaceView.width
+                val viewH = surfaceView.height
+                engine.update(dt, viewW, viewH)
+
+                var canvas: Canvas? = null
                 try {
-                    canvas = surfaceHolder.lockCanvas()
+                    canvas = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        runCatching { surfaceHolder.lockHardwareCanvas() }.getOrNull()
+                            ?: surfaceHolder.lockCanvas()
+                    } else {
+                        surfaceHolder.lockCanvas()
+                    }
                     if (canvas != null) {
-                        engine.render(canvas, width, height)
+                        val drawW = if (canvas.width > 0) canvas.width else viewW
+                        val drawH = if (canvas.height > 0) canvas.height else viewH
+                        engine.render(canvas, drawW, drawH)
                     }
                 } finally {
                     if (canvas != null) {

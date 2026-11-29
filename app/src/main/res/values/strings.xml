@@ -4,9 +4,10 @@
     <string name="menu_continue">ادامه سفر</string>
     <string name="menu_play_map">نقشه ایران</string>
     <string name="menu_regions">انتخاب منطقه</string>
-    <string name="menu_character">شخصی‌سازی آرش</string>
+    <string name="menu_character">شخصیت بازی</string>
     <string name="menu_settings">تنظیمات</string>
     <string name="menu_help">راهنما</string>
+    <string name="menu_about">درباره ما</string>
     <string name="back">بازگشت</string>
     <string name="pause">توقف</string>
     <string name="resume">ادامه بازی</string>

@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
 import android.graphics.RectF
 import android.graphics.Shader
 import com.example.features.levels.LevelDefinition
@@ -13,6 +14,7 @@ import com.example.features.levels.StageVisualTheme
 import com.example.features.levels.TrapType
 import com.example.features.obstacles.CollectibleRuntime
 import com.example.features.obstacles.PlatformRuntime
+import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerAnimState
 import com.example.features.player.PlayerEntity
 import com.example.features.player.PlayerSkin
@@ -41,6 +43,7 @@ class GameRenderer {
     private val characterRenderer = CharacterRenderer()
     private val provinceLandmarkRenderer = ProvinceLandmarkRenderer()
     private val worldElementsRenderer = WorldElementsRenderer()
+    private val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -55,6 +58,9 @@ class GameRenderer {
     private val path = Path()
 
     private var cachedSkyTheme: StageVisualTheme? = null
+    private var cachedSkyWidth: Int = -1
+    private var cachedSkyHeight: Int = -1
+    private var cachedSkyTopColor: Int = Color.BLACK
     private var cachedSkyShader: LinearGradient? = null
 
     fun render(
@@ -78,32 +84,44 @@ class GameRenderer {
         isVictory: Boolean,
         ambientEffectsEnabled: Boolean = true,
         waterCurrentActive: Boolean = false,
-        sandstormActive: Boolean = false
+        sandstormActive: Boolean = false,
+        gender: CharacterGender = CharacterGender.BOY
     ) {
         if (viewWidth <= 0 || viewHeight <= 0) return
 
         val region = RegionCatalog.getById(level.regionId)
         val theme = level.visualTheme
-        val scale = viewHeight.toFloat() / level.worldHeight
-        val visibleWorldWidth = viewWidth.toFloat() / scale
+        val canvasW = if (canvas.width > 0) canvas.width else viewWidth
+        val canvasH = if (canvas.height > 0) canvas.height else viewHeight
+        val scale = canvasH.toFloat() / level.worldHeight
+        val visibleWorldWidth = canvasW.toFloat() / scale
 
-        // 1. Stage-tuned Sky Gradient Background
-        if (cachedSkyTheme != theme || cachedSkyShader == null) {
+        // Reset shared paint state at frame start
+        fillPaint.shader = null
+        fillPaint.alpha = 255
+        strokePaint.alpha = 255
+
+        // 1. Invalidate sky gradient on theme OR surface resize + hard-clear Surface buffer via PorterDuff.Mode.SRC
+        if (cachedSkyTheme != theme || cachedSkyWidth != canvasW || cachedSkyHeight != canvasH || cachedSkyShader == null) {
             cachedSkyTheme = theme
+            cachedSkyWidth = canvasW
+            cachedSkyHeight = canvasH
             val (topCol, botCol) = skyColorsForTheme(theme, region)
+            cachedSkyTopColor = topCol
             cachedSkyShader = LinearGradient(
-                0f, 0f, 0f, viewHeight.toFloat(),
+                0f, 0f, 0f, canvasH.toFloat(),
                 topCol,
                 botCol,
                 Shader.TileMode.CLAMP
             )
         }
-        fillPaint.shader = cachedSkyShader
-        canvas.drawRect(0f, 0f, viewWidth.toFloat(), viewHeight.toFloat(), fillPaint)
-        fillPaint.shader = null
+        canvas.drawColor(cachedSkyTopColor, PorterDuff.Mode.SRC)
+        skyPaint.shader = cachedSkyShader
+        canvas.drawRect(0f, 0f, canvasW.toFloat(), canvasH.toFloat(), skyPaint)
 
-        canvas.save()
-        canvas.scale(scale, scale)
+        val saveCount = canvas.save()
+        try {
+            canvas.scale(scale, scale)
 
         // 2. Deep Multi-Layer Stage-Specific Iranian Cultural Parallax + Ambient Life
         drawParallaxLayers(
@@ -176,7 +194,9 @@ class GameRenderer {
             skin = skin,
             dashActive = player.dashTimer > 0f,
             backflipAngleDeg = player.backflipAngleDeg,
-            isBackflipping = player.isBackflipping
+            isBackflipping = player.isBackflipping,
+            gender = gender,
+            regionId = level.regionId
         )
 
         // 10. Gameplay Particles
@@ -198,8 +218,9 @@ class GameRenderer {
         } else if (abs(windForceX) > 20f) {
             drawWindStreaks(canvas, cameraX, visibleWorldWidth, level.worldHeight, windForceX, worldTime)
         }
-
-        canvas.restore()
+        } finally {
+            canvas.restoreToCount(saveCount)
+        }
     }
 
     private fun skyColorsForTheme(theme: StageVisualTheme, region: RegionInfo): Pair<Int, Int> {

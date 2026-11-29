@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.core.rendering.CharacterRenderer
+import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerAnimState
 import com.example.features.player.PlayerSkin
 import com.example.ui.theme.DeepLapis
@@ -185,7 +186,8 @@ fun TopBarHeader(
 fun ArashLivePreview(
     skin: PlayerSkin,
     animState: PlayerAnimState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    gender: CharacterGender = CharacterGender.BOY
 ) {
     val renderer = remember { CharacterRenderer() }
     var animTime by remember { mutableFloatStateOf(0f) }
@@ -224,7 +226,8 @@ fun ArashLivePreview(
                 facingRight = true,
                 animState = animState,
                 animTime = animTime,
-                skin = skin
+                skin = skin,
+                gender = gender
             )
             native.restore()
         }

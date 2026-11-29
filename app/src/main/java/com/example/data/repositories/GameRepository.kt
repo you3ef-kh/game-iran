@@ -5,6 +5,7 @@ import com.example.data.local.LevelProgressEntity
 import com.example.data.local.PlayerProfileEntity
 import com.example.data.local.SettingsEntity
 import com.example.features.levels.LevelDefinition
+import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerSkinCatalog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -202,7 +203,12 @@ class GameRepository(private val dao: GameDao) {
         val profile = dao.getPlayerProfile() ?: PlayerProfileEntity()
         val unlocked = profile.unlockedSkinsCsv.split(",").filter { it.isNotBlank() }.toMutableSet()
         if (unlocked.contains(skinId)) {
-            dao.upsertPlayerProfile(profile.copy(selectedSkinId = skinId))
+            dao.upsertPlayerProfile(
+                profile.copy(
+                    selectedSkinId = skinId,
+                    autoRegionalOutfit = false
+                )
+            )
             return true
         }
         if (profile.totalGems >= skin.costGems) {
@@ -211,12 +217,28 @@ class GameRepository(private val dao: GameDao) {
                 profile.copy(
                     totalGems = profile.totalGems - skin.costGems,
                     unlockedSkinsCsv = unlocked.joinToString(","),
-                    selectedSkinId = skinId
+                    selectedSkinId = skinId,
+                    autoRegionalOutfit = false
                 )
             )
             return true
         }
         return false
+    }
+
+    suspend fun setCharacterGender(gender: CharacterGender, completeSetup: Boolean = false) {
+        val profile = dao.getPlayerProfile() ?: PlayerProfileEntity()
+        dao.upsertPlayerProfile(
+            profile.copy(
+                selectedGender = gender.id,
+                hasCompletedCharacterSetup = profile.hasCompletedCharacterSetup || completeSetup
+            )
+        )
+    }
+
+    suspend fun setAutoRegionalOutfit(enabled: Boolean) {
+        val profile = dao.getPlayerProfile() ?: PlayerProfileEntity()
+        dao.upsertPlayerProfile(profile.copy(autoRegionalOutfit = enabled))
     }
 
     suspend fun updateSettings(update: (SettingsEntity) -> SettingsEntity) {
@@ -238,6 +260,9 @@ class GameRepository(private val dao: GameDao) {
         dao.upsertPlayerProfile(
             PlayerProfileEntity(
                 adsRemoved = oldProfile.adsRemoved,
+                selectedGender = oldProfile.selectedGender,
+                hasCompletedCharacterSetup = oldProfile.hasCompletedCharacterSetup,
+                autoRegionalOutfit = oldProfile.autoRegionalOutfit,
                 lastUnlockedRegionId = levels.firstOrNull()?.regionId?.id ?: "isfahan",
                 lastUnlockedLevelId = levels.firstOrNull()?.levelId ?: "isfahan_01"
             )

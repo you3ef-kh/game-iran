@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.LevelProgressEntity
 import com.example.data.local.PlayerProfileEntity
+import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerAnimState
 import com.example.features.player.PlayerSkinCatalog
 import com.example.ui.components.ArashLivePreview
@@ -71,7 +73,10 @@ import com.example.ui.theme.TurquoisePrimary
 import kotlinx.coroutines.delay
 
 @Composable
-fun SplashScreen(onFinished: () -> Unit) {
+fun SplashScreen(
+    gender: CharacterGender = CharacterGender.BOY,
+    onFinished: () -> Unit
+) {
     val scale = remember { Animatable(0.8f) }
     val alpha = remember { Animatable(0f) }
 
@@ -109,6 +114,7 @@ fun SplashScreen(onFinished: () -> Unit) {
                 ArashLivePreview(
                     skin = PlayerSkinCatalog.skins.first(),
                     animState = PlayerAnimState.VICTORY,
+                    gender = gender,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -138,10 +144,12 @@ fun MainMenuScreen(
     onRegionsClick: () -> Unit,
     onCustomizationClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onHelpClick: () -> Unit
+    onHelpClick: () -> Unit,
+    onAboutClick: () -> Unit
 ) {
     val completedCount = progressMap.values.count { it.completed }
     val equippedSkin = PlayerSkinCatalog.getById(profile.selectedSkinId)
+    val currentGender = CharacterGender.fromId(profile.selectedGender)
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Generated hero artwork background
@@ -255,7 +263,7 @@ fun MainMenuScreen(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         MenuSecondaryTile(
                             text = stringResource(R.string.menu_character),
@@ -277,6 +285,13 @@ fun MainMenuScreen(
                             onClick = onHelpClick,
                             modifier = Modifier.weight(1f),
                             testTag = "menu_help_button"
+                        )
+                        MenuSecondaryTile(
+                            text = stringResource(R.string.menu_about),
+                            icon = Icons.Default.Info,
+                            onClick = onAboutClick,
+                            modifier = Modifier.weight(1f),
+                            testTag = "menu_about_button"
                         )
                     }
                 }
@@ -307,6 +322,7 @@ fun MainMenuScreen(
                         ArashLivePreview(
                             skin = equippedSkin,
                             animState = PlayerAnimState.RUNNING,
+                            gender = currentGender,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f)

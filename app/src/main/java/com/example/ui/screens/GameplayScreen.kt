@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -101,6 +103,7 @@ fun GameplayScreen(
     onRequestHint: () -> Unit,
     onNextLevel: (String) -> Unit,
     onExitToLevels: () -> Unit,
+    onExitToMap: () -> Unit,
     onExitToMenu: () -> Unit
 ) {
     BackHandler {
@@ -172,13 +175,15 @@ fun GameplayScreen(
                 }
             }
     ) {
-        // Native SurfaceView 60 FPS Canvas
-        AndroidView(
-            factory = { ctx ->
-                GameSurfaceView(ctx, engine).also { surfaceRef = it }
-            },
-            modifier = Modifier.fillMaxSize()
-        )
+        // Native SurfaceView 60 FPS Canvas (recreated cleanly per levelId to prevent ghost buffer overlap)
+        key(level.levelId) {
+            AndroidView(
+                factory = { ctx ->
+                    GameSurfaceView(ctx, engine).also { surfaceRef = it }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
 
         // Top HUD Overlay
         Row(
@@ -446,67 +451,122 @@ fun GameplayScreen(
             }
         }
 
-        // Level Completed Overlay
+        // Level Completed Overlay — Top/Center Stats Card + Comfortable Bottom-Thumb Action Dock
         if (completionSummary != null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MidnightBlue.copy(alpha = 0.80f)),
-                contentAlignment = Alignment.Center
+                    .background(MidnightBlue.copy(alpha = 0.82f))
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(horizontal = 24.dp, vertical = 14.dp)
             ) {
                 GlassPanel(
-                    modifier = Modifier.width(400.dp),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(bottom = 72.dp)
+                        .widthIn(max = 460.dp)
+                        .fillMaxWidth(),
                     borderColor = SaffronGold
                 ) {
-                    Text(
-                        text = "آفرین! مرحله تکمیل شد",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = SaffronGold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        repeat(3) { idx ->
-                            Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = null,
-                                tint = if (idx < completionSummary.stars) SaffronGold else MutedSlate.copy(alpha = 0.3f),
-                                modifier = Modifier.size(34.dp)
-                            )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "آفرین! مرحله تکمیل شد",
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = SaffronGold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "${level.levelName}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TurquoiseLight
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            repeat(3) { idx ->
+                                Icon(
+                                    imageVector = Icons.Default.Star,
+                                    contentDescription = null,
+                                    tint = if (idx < completionSummary.stars) SaffronGold else MutedSlate.copy(alpha = 0.3f),
+                                    modifier = Modifier.size(38.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            VictoryStatPill("زمان", "${String.format("%.1f", completionSummary.elapsedMs / 1000f)} ث")
+                            VictoryStatPill("شکست", "${completionSummary.deathsInRun}")
+                            VictoryStatPill("فیروزه", "${completionSummary.gemsCollected}/${completionSummary.totalGems}")
                         }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "زمان: ${String.format("%.1f", completionSummary.elapsedMs / 1000f)} ثانیه  •  شکست‌ها: ${completionSummary.deathsInRun}  •  فیروزه: ${completionSummary.gemsCollected}/${completionSummary.totalGems}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = SandCream
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
+                }
+
+                // Bottom-thumb dock — easily reachable in one-handed or two-handed landscape hold
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     if (completionSummary.hasNextLevel && completionSummary.nextLevelId != null) {
                         PrimaryGameButton(
                             text = "مرحله بعد",
                             onClick = { onNextLevel(completionSummary.nextLevelId) },
                             containerColor = EmeraldGarden,
-                            modifier = Modifier.fillMaxWidth(),
+                            contentColor = MidnightBlue,
+                            modifier = Modifier
+                                .weight(1.45f)
+                                .height(56.dp),
                             testTag = "victory_next_button"
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PrimaryGameButton(
-                            text = "تکرار",
-                            onClick = onRestartLevel,
-                            containerColor = TurquoisePrimary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        PrimaryGameButton(
-                            text = "مراحل",
-                            onClick = onExitToLevels,
-                            containerColor = DeepLapisLight,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    PrimaryGameButton(
+                        text = "بازگشت به نقشه",
+                        onClick = onExitToMap,
+                        containerColor = if (completionSummary.hasNextLevel) TurquoisePrimary else EmeraldGarden,
+                        contentColor = if (completionSummary.hasNextLevel) Color.White else MidnightBlue,
+                        modifier = Modifier
+                            .weight(1.1f)
+                            .height(54.dp),
+                        testTag = "victory_map_button"
+                    )
+                    PrimaryGameButton(
+                        text = "تکرار",
+                        icon = Icons.Default.Refresh,
+                        onClick = onRestartLevel,
+                        containerColor = DeepLapisLight,
+                        contentColor = SandCream,
+                        modifier = Modifier
+                            .weight(0.95f)
+                            .height(54.dp),
+                        testTag = "victory_retry_button"
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun VictoryStatPill(label: String, value: String) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MidnightBlue.copy(alpha = 0.72f),
+        border = BorderStroke(1.dp, TurquoisePrimary.copy(alpha = 0.35f))
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+        ) {
+            Text(text = label, style = MaterialTheme.typography.labelSmall, color = TurquoiseLight)
+            Text(text = value, style = MaterialTheme.typography.titleMedium, color = SandCream)
         }
     }
 }

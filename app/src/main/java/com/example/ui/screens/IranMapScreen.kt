@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,12 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -52,10 +51,11 @@ import com.example.data.local.LevelProgressEntity
 import com.example.features.levels.LevelDefinition
 import com.example.features.regions.RegionCatalog
 import com.example.features.regions.RegionId
-import com.example.features.regions.RegionInfo
 import com.example.ui.components.GlassPanel
+import com.example.ui.components.IranVectorMapData
 import com.example.ui.components.PrimaryGameButton
 import com.example.ui.components.TopBarHeader
+import com.example.ui.components.drawIranVectorMap
 import com.example.ui.theme.DeepLapis
 import com.example.ui.theme.DeepLapisLight
 import com.example.ui.theme.EmeraldGarden
@@ -64,7 +64,6 @@ import com.example.ui.theme.MutedSlate
 import com.example.ui.theme.SaffronGold
 import com.example.ui.theme.SandCream
 import com.example.ui.theme.TurquoiseLight
-import com.example.ui.theme.TurquoisePrimary
 import kotlin.math.roundToInt
 
 @Composable
@@ -81,6 +80,12 @@ fun IranMapScreen(
 
     val totalPlayable = allLevels.size
     val totalDone = progressMap.values.count { it.completed }
+    val unlockedRegionsSet = remember(allLevels, progressMap) {
+        regions.filter { region ->
+            val rLevels = allLevels.filter { it.regionId == region.id }
+            region.isPlayableInMvp && rLevels.any { progressMap[it.levelId]?.unlocked == true }
+        }.map { it.id }.toSet()
+    }
 
     Column(
         modifier = Modifier
@@ -100,7 +105,7 @@ fun IranMapScreen(
                 .padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Left: Stylized Interactive Map of Iran
+            // Left: Geographically Accurate Interactive Vector Map of Iran (7 Active Provinces Only)
             BoxWithConstraints(
                 modifier = Modifier
                     .weight(1.35f)
@@ -114,78 +119,78 @@ fun IranMapScreen(
             ) {
                 val mapWidthPx = constraints.maxWidth.toFloat()
                 val mapHeightPx = constraints.maxHeight.toFloat()
+                val transform = remember(mapWidthPx, mapHeightPx) {
+                    IranVectorMapData.computeTransform(mapWidthPx, mapHeightPx)
+                }
+                val density = LocalDensity.current
+                val pinHalfWidthPx = with(density) { 42.dp.toPx() }
+                val pinCircleRadiusPx = with(density) { 19.dp.toPx() }
 
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val w = size.width
-                    val h = size.height
-
-                    // Stylized Persian Gulf & Caspian Sea waters
-                    drawCircle(
-                        color = Color(0xFF006D77).copy(alpha = 0.45f),
-                        radius = w * 0.17f,
-                        center = Offset(w * 0.34f, h * 0.12f)
-                    )
-                    drawCircle(
-                        color = Color(0xFF006D77).copy(alpha = 0.45f),
-                        radius = w * 0.24f,
-                        center = Offset(w * 0.48f, h * 0.92f)
-                    )
-
-                    // Stylized artistic polygon silhouette of Iran
-                    val iranShape = Path().apply {
-                        moveTo(w * 0.14f, h * 0.24f) // NW Tabriz/Urmia
-                        lineTo(w * 0.28f, h * 0.16f) // Gilan coast
-                        lineTo(w * 0.46f, h * 0.23f) // Golestan
-                        lineTo(w * 0.72f, h * 0.18f) // Khorasan NE
-                        lineTo(w * 0.84f, h * 0.35f) // East border
-                        lineTo(w * 0.82f, h * 0.78f) // SE Balochistan
-                        lineTo(w * 0.62f, h * 0.84f) // Hormozgan strait
-                        lineTo(w * 0.42f, h * 0.76f) // Bushehr/Shiraz coast
-                        lineTo(w * 0.26f, h * 0.62f) // Khuzestan
-                        lineTo(w * 0.18f, h * 0.42f) // Zagros west
-                        close()
-                    }
-                    drawPath(
-                        path = iranShape,
-                        brush = Brush.linearGradient(
-                            listOf(Color(0xFF28556B), Color(0xFF3A6A7C), Color(0xFF8C6239))
-                        )
-                    )
-                    drawPath(
-                        path = iranShape,
-                        color = SaffronGold.copy(alpha = 0.7f),
-                        style = Stroke(width = 4f)
-                    )
-
-                    // Travel caravan route connecting the 7 regions
-                    val routePath = Path()
-                    regions.forEachIndexed { idx, r ->
-                        val pt = Offset(w * r.mapXFraction, h * r.mapYFraction)
-                        if (idx == 0) routePath.moveTo(pt.x, pt.y) else routePath.lineTo(pt.x, pt.y)
-                    }
-                    drawPath(
-                        path = routePath,
-                        color = SandCream.copy(alpha = 0.65f),
-                        style = Stroke(
-                            width = 4f,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))
-                        )
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(regions, transform) {
+                            detectTapGestures { tapOffset ->
+                                IranVectorMapData.findTappedProvince(
+                                    tapOffset = tapOffset,
+                                    transform = transform,
+                                    regions = regions
+                                )?.let { tapped ->
+                                    selectedRegion = tapped
+                                }
+                            }
+                        }
+                ) {
+                    drawIranVectorMap(
+                        transform = transform,
+                        regions = regions,
+                        selectedRegionId = selectedRegion.id,
+                        unlockedRegionIds = unlockedRegionsSet
                     )
                 }
 
-                // Interactive regional pin nodes
+                // Sea & Strait geographic labels
+                val caspianLabelPt = transform.toScreen(0.37f, 0.08f)
+                Text(
+                    text = "دریای خزر",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TurquoiseLight.copy(alpha = 0.85f),
+                    modifier = Modifier.offset {
+                        IntOffset(
+                            (caspianLabelPt.x - with(density) { 26.dp.toPx() }).roundToInt(),
+                            (caspianLabelPt.y - with(density) { 8.dp.toPx() }).roundToInt()
+                        )
+                    }
+                )
+
+                val gulfLabelPt = transform.toScreen(0.42f, 0.91f)
+                Text(
+                    text = "خلیج فارس و تنگه هرمز",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TurquoiseLight.copy(alpha = 0.88f),
+                    modifier = Modifier.offset {
+                        IntOffset(
+                            (gulfLabelPt.x - with(density) { 54.dp.toPx() }).roundToInt(),
+                            (gulfLabelPt.y - with(density) { 8.dp.toPx() }).roundToInt()
+                        )
+                    }
+                )
+
+                // Interactive regional pin nodes (strictly the 7 active provinces; no Behbahan pin)
                 regions.forEach { region ->
                     val regionLevels = allLevels.filter { it.regionId == region.id }
-                    val unlocked = region.isPlayableInMvp && regionLevels.any { progressMap[it.levelId]?.unlocked == true }
+                    val unlocked = unlockedRegionsSet.contains(region.id)
                     val completed = regionLevels.count { progressMap[it.levelId]?.completed == true }
                     val isSelected = selectedRegion.id == region.id
 
-                    val pinX = (mapWidthPx * region.mapXFraction).roundToInt() - 48
-                    val pinY = (mapHeightPx * region.mapYFraction).roundToInt() - 44
+                    val screenPt = transform.toScreen(region.mapXFraction, region.mapYFraction)
+                    val pinX = (screenPt.x - pinHalfWidthPx).roundToInt()
+                    val pinY = (screenPt.y - pinCircleRadiusPx).roundToInt()
 
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
+                            .width(84.dp)
                             .offset { IntOffset(pinX, pinY) }
                             .clickable { selectedRegion = region }
                             .testTag("map_region_${region.id.id}")
@@ -201,7 +206,7 @@ fun IranMapScreen(
                                 width = if (isSelected) 3.dp else 1.5.dp,
                                 color = if (isSelected) SandCream else MutedSlate
                             ),
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(38.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 if (!unlocked) {
@@ -209,7 +214,7 @@ fun IranMapScreen(
                                         imageVector = Icons.Default.Lock,
                                         contentDescription = region.titleFa,
                                         tint = MutedSlate,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 } else {
                                     Text(
@@ -223,17 +228,15 @@ fun IranMapScreen(
                         Spacer(modifier = Modifier.height(2.dp))
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = MidnightBlue.copy(alpha = 0.88f)
+                            color = MidnightBlue.copy(alpha = 0.90f),
+                            border = if (isSelected) BorderStroke(1.dp, SaffronGold.copy(alpha = 0.7f)) else null
                         ) {
                             Text(
-                                text = if (region.isPlayableInMvp) {
-                                    "${region.titleFa} ($completed/${regionLevels.size})"
-                                } else {
-                                    region.titleFa
-                                },
+                                text = "${region.titleFa} ($completed/${regionLevels.size})",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (unlocked) SandCream else MutedSlate,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                             )
                         }
                     }

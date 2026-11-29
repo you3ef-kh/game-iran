@@ -6,6 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -24,10 +26,13 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.features.player.CharacterGender
 import com.example.features.regions.RegionCatalog
 import com.example.ui.AppScreen
 import com.example.ui.GameViewModel
+import com.example.ui.screens.AboutScreen
 import com.example.ui.screens.CharacterCustomizationScreen
+import com.example.ui.screens.CharacterSelectionScreen
 import com.example.ui.screens.GameplayScreen
 import com.example.ui.screens.HelpScreen
 import com.example.ui.screens.IranMapScreen
@@ -71,12 +76,36 @@ class MainActivity : ComponentActivity() {
                 Box(modifier = Modifier.fillMaxSize()) {
                     AnimatedContent(
                         targetState = screen,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        transitionSpec = {
+                            if (targetState is AppScreen.Gameplay || initialState is AppScreen.Gameplay) {
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else {
+                                fadeIn() togetherWith fadeOut()
+                            }
+                        },
                         label = "ScreenTransition"
                     ) { target ->
                         when (target) {
                             is AppScreen.Splash -> SplashScreen(
-                                onFinished = { viewModel.navigateTo(AppScreen.MainMenu) }
+                                gender = CharacterGender.fromId(profile.selectedGender),
+                                onFinished = {
+                                    val next = if (profile.hasCompletedCharacterSetup) {
+                                        AppScreen.MainMenu
+                                    } else {
+                                        AppScreen.CharacterSelection
+                                    }
+                                    viewModel.navigateTo(next)
+                                }
+                            )
+
+                            is AppScreen.CharacterSelection -> CharacterSelectionScreen(
+                                initialGender = CharacterGender.fromId(profile.selectedGender),
+                                onConfirmSelection = { chosenGender ->
+                                    viewModel.selectCharacterGender(
+                                        gender = chosenGender,
+                                        completeSetupAndGoMenu = true
+                                    )
+                                }
                             )
 
                             is AppScreen.MainMenu -> MainMenuScreen(
@@ -88,7 +117,8 @@ class MainActivity : ComponentActivity() {
                                 onRegionsClick = { viewModel.navigateTo(AppScreen.RegionSelection) },
                                 onCustomizationClick = { viewModel.navigateTo(AppScreen.CharacterCustomization) },
                                 onSettingsClick = { viewModel.navigateTo(AppScreen.Settings) },
-                                onHelpClick = { viewModel.navigateTo(AppScreen.Help) }
+                                onHelpClick = { viewModel.navigateTo(AppScreen.Help) },
+                                onAboutClick = { viewModel.navigateTo(AppScreen.About) }
                             )
 
                             is AppScreen.IranMap -> IranMapScreen(
@@ -142,6 +172,7 @@ class MainActivity : ComponentActivity() {
                                     onExitToLevels = {
                                         viewModel.navigateTo(AppScreen.LevelSelection(level.regionId))
                                     },
+                                    onExitToMap = { viewModel.navigateTo(AppScreen.IranMap) },
                                     onExitToMenu = { viewModel.navigateTo(AppScreen.MainMenu) }
                                 )
                             }
@@ -164,8 +195,17 @@ class MainActivity : ComponentActivity() {
                                 onBack = { viewModel.navigateTo(AppScreen.MainMenu) }
                             )
 
+                            is AppScreen.About -> AboutScreen(
+                                onShowMessage = { msg -> viewModel.showStatusMessage(msg) },
+                                onBack = { viewModel.navigateTo(AppScreen.MainMenu) }
+                            )
+
                             is AppScreen.CharacterCustomization -> CharacterCustomizationScreen(
                                 profile = profile,
+                                onSelectGender = { gender -> viewModel.selectCharacterGender(gender) },
+                                onAutoRegionalOutfitChange = { enabled ->
+                                    viewModel.updateAutoRegionalOutfit(enabled)
+                                },
                                 onSelectOrUnlockSkin = { skinId -> viewModel.selectOrUnlockSkin(skinId) },
                                 onClaimBonusGems = { viewModel.claimBonusGemsViaRewardedAd() },
                                 onBack = { viewModel.navigateTo(AppScreen.MainMenu) }

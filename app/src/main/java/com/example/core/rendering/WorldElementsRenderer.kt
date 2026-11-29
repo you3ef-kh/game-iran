@@ -93,14 +93,16 @@ class WorldElementsRenderer {
                 rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
                 fillPaint.color = 0xFFD9B68C.toInt()
                 canvas.drawRoundRect(rect, 8f, 8f, fillPaint)
+                rect.set(p.x, p.y, p.x + p.width, p.y + minOf(12f, p.height))
                 fillPaint.color = 0xFFF4E4C8.toInt()
-                canvas.drawRoundRect(RectF(p.x, p.y, p.x + p.width, p.y + minOf(12f, p.height)), 6f, 6f, fillPaint)
+                canvas.drawRoundRect(rect, 6f, 6f, fillPaint)
                 fillPaint.color = 0xFFEE6C4D.toInt()
                 var cx = p.x + 18f
                 while (cx < p.x + p.width - 16f) {
                     canvas.drawCircle(cx, p.y + 8f, 3f, fillPaint)
                     cx += 28f
                 }
+                rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
                 strokePaint.color = 0xFF18252D.toInt()
                 strokePaint.strokeWidth = 2f
                 canvas.drawRoundRect(rect, 8f, 8f, strokePaint)
@@ -111,14 +113,16 @@ class WorldElementsRenderer {
                 rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
                 fillPaint.color = 0xFF8C2124.toInt()
                 canvas.drawRoundRect(rect, 7f, 7f, fillPaint)
+                rect.set(p.x, p.y, p.x + p.width, p.y + minOf(12f, p.height))
                 fillPaint.color = 0xFFC94A38.toInt()
-                canvas.drawRoundRect(RectF(p.x, p.y, p.x + p.width, p.y + minOf(12f, p.height)), 6f, 6f, fillPaint)
+                canvas.drawRoundRect(rect, 6f, 6f, fillPaint)
                 fillPaint.color = 0xFFEE9B00.toInt()
                 var gx = p.x + 16f
                 while (gx < p.x + p.width - 14f) {
                     canvas.drawCircle(gx, p.y + 6f, 2.5f, fillPaint)
                     gx += 26f
                 }
+                rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
                 strokePaint.color = 0xFF18252D.toInt()
                 strokePaint.strokeWidth = 2f
                 canvas.drawRoundRect(rect, 7f, 7f, strokePaint)

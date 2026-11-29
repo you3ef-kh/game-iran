@@ -18,6 +18,7 @@ import com.example.features.levels.LevelDefinition
 import com.example.features.monetization.AdResult
 import com.example.features.monetization.AdService
 import com.example.features.monetization.OfflineBazaarMyketAdService
+import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerSkinCatalog
 import com.example.features.regions.RegionCatalog
 import com.example.features.regions.RegionId
@@ -37,7 +38,9 @@ sealed interface AppScreen {
     data class Gameplay(val levelId: String) : AppScreen
     data object Settings : AppScreen
     data object Help : AppScreen
+    data object CharacterSelection : AppScreen
     data object CharacterCustomization : AppScreen
+    data object About : AppScreen
 }
 
 data class CompletionSummary(
@@ -129,12 +132,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
 
     fun startLevel(levelId: String) {
         val level = allLevels.find { it.levelId == levelId } ?: allLevels.firstOrNull() ?: return
-        val skin = PlayerSkinCatalog.getById(playerProfile.value.selectedSkinId)
+        val profile = playerProfile.value
+        val skin = PlayerSkinCatalog.resolveEffectiveSkin(
+            selectedSkinId = profile.selectedSkinId,
+            regionId = level.regionId,
+            autoRegionalOutfit = profile.autoRegionalOutfit
+        )
+        val gender = CharacterGender.fromId(profile.selectedGender)
         _activeLevel.value = level
         _completionSummary.value = null
         _showGameOverModal.value = false
         _revealedHint.value = null
-        gameEngine.loadLevel(level, skin)
+        gameEngine.loadLevel(level, skin, gender)
         _currentScreen.value = AppScreen.Gameplay(level.levelId)
         val region = RegionCatalog.getById(level.regionId)
         soundEngine.startRegionMusic(region.musicScaleMode)
@@ -270,6 +279,36 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
                 _statusBanner.value = "فیروزه کافی برای باز کردن این لباس نداری!"
             }
         }
+    }
+
+    fun selectCharacterGender(gender: CharacterGender, completeSetupAndGoMenu: Boolean = false) {
+        soundEngine.playClick()
+        gameEngine.updateGender(gender)
+        viewModelScope.launch {
+            repository.setCharacterGender(gender, completeSetup = completeSetupAndGoMenu)
+            if (completeSetupAndGoMenu) {
+                _currentScreen.value = AppScreen.MainMenu
+            }
+        }
+    }
+
+    fun updateAutoRegionalOutfit(enabled: Boolean) {
+        soundEngine.playClick()
+        viewModelScope.launch {
+            repository.setAutoRegionalOutfit(enabled)
+            val activeLvl = _activeLevel.value
+            val profile = playerProfile.value
+            val effective = PlayerSkinCatalog.resolveEffectiveSkin(
+                selectedSkinId = profile.selectedSkinId,
+                regionId = activeLvl?.regionId,
+                autoRegionalOutfit = enabled
+            )
+            gameEngine.updateSkin(effective)
+        }
+    }
+
+    fun showStatusMessage(message: String) {
+        _statusBanner.value = message
     }
 
     fun updateMusicEnabled(enabled: Boolean) {

@@ -32,7 +32,7 @@ class ProvinceLandmarkRenderer {
         StageVisualTheme.GILAN_ANZALI_LAGOON -> 0xFF1E5266.toInt() to 0xFF9ED8D6.toInt()
         StageVisualTheme.KHUZESTAN_PALMS -> 0xFF6B3219.toInt() to 0xFFECA85B.toInt()
         StageVisualTheme.KHUZESTAN_VILLAGE -> 0xFF783E21.toInt() to 0xFFE9BA72.toInt()
-        StageVisualTheme.KHUZESTAN_SHADEGAN -> 0xFF28586B.toInt() to 0xFF9CD4B8.toInt()
+        StageVisualTheme.KHUZESTAN_SHADEGAN -> 0xFF3E4A2F.toInt() to 0xFFE6BA70.toInt()
         StageVisualTheme.KHUZESTAN_SHUSHTAR -> 0xFF3E4868.toInt() to 0xFFE3A864.toInt()
         StageVisualTheme.BEHBAHAN_ARJAN -> 0xFF52231B.toInt() to 0xFFE69D53.toInt()
         StageVisualTheme.BEHBAHAN_CHAHARTAQI -> 0xFF422C38.toInt() to 0xFFE6A267.toInt()
@@ -45,9 +45,9 @@ class ProvinceLandmarkRenderer {
         StageVisualTheme.KERMAN_KALUTS -> 0xFF7A321C.toInt() to 0xFFF2BE6A.toInt()
         StageVisualTheme.KERMAN_MEYMAND -> 0xFF47332C.toInt() to 0xFFC78F65.toInt()
         StageVisualTheme.HORMOZGAN_HARBOR -> 0xFF0B4666.toInt() to 0xFF54B6CC.toInt()
-        StageVisualTheme.HORMOZGAN_QESHM -> 0xFF165263.toInt() to 0xFF83C9C1.toInt()
+        StageVisualTheme.HORMOZGAN_QESHM -> 0xFF14525B.toInt() to 0xFF8BD8C4.toInt()
         StageVisualTheme.HORMOZGAN_HORMOZ -> 0xFF6B2125.toInt() to 0xFFE58C65.toInt()
-        StageVisualTheme.HORMOZGAN_KISH -> 0xFF0A5C75.toInt() to 0xFF7FE5DE.toInt()
+        StageVisualTheme.HORMOZGAN_KISH -> 0xFF1D4E73.toInt() to 0xFFF49D78.toInt()
         else -> null
     }
 
@@ -57,13 +57,14 @@ class ProvinceLandmarkRenderer {
         StageVisualTheme.GILAN_QALEH_RUDKHAN -> 0xFF1E5242.toInt()
         StageVisualTheme.GILAN_MASOULEH -> 0xFF396163.toInt()
         StageVisualTheme.GILAN_ANZALI_LAGOON -> 0xFF2D6570.toInt()
+        StageVisualTheme.KHUZESTAN_SHADEGAN -> 0xFF6E5E36.toInt()
         StageVisualTheme.BEHBAHAN_MARUN_DAM -> 0xFF2E5B78.toInt()
         StageVisualTheme.BEHBAHAN_NARGES -> 0xFF3E7065.toInt()
         StageVisualTheme.KERMAN_SHAZDEH_GARDEN -> 0xFF3B6A66.toInt()
+        StageVisualTheme.HORMOZGAN_HARBOR -> 0xFF155D75.toInt()
+        StageVisualTheme.HORMOZGAN_QESHM -> 0xFF2A6F68.toInt()
         StageVisualTheme.HORMOZGAN_HORMOZ -> 0xFF7A2D28.toInt()
-        StageVisualTheme.HORMOZGAN_HARBOR,
-        StageVisualTheme.HORMOZGAN_QESHM,
-        StageVisualTheme.HORMOZGAN_KISH -> 0xFF186880.toInt()
+        StageVisualTheme.HORMOZGAN_KISH -> 0xFF355C7D.toInt()
         else -> null
     }
 
@@ -387,12 +388,60 @@ class ProvinceLandmarkRenderer {
     }
 
     private fun drawShadeganWetland(canvas: Canvas, x: Float, worldH: Float, worldTime: Float, ambient: Boolean) {
-        drawAnzaliLagoon(canvas, x, worldH, worldTime, ambient)
-        // Add warm sun-kissed Khuzestan horizon reed huts
         val baseY = worldH - 18f
-        fillPaint.color = 0xFFA66E38.toInt()
-        rect.set(x + 410f, baseY - 76f, x + 490f, baseY - 14f)
-        canvas.drawRoundRect(rect, 28f, 28f, fillPaint)
+        // Warm sun-baked southern Shadegan marsh waters (completely distinct from Anzali's cool misty lagoon)
+        fillPaint.color = Color.argb(175, 42, 125, 118)
+        canvas.drawRect(x, baseY - 24f, x + 540f, baseY + 24f, fillPaint)
+        // Golden sunset shimmer across marsh water
+        fillPaint.color = Color.argb(95, 244, 180, 92)
+        canvas.drawRect(x + 20f, baseY - 20f, x + 520f, baseY - 12f, fillPaint)
+
+        // Elevated reed stilt houses (Kapoor / Mudhif marsh dwellings)
+        fillPaint.color = 0xFF6B4226.toInt()
+        canvas.drawRect(x + 70f, baseY - 62f, x + 78f, baseY - 16f, fillPaint)
+        canvas.drawRect(x + 150f, baseY - 62f, x + 158f, baseY - 16f, fillPaint)
+        fillPaint.color = 0xFFB87E3C.toInt()
+        rect.set(x + 56f, baseY - 118f, x + 172f, baseY - 56f)
+        canvas.drawRoundRect(rect, 34f, 34f, fillPaint)
+        fillPaint.color = 0xFF472A16.toInt()
+        rect.set(x + 98f, baseY - 92f, x + 130f, baseY - 56f)
+        canvas.drawRoundRect(rect, 14f, 14f, fillPaint)
+
+        // Tall golden-olive Shadegan cattails / southern reeds
+        strokePaint.color = 0xFF7D7B38.toInt()
+        strokePaint.strokeWidth = 3f
+        for (r in 0..8) {
+            val rx = x + 210f + r * 36f
+            val sway = if (ambient) sin((worldTime * 2.0f + r).toDouble()).toFloat() * 5f else 0f
+            canvas.drawLine(rx, baseY - 14f, rx + sway, baseY - 76f, strokePaint)
+            fillPaint.color = 0xFF5C3A21.toInt()
+            canvas.drawOval(rx + sway - 3f, baseY - 78f, rx + sway + 3f, baseY - 62f, fillPaint)
+        }
+
+        // Sleek black pointed Mashhouf southern marsh canoe
+        val bob = if (ambient) sin((worldTime * 2.2f).toDouble()).toFloat() * 2.5f else 0f
+        fillPaint.color = 0xFF222831.toInt()
+        path.reset()
+        path.moveTo(x + 285f, baseY - 22f + bob)
+        path.quadTo(x + 350f, baseY - 8f + bob, x + 425f, baseY - 28f + bob)
+        path.lineTo(x + 402f, baseY - 10f + bob)
+        path.lineTo(x + 305f, baseY - 10f + bob)
+        path.close()
+        canvas.drawPath(path, fillPaint)
+
+        // Distant southern date palm silhouette on warm marsh bank
+        strokePaint.color = 0xFF5E3A22.toInt()
+        strokePaint.strokeWidth = 7f
+        canvas.drawLine(x + 475f, baseY - 14f, x + 480f, baseY - 146f, strokePaint)
+        fillPaint.color = 0xFF4B7F3F.toInt()
+        for (f in -2..2) {
+            path.reset()
+            path.moveTo(x + 480f, baseY - 146f)
+            path.quadTo(x + 480f + f * 22f, baseY - 166f, x + 480f + f * 38f, baseY - 134f)
+            path.lineTo(x + 480f, baseY - 140f)
+            path.close()
+            canvas.drawPath(path, fillPaint)
+        }
     }
 
     private fun drawShushtarHydraulic(canvas: Canvas, x: Float, worldH: Float, worldTime: Float, ambient: Boolean) {
@@ -605,47 +654,95 @@ class ProvinceLandmarkRenderer {
 
     private fun drawHormozganHarbor(canvas: Canvas, x: Float, worldH: Float, worldTime: Float, ambient: Boolean) {
         val baseY = worldH - 18f
-        // Turquoise Persian Gulf waters + Traditional Lenj Wooden Dhow Boat + Harbor Arch
-        fillPaint.color = Color.argb(175, 10, 147, 150)
+        // Deep Persian Gulf harbor water + stone jetty + Lenj fishing dhow + drying net rack + lighthouse
+        fillPaint.color = Color.argb(185, 8, 128, 148)
         canvas.drawRect(x, baseY - 30f, x + 540f, baseY + 24f, fillPaint)
+
+        // Harbor stone quay + lighthouse tower on far pier
+        fillPaint.color = 0xFF7B6D5D.toInt()
+        canvas.drawRect(x + 25f, baseY - 54f, x + 155f, baseY, fillPaint)
+        fillPaint.color = 0xFFE9D8A6.toInt()
+        canvas.drawRect(x + 46f, baseY - 168f, x + 78f, baseY - 54f, fillPaint)
+        fillPaint.color = 0xFFEE9B00.toInt()
+        canvas.drawRect(x + 44f, baseY - 182f, x + 80f, baseY - 164f, fillPaint)
+        if (ambient) {
+            val glow = (85 + sin((worldTime * 3.5f).toDouble()).toFloat() * 45f).toInt().coerceIn(30, 140)
+            fillPaint.color = Color.argb(glow, 255, 232, 140)
+            canvas.drawCircle(x + 62f, baseY - 174f, 24f, fillPaint)
+        }
+
+        // Fishing net drying rack on timber poles
+        strokePaint.color = 0xFF5C4028.toInt()
+        strokePaint.strokeWidth = 4f
+        canvas.drawLine(x + 360f, baseY - 18f, x + 360f, baseY - 112f, strokePaint)
+        canvas.drawLine(x + 475f, baseY - 18f, x + 475f, baseY - 112f, strokePaint)
+        canvas.drawLine(x + 356f, baseY - 110f, x + 479f, baseY - 110f, strokePaint)
+        fillPaint.color = Color.argb(120, 224, 198, 140)
+        path.reset()
+        path.moveTo(x + 364f, baseY - 108f)
+        path.lineTo(x + 471f, baseY - 108f)
+        path.quadTo(x + 418f, baseY - 46f, x + 364f, baseY - 108f)
+        path.close()
+        canvas.drawPath(path, fillPaint)
+
+        // Traditional Lenj Wooden Dhow Boat with Lateen Sail
         val bob = if (ambient) sin((worldTime * 2.1f).toDouble()).toFloat() * 4f else 0f
-        // Lenj Hull
         fillPaint.color = 0xFF6B3F22.toInt()
         path.reset()
-        path.moveTo(x + 135f, baseY - 34f + bob)
-        path.lineTo(x + 295f, baseY - 34f + bob)
-        path.lineTo(x + 268f, baseY - 12f + bob)
-        path.lineTo(x + 158f, baseY - 12f + bob)
+        path.moveTo(x + 175f, baseY - 36f + bob)
+        path.lineTo(x + 325f, baseY - 36f + bob)
+        path.lineTo(x + 298f, baseY - 14f + bob)
+        path.lineTo(x + 198f, baseY - 14f + bob)
         path.close()
         canvas.drawPath(path, fillPaint)
-        // Lateen Sail
         fillPaint.color = 0xFFFFF8EE.toInt()
         path.reset()
-        path.moveTo(x + 215f, baseY - 140f + bob)
-        path.lineTo(x + 275f, baseY - 44f + bob)
-        path.lineTo(x + 215f, baseY - 44f + bob)
+        path.moveTo(x + 248f, baseY - 146f + bob)
+        path.lineTo(x + 310f, baseY - 46f + bob)
+        path.lineTo(x + 248f, baseY - 46f + bob)
         path.close()
         canvas.drawPath(path, fillPaint)
-        drawKhuzestanPalms(canvas, x + 320f, worldH - 12f, worldTime, ambient)
     }
 
     private fun drawQeshmIsland(canvas: Canvas, x: Float, worldH: Float, worldTime: Float, ambient: Boolean) {
         val baseY = worldH - 18f
-        // Chahkooh Canyon eroded limestone towers + Hara sea mangrove trees
+        // Iconic Qeshm: Sculpted Chahkooh Canyon cliffs + Valley of Stars rock pillars + Hara sea mangrove forest
         fillPaint.color = 0xFFC29B70.toInt()
-        canvas.drawRect(x + 40f, baseY - 185f, x + 135f, baseY, fillPaint)
-        canvas.drawRect(x + 395f, baseY - 196f, x + 495f, baseY, fillPaint)
+        path.reset()
+        path.moveTo(x + 24f, baseY)
+        path.lineTo(x + 46f, baseY - 188f)
+        path.lineTo(x + 110f, baseY - 165f)
+        path.lineTo(x + 138f, baseY)
+        path.close()
+        canvas.drawPath(path, fillPaint)
+
+        // Valley of Stars sculpted sandstone hoodoo on right
+        fillPaint.color = 0xFFD4AC7E.toInt()
+        canvas.drawRect(x + 408f, baseY - 172f, x + 488f, baseY, fillPaint)
+        canvas.drawOval(x + 392f, baseY - 196f, x + 502f, baseY - 156f, fillPaint)
+
+        // Turquoise Hara lagoon waters
         fillPaint.color = Color.argb(165, 16, 145, 152)
         canvas.drawRect(x, baseY - 26f, x + 540f, baseY + 24f, fillPaint)
+
+        // Hara submerged sea-mangroves with arched aerial prop roots
         val sway = if (ambient) sin((worldTime * 2f).toDouble()).toFloat() * 4f else 0f
-        fillPaint.color = 0xFF2D7A4E.toInt()
-        canvas.drawCircle(x + 235f + sway, baseY - 58f, 36f, fillPaint)
-        canvas.drawCircle(x + 295f + sway, baseY - 64f, 40f, fillPaint)
+        strokePaint.color = 0xFF5C3E24.toInt()
+        strokePaint.strokeWidth = 3.2f
+        for (m in listOf(215f, 305f)) {
+            canvas.drawLine(x + m, baseY - 56f, x + m - 22f, baseY - 14f, strokePaint)
+            canvas.drawLine(x + m, baseY - 56f, x + m, baseY - 14f, strokePaint)
+            canvas.drawLine(x + m, baseY - 56f, x + m + 22f, baseY - 14f, strokePaint)
+        }
+        fillPaint.color = 0xFF247A53.toInt()
+        canvas.drawCircle(x + 215f + sway, baseY - 78f, 38f, fillPaint)
+        canvas.drawCircle(x + 265f + sway, baseY - 92f, 42f, fillPaint)
+        canvas.drawCircle(x + 312f + sway, baseY - 76f, 36f, fillPaint)
     }
 
     private fun drawHormozRedIsland(canvas: Canvas, x: Float, worldH: Float, worldTime: Float, ambient: Boolean) {
         val baseY = worldH - 18f
-        // Iconic Hormoz Island Rainbow & Red Ochre (Gelak) Coastal Cliffs + turquoise shore
+        // Hormoz Island: Rainbow mineral Gelak red/gold/violet cliffs + historic Portuguese Fort silhouette
         fillPaint.color = 0xFF9B2226.toInt()
         path.reset()
         path.moveTo(x, baseY)
@@ -655,14 +752,24 @@ class ProvinceLandmarkRenderer {
         path.lineTo(x + 510f, baseY)
         path.close()
         canvas.drawPath(path, fillPaint)
-        // Golden ochre strata stripe
+        // Rainbow ochre & violet mineral bands
         fillPaint.color = 0xFFEE9B00.toInt()
-        canvas.drawRect(x + 70f, baseY - 92f, x + 430f, baseY - 78f, fillPaint)
-        // Contrast crimson-dyed sea wave edge
+        canvas.drawRect(x + 70f, baseY - 94f, x + 430f, baseY - 80f, fillPaint)
+        fillPaint.color = 0xFF6D3B47.toInt()
+        canvas.drawRect(x + 95f, baseY - 122f, x + 395f, baseY - 108f, fillPaint)
+
+        // Portuguese Castle stone bastion on rocky headland
+        fillPaint.color = 0xFFB08968.toInt()
+        canvas.drawRect(x + 205f, baseY - 154f, x + 285f, baseY - 96f, fillPaint)
+        for (c in 0..3) {
+            canvas.drawRect(x + 208f + c * 20f, baseY - 164f, x + 218f + c * 20f, baseY - 154f, fillPaint)
+        }
+
+        // Crimson-tinted Persian Gulf shore wave
         fillPaint.color = Color.argb(175, 10, 147, 150)
         canvas.drawRect(x, baseY - 22f, x + 540f, baseY + 22f, fillPaint)
         if (ambient) {
-            fillPaint.color = Color.argb(135, 255, 240, 220)
+            fillPaint.color = Color.argb(140, 255, 224, 210)
             val foam = sin((worldTime * 3.5f).toDouble()).toFloat() * 8f
             canvas.drawRect(x + 60f + foam, baseY - 24f, x + 480f + foam, baseY - 18f, fillPaint)
         }
@@ -670,19 +777,42 @@ class ProvinceLandmarkRenderer {
 
     private fun drawKishCoast(canvas: Canvas, x: Float, worldH: Float, worldTime: Float, ambient: Boolean) {
         val baseY = worldH - 18f
-        // Coral sandy shore + sparkling Persian Gulf waves + Greek Ship sunset silhouette
+        // Kish Island: Coral-sand shore, historic Harireh coral arches, and iconic stranded Greek Ship at sunset
         fillPaint.color = Color.argb(185, 20, 178, 184)
         canvas.drawRect(x, baseY - 28f, x + 540f, baseY + 24f, fillPaint)
-        // Distant Kish Greek Ship silhouette
-        fillPaint.color = Color.argb(170, 38, 48, 62)
+
+        // Harireh ancient coral-stone coastal arches on left shore
+        fillPaint.color = 0xFFE2C9A4.toInt()
+        canvas.drawRect(x + 42f, baseY - 118f, x + 178f, baseY - 20f, fillPaint)
+        fillPaint.color = Color.argb(170, 32, 92, 118)
+        for (i in 0..1) {
+            rect.set(x + 58f + i * 56f, baseY - 94f, x + 98f + i * 56f, baseY - 20f)
+            canvas.drawRoundRect(rect, 18f, 18f, fillPaint)
+        }
+
+        // Iconic stranded Greek Ship (Keshti-ye Yoonani) silhouette in shallow surf
+        fillPaint.color = Color.argb(200, 38, 48, 62)
         path.reset()
-        path.moveTo(x + 320f, baseY - 46f)
-        path.lineTo(x + 455f, baseY - 42f)
-        path.lineTo(x + 440f, baseY - 22f)
-        path.lineTo(x + 335f, baseY - 22f)
+        path.moveTo(x + 270f, baseY - 54f)
+        path.lineTo(x + 485f, baseY - 46f)
+        path.lineTo(x + 462f, baseY - 20f)
+        path.lineTo(x + 292f, baseY - 20f)
         path.close()
         canvas.drawPath(path, fillPaint)
-        canvas.drawRect(x + 372f, baseY - 76f, x + 408f, baseY - 46f, fillPaint)
-        drawKhuzestanPalms(canvas, x + 15f, worldH - 12f, worldTime, ambient)
+        canvas.drawRect(x + 345f, baseY - 92f, x + 412f, baseY - 50f, fillPaint)
+        // Twin ship masts & funnel
+        fillPaint.color = 0xFF9E2A2B.toInt()
+        canvas.drawRect(x + 368f, baseY - 116f, x + 388f, baseY - 92f, fillPaint)
+        strokePaint.color = Color.argb(190, 26, 36, 48)
+        strokePaint.strokeWidth = 3f
+        canvas.drawLine(x + 320f, baseY - 52f, x + 320f, baseY - 122f, strokePaint)
+        canvas.drawLine(x + 438f, baseY - 48f, x + 438f, baseY - 116f, strokePaint)
+
+        // Sparkling coral wave highlight
+        if (ambient) {
+            fillPaint.color = Color.argb(145, 255, 245, 224)
+            val shimmer = sin((worldTime * 2.8f).toDouble()).toFloat() * 10f
+            canvas.drawRect(x + 40f + shimmer, baseY - 26f, x + 230f + shimmer, baseY - 20f, fillPaint)
+        }
     }
 }
