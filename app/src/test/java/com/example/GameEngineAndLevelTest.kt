@@ -7,6 +7,7 @@ import com.example.core.game.GameEngine
 import com.example.core.game.GameSessionListener
 import com.example.core.input.GameInputState
 import com.example.core.physics.PhysicsSystem
+import com.example.features.challenge.SpouseDayChallenge
 import com.example.features.levels.CheckpointDef
 import com.example.features.levels.CollectibleDef
 import com.example.features.levels.CollectibleKind
@@ -610,5 +611,29 @@ class GameEngineAndLevelTest {
             StageVisualTheme.HORMOZGAN_KISH
         )
         assertEquals(4, hormozganThemes.size)
+    }
+
+    @Test
+    fun spouseDayChallengeIsPlayableAndRefersOnlyToSpouse() {
+        assertTrue(SpouseDayChallenge.TITLE_FA.contains("همسر"))
+        assertFalse(SpouseDayChallenge.TITLE_FA.contains("مادر"))
+        assertFalse(SpouseDayChallenge.SUBTITLE_FA.contains("مادر"))
+        assertFalse(SpouseDayChallenge.DESCRIPTION_FA.contains("مادر"))
+        assertFalse(SpouseDayChallenge.isCompleted(""))
+        assertTrue(SpouseDayChallenge.isCompleted("arjan_ring,spouse_day_challenge"))
+
+        // Verify challenge level loads cleanly in GameEngine
+        val engine = GameEngine(
+            input = GameInputState(),
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) = Unit
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+            }
+        )
+        engine.loadLevel(SpouseDayChallenge.challengeLevel, PlayerSkinCatalog.skins.first())
+        engine.update(0.016f, 1280, 720)
+        assertEquals(EnginePhase.PLAYING, engine.hudState.value.phase)
+        assertEquals(6, engine.hudState.value.totalGems)
     }
 }

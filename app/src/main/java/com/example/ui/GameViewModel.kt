@@ -14,6 +14,7 @@ import com.example.data.local.LevelProgressEntity
 import com.example.data.local.PlayerProfileEntity
 import com.example.data.local.SettingsEntity
 import com.example.data.repositories.GameRepository
+import com.example.features.challenge.SpouseDayChallenge
 import com.example.features.levels.LevelDefinition
 import com.example.features.monetization.AdResult
 import com.example.features.monetization.AdService
@@ -40,6 +41,7 @@ sealed interface AppScreen {
     data object Help : AppScreen
     data object CharacterSelection : AppScreen
     data object CharacterCustomization : AppScreen
+    data object SpouseChallenge : AppScreen
     data object About : AppScreen
 }
 
@@ -51,7 +53,9 @@ data class CompletionSummary(
     val totalGems: Int,
     val stars: Int,
     val hasNextLevel: Boolean,
-    val nextLevelId: String?
+    val nextLevelId: String?,
+    val isChallenge: Boolean = false,
+    val challengeRewardGranted: Boolean = false
 )
 
 class GameViewModel(application: Application) : AndroidViewModel(application), GameSessionListener {
@@ -130,8 +134,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
         startLevel(targetId)
     }
 
+    fun startSpouseDayChallenge() {
+        startLevel(SpouseDayChallenge.CHALLENGE_LEVEL_ID)
+    }
+
     fun startLevel(levelId: String) {
-        val level = allLevels.find { it.levelId == levelId } ?: allLevels.firstOrNull() ?: return
+        val level = if (SpouseDayChallenge.isChallengeLevel(levelId)) {
+            SpouseDayChallenge.challengeLevel
+        } else {
+            allLevels.find { it.levelId == levelId } ?: allLevels.firstOrNull() ?: return
+        }
         val profile = playerProfile.value
         val skin = PlayerSkinCatalog.resolveEffectiveSkin(
             selectedSkinId = profile.selectedSkinId,
@@ -202,6 +214,31 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
     ) {
         val level = _activeLevel.value ?: return
         viewModelScope.launch {
+            if (SpouseDayChallenge.isChallengeLevel(level.levelId)) {
+                val (stars, grantedNow) = repository.recordSpouseDayChallengeCompleted(
+                    elapsedMs = elapsedMs,
+                    deathsInRun = deathsInRun,
+                    gemsCollected = gemsCollected,
+                    totalGemsInLevel = totalGems
+                )
+                if (grantedNow) {
+                    _statusBanner.value = "چالش ویژه روز همسر تکمیل شد! +${SpouseDayChallenge.REWARD_GEMS} فیروزه هدیه"
+                }
+                _completionSummary.value = CompletionSummary(
+                    level = level,
+                    elapsedMs = elapsedMs,
+                    deathsInRun = deathsInRun,
+                    gemsCollected = gemsCollected,
+                    totalGems = totalGems,
+                    stars = stars,
+                    hasNextLevel = false,
+                    nextLevelId = null,
+                    isChallenge = true,
+                    challengeRewardGranted = grantedNow
+                )
+                return@launch
+            }
+
             val stars = repository.recordLevelCompleted(
                 level = level,
                 allLevels = allLevels,

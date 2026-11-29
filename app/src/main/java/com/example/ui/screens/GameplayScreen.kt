@@ -71,6 +71,7 @@ import com.example.core.game.GameEngine
 import com.example.core.game.GameSurfaceView
 import com.example.core.game.HudSnapshot
 import com.example.core.input.GameInputState
+import com.example.features.challenge.SpouseDayChallenge
 import com.example.features.levels.LevelDefinition
 import com.example.ui.CompletionSummary
 import com.example.ui.components.GlassPanel
@@ -204,7 +205,11 @@ fun GameplayScreen(
                     border = BorderStroke(1.dp, TurquoisePrimary.copy(alpha = 0.5f))
                 ) {
                     Text(
-                        text = "${level.orderInRegion}. ${level.levelName}",
+                        text = if (SpouseDayChallenge.isChallengeLevel(level.levelId)) {
+                            SpouseDayChallenge.TITLE_FA
+                        } else {
+                            "${level.orderInRegion}. ${level.levelName}"
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         color = SandCream,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -473,15 +478,23 @@ fun GameplayScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "آفرین! مرحله تکمیل شد",
+                            text = if (completionSummary.isChallenge) {
+                                "تبریک! چالش روز همسر تکمیل شد"
+                            } else {
+                                "آفرین! مرحله تکمیل شد"
+                            },
                             style = MaterialTheme.typography.headlineLarge,
                             color = SaffronGold
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "${level.levelName}",
+                            text = if (completionSummary.challengeRewardGranted) {
+                                "${level.levelName} • +${SpouseDayChallenge.REWARD_GEMS} فیروزه هدیه روز همسر!"
+                            } else {
+                                level.levelName
+                            },
                             style = MaterialTheme.typography.titleMedium,
-                            color = TurquoiseLight
+                            color = if (completionSummary.challengeRewardGranted) EmeraldGarden else TurquoiseLight
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.PlayArrow
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.LevelProgressEntity
 import com.example.data.local.PlayerProfileEntity
+import com.example.features.challenge.SpouseDayChallenge
 import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerAnimState
 import com.example.features.player.PlayerSkinCatalog
@@ -140,6 +142,7 @@ fun MainMenuScreen(
     progressMap: Map<String, LevelProgressEntity>,
     totalLevelsCount: Int,
     onContinueClick: () -> Unit,
+    onChallengeClick: () -> Unit,
     onMapClick: () -> Unit,
     onRegionsClick: () -> Unit,
     onCustomizationClick: () -> Unit,
@@ -147,9 +150,10 @@ fun MainMenuScreen(
     onHelpClick: () -> Unit,
     onAboutClick: () -> Unit
 ) {
-    val completedCount = progressMap.values.count { it.completed }
+    val completedCount = progressMap.values.count { it.completed && !SpouseDayChallenge.isChallengeLevel(it.levelId) }
     val equippedSkin = PlayerSkinCatalog.getById(profile.selectedSkinId)
     val currentGender = CharacterGender.fromId(profile.selectedGender)
+    val challengeCompleted = SpouseDayChallenge.isCompleted(profile.unlockedRelicsCsv)
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Generated hero artwork background
@@ -229,15 +233,33 @@ fun MainMenuScreen(
                     modifier = Modifier.weight(1.25f),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    PrimaryGameButton(
-                        text = stringResource(R.string.menu_continue),
-                        icon = Icons.Default.PlayArrow,
-                        onClick = onContinueClick,
-                        containerColor = SaffronGold,
-                        contentColor = MidnightBlue,
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        testTag = "menu_continue_button"
-                    )
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        PrimaryGameButton(
+                            text = stringResource(R.string.menu_continue),
+                            icon = Icons.Default.PlayArrow,
+                            onClick = onContinueClick,
+                            containerColor = SaffronGold,
+                            contentColor = MidnightBlue,
+                            modifier = Modifier.weight(1f),
+                            testTag = "menu_continue_button"
+                        )
+                        PrimaryGameButton(
+                            text = if (challengeCompleted) {
+                                "${SpouseDayChallenge.TITLE_FA} ✓"
+                            } else {
+                                SpouseDayChallenge.TITLE_FA
+                            },
+                            icon = Icons.Default.Favorite,
+                            onClick = onChallengeClick,
+                            containerColor = Color(0xFFB5385A),
+                            contentColor = Color.White,
+                            modifier = Modifier.weight(1.1f),
+                            testTag = "menu_spouse_challenge_button"
+                        )
+                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),

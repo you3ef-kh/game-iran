@@ -26,6 +26,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.features.challenge.SpouseDayChallenge
 import com.example.features.player.CharacterGender
 import com.example.features.regions.RegionCatalog
 import com.example.ui.AppScreen
@@ -41,6 +42,7 @@ import com.example.ui.screens.MainMenuScreen
 import com.example.ui.screens.RegionSelectionScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SplashScreen
+import com.example.ui.screens.SpouseChallengeScreen
 import com.example.ui.theme.IranAdventureTheme
 
 class MainActivity : ComponentActivity() {
@@ -113,12 +115,20 @@ class MainActivity : ComponentActivity() {
                                 progressMap = progressMap,
                                 totalLevelsCount = viewModel.allLevels.size,
                                 onContinueClick = { viewModel.continueLastUnlocked() },
+                                onChallengeClick = { viewModel.navigateTo(AppScreen.SpouseChallenge) },
                                 onMapClick = { viewModel.navigateTo(AppScreen.IranMap) },
                                 onRegionsClick = { viewModel.navigateTo(AppScreen.RegionSelection) },
                                 onCustomizationClick = { viewModel.navigateTo(AppScreen.CharacterCustomization) },
                                 onSettingsClick = { viewModel.navigateTo(AppScreen.Settings) },
                                 onHelpClick = { viewModel.navigateTo(AppScreen.Help) },
                                 onAboutClick = { viewModel.navigateTo(AppScreen.About) }
+                            )
+
+                            is AppScreen.SpouseChallenge -> SpouseChallengeScreen(
+                                profile = profile,
+                                challengeProgress = progressMap[SpouseDayChallenge.CHALLENGE_LEVEL_ID],
+                                onStartChallenge = { viewModel.startSpouseDayChallenge() },
+                                onBack = { viewModel.navigateTo(AppScreen.MainMenu) }
                             )
 
                             is AppScreen.IranMap -> IranMapScreen(

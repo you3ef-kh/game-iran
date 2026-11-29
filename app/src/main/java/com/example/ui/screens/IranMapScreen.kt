@@ -94,7 +94,7 @@ fun IranMapScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         TopBarHeader(
-            title = "نقشه سفر ایران",
+            title = "نقشه ایرانگرد",
             subtitle = "پیشرفت کلی: $totalDone از $totalPlayable مرحله تکمیل شده",
             onBack = onBack
         )

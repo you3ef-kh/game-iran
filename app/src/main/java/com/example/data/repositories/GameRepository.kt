@@ -4,6 +4,7 @@ import com.example.data.local.GameDao
 import com.example.data.local.LevelProgressEntity
 import com.example.data.local.PlayerProfileEntity
 import com.example.data.local.SettingsEntity
+import com.example.features.challenge.SpouseDayChallenge
 import com.example.features.levels.LevelDefinition
 import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerSkinCatalog
@@ -181,6 +182,59 @@ class GameRepository(private val dao: GameDao) {
             )
         )
         return stars
+    }
+
+    suspend fun recordSpouseDayChallengeCompleted(
+        elapsedMs: Long,
+        deathsInRun: Int,
+        gemsCollected: Int,
+        totalGemsInLevel: Int
+    ): Pair<Int, Boolean> {
+        val level = SpouseDayChallenge.challengeLevel
+        val timeBonus = ((level.parTimeSec * 1000f - elapsedMs).coerceAtLeast(0f) / 100f).toInt()
+        val deathPenalty = (deathsInRun * 25).coerceAtMost(200)
+        val earnedScore = (350 + timeBonus + gemsCollected * 50 - deathPenalty).coerceAtLeast(120)
+
+        val stars = when {
+            deathsInRun == 0 && (totalGemsInLevel == 0 || gemsCollected >= totalGemsInLevel) -> 3
+            deathsInRun <= 2 -> 2
+            else -> 1
+        }
+
+        val prev = dao.getLevelProgress(level.levelId) ?: LevelProgressEntity(
+            levelId = level.levelId,
+            regionId = "challenge",
+            unlocked = true
+        )
+        val bestTime = if (prev.bestTimeMs == 0L) elapsedMs else minOf(prev.bestTimeMs, elapsedMs)
+        val bestScore = maxOf(prev.bestScore, earnedScore)
+        val bestStars = maxOf(prev.stars, stars)
+
+        dao.upsertLevelProgress(
+            prev.copy(
+                unlocked = true,
+                completed = true,
+                bestTimeMs = bestTime,
+                bestScore = bestScore,
+                collectedGems = maxOf(prev.collectedGems, gemsCollected),
+                stars = bestStars
+            )
+        )
+
+        val profile = dao.getPlayerProfile() ?: PlayerProfileEntity()
+        val relics = profile.unlockedRelicsCsv.split(",").filter { it.isNotBlank() }.toMutableSet()
+        val rewardGrantedNow = relics.add(SpouseDayChallenge.CHALLENGE_ID)
+        val bonusGems = if (rewardGrantedNow) SpouseDayChallenge.REWARD_GEMS else 0
+        val scoreGain = (earnedScore - prev.bestScore).coerceAtLeast(0)
+
+        dao.upsertPlayerProfile(
+            profile.copy(
+                totalGems = profile.totalGems + bonusGems,
+                totalScore = profile.totalScore + scoreGain,
+                unlockedRelicsCsv = relics.joinToString(",")
+            )
+        )
+        return stars to rewardGrantedNow
     }
 
     suspend fun grantBonusGems(amount: Int) {

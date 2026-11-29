@@ -70,7 +70,7 @@ fun AboutScreen(
     ) {
         TopBarHeader(
             title = "درباره ما",
-            subtitle = "معرفی بازی «سفر ایران» و راه‌های ارتباط با سازنده",
+            subtitle = "معرفی بازی «ایرانگرد» و راه‌های ارتباط با سازنده",
             onBack = onBack
         )
 
@@ -92,14 +92,14 @@ fun AboutScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "سفر ایران (نسخه ${BuildConfig.VERSION_NAME})",
+                            text = "ایرانگرد (نسخه ${BuildConfig.VERSION_NAME})",
                             style = MaterialTheme.typography.titleLarge,
                             color = SaffronGold
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "«سفر ایران» یک بازی پلتفرمر دوبعدی و ماجراجویانه با حال‌وهوای اصیل ایرانی است که شما را در ۳۳ مرحله متنوع از هفت استان زیبا — اصفهان، یزد، شیراز، گیلان، خوزستان، کرمان و هرمزگان — عبور می‌دهد و با معماها، تله‌های غافلگیرکننده و معماری و طبیعت ایران زمین آشنا می‌کند.",
+                        text = "این بازی با هدف آشنایی بیشتر با ایران و معرفی بخش‌های مختلف کشورمان ساخته شده است.\n\nدر این بازی تلاش کرده‌ایم با ترکیب سرگرمی و ماجراجویی، فرصتی فراهم کنیم تا بازیکنان در کنار تجربه یک بازی جذاب، با استان‌ها، شهرها، جاذبه‌های طبیعی، مکان‌های تاریخی و ویژگی‌های فرهنگی مناطق مختلف ایران آشنا شوند.\n\nدر مسیر بازی، به نقاط مختلف ایران سفر می‌کنید، از چالش‌ها و موانع عبور می‌کنید و با محیط‌هایی الهام‌گرفته از طبیعت و فرهنگ مناطق گوناگون آشنا می‌شوید.\n\nامیدواریم این تجربه علاوه بر سرگرمی، باعث افزایش شناخت و علاقه شما به دیدن و کشف زیبایی‌های ایران شود.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = SandCream
                     )
@@ -166,7 +166,7 @@ fun AboutScreen(
                             onClick = {
                                 val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
                                     data = Uri.parse("mailto:you3ef.kh@gmail.com")
-                                    putExtra(Intent.EXTRA_SUBJECT, "بازخورد بازی سفر ایران (${BuildConfig.VERSION_NAME})")
+                                    putExtra(Intent.EXTRA_SUBJECT, "بازخورد بازی ایرانگرد (${BuildConfig.VERSION_NAME})")
                                 }
                                 try {
                                     context.startActivity(emailIntent)
