@@ -32,7 +32,30 @@ enum class StageVisualTheme {
     SHIRAZ_BAGH_ERAM,
     SHIRAZ_DARVAZEH_QURAN,
     SHIRAZ_TAKHT_E_JAMSHID,
-    SHIRAZ_HAFEZIEH;
+    SHIRAZ_HAFEZIEH,
+    GILAN_HYRCANIAN_FOREST,
+    GILAN_WATERFALL_RIVER,
+    GILAN_MASOULEH,
+    GILAN_QALEH_RUDKHAN,
+    GILAN_ANZALI_LAGOON,
+    KHUZESTAN_PALMS,
+    KHUZESTAN_VILLAGE,
+    KHUZESTAN_SHADEGAN,
+    KHUZESTAN_SHUSHTAR,
+    BEHBAHAN_ARJAN,
+    BEHBAHAN_CHAHARTAQI,
+    BEHBAHAN_QALEH_MADRESEH,
+    BEHBAHAN_MARUN_DAM,
+    BEHBAHAN_NARGES,
+    KERMAN_ARG_BAM,
+    KERMAN_ARG_RAYEN,
+    KERMAN_SHAZDEH_GARDEN,
+    KERMAN_KALUTS,
+    KERMAN_MEYMAND,
+    HORMOZGAN_HARBOR,
+    HORMOZGAN_QESHM,
+    HORMOZGAN_HORMOZ,
+    HORMOZGAN_KISH;
 
     companion object {
         fun resolve(rawTheme: String?, levelId: String, regionId: RegionId): StageVisualTheme {
@@ -51,9 +74,36 @@ enum class StageVisualTheme {
                 "shiraz_03" -> SHIRAZ_DARVAZEH_QURAN
                 "shiraz_05" -> SHIRAZ_HAFEZIEH
                 "shiraz_04", "shiraz_06", "shiraz_07" -> SHIRAZ_TAKHT_E_JAMSHID
+                "gilan_01" -> GILAN_HYRCANIAN_FOREST
+                "gilan_02" -> GILAN_WATERFALL_RIVER
+                "gilan_03" -> GILAN_MASOULEH
+                "gilan_04" -> GILAN_QALEH_RUDKHAN
+                "gilan_05" -> GILAN_ANZALI_LAGOON
+                "khuzestan_01" -> KHUZESTAN_PALMS
+                "khuzestan_02" -> KHUZESTAN_VILLAGE
+                "khuzestan_03" -> KHUZESTAN_SHADEGAN
+                "khuzestan_04" -> KHUZESTAN_SHUSHTAR
+                "khuzestan_05" -> BEHBAHAN_ARJAN
+                "khuzestan_06" -> BEHBAHAN_CHAHARTAQI
+                "khuzestan_07" -> BEHBAHAN_QALEH_MADRESEH
+                "khuzestan_08" -> BEHBAHAN_MARUN_DAM
+                "khuzestan_09" -> BEHBAHAN_NARGES
+                "kerman_01" -> KERMAN_ARG_BAM
+                "kerman_02" -> KERMAN_ARG_RAYEN
+                "kerman_03" -> KERMAN_SHAZDEH_GARDEN
+                "kerman_04" -> KERMAN_KALUTS
+                "kerman_05" -> KERMAN_MEYMAND
+                "hormozgan_01" -> HORMOZGAN_HARBOR
+                "hormozgan_02" -> HORMOZGAN_QESHM
+                "hormozgan_03" -> HORMOZGAN_HORMOZ
+                "hormozgan_04" -> HORMOZGAN_KISH
                 else -> when (regionId) {
                     RegionId.YAZD -> YAZD_BADGIR_SKYLINE
                     RegionId.SHIRAZ -> SHIRAZ_TAKHT_E_JAMSHID
+                    RegionId.GILAN -> GILAN_HYRCANIAN_FOREST
+                    RegionId.KHUZESTAN -> KHUZESTAN_PALMS
+                    RegionId.KERMAN -> KERMAN_ARG_BAM
+                    RegionId.HORMOZGAN -> HORMOZGAN_HARBOR
                     else -> ISFAHAN_NAQSH_E_JAHAN
                 }
             }
@@ -66,7 +116,12 @@ enum class PlatformStyle {
     BRIDGE_WOOD,
     DESERT_BRICK,
     STONE_PILLAR,
-    MUD_SLOW
+    MUD_SLOW,
+    FLOATING_RAFT,
+    BENDING_BRANCH,
+    WOOD_DOCK,
+    CORAL_ROCK,
+    RED_SOIL
 }
 
 data class PlatformDef(
@@ -94,7 +149,8 @@ enum class TrapType {
     TRIGGERED_TRAP,
     INVISIBLE_PLATFORM,
     MOVING_EXIT,
-    DYNAMIC_ENVIRONMENT;
+    DYNAMIC_ENVIRONMENT,
+    FOUNTAIN_JET;
 
     companion object {
         fun fromString(raw: String): TrapType =
@@ -118,13 +174,33 @@ data class TrapDef(
     val delaySec: Float = 0.25f,
     val cycleSec: Float = 0f,
     val initiallyVisible: Boolean = true,
-    val labelFa: String = ""
+    val labelFa: String = "",
+    val visualStyle: String = ""
 )
+
+enum class CollectibleKind(val titleFa: String) {
+    GEM("فیروزه"),
+    TEA_LEAF("برگ چای و جنگل"),
+    DATE("خرما"),
+    NARCISSUS("گل نرگس"),
+    ARJAN_RING("حلقه طلایی ارجان"),
+    PISTACHIO("پسته کرمان"),
+    SHELL("صدف دریایی"),
+    PEARL("مروارید خلیج فارس"),
+    FISH_SHRIMP("ماهی و میگو");
+
+    companion object {
+        fun fromString(raw: String): CollectibleKind =
+            entries.find { it.name.equals(raw, ignoreCase = true) } ?: GEM
+    }
+}
 
 data class CollectibleDef(
     val id: String,
     val x: Float,
-    val y: Float
+    val y: Float,
+    val kind: CollectibleKind = CollectibleKind.GEM,
+    val relicId: String? = null
 )
 
 data class CheckpointDef(
@@ -145,7 +221,7 @@ data class ExitDef(
 )
 
 data class EnvironmentEventDef(
-    val type: String, // "WIND_GUST", "SAND_WAVE", "COLUMN_SHIFT"
+    val type: String, // "WIND_GUST", "SAND_WAVE", "COLUMN_SHIFT", "WATER_CURRENT", "SAND_STORM"
     val forceX: Float = 0f,
     val periodSec: Float = 4.0f,
     val activeDurationSec: Float = 1.6f
@@ -156,6 +232,7 @@ data class LevelDefinition(
     val regionId: RegionId,
     val orderInRegion: Int,
     val levelName: String,
+    val subRegionFa: String = "",
     val difficulty: LevelDifficulty,
     val background: String,
     val visualTheme: StageVisualTheme = StageVisualTheme.resolve(background, levelId, regionId),

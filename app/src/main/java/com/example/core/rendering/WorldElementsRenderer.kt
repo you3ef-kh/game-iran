@@ -1,0 +1,444 @@
+package com.example.core.rendering
+
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import com.example.features.levels.CollectibleKind
+import com.example.features.levels.PlatformStyle
+import com.example.features.levels.StageVisualTheme
+import com.example.features.levels.TrapType
+import com.example.features.obstacles.CollectibleRuntime
+import com.example.features.obstacles.PlatformRuntime
+import com.example.features.regions.RegionInfo
+import com.example.features.traps.TrapRuntime
+import kotlin.math.sin
+
+/**
+ * Renders specialized platform types (floating rafts, bending branches, wooden docks,
+ * coral & red soil), themed architectural/nature traps, Fountain Jets, all 9 regional
+ * collectible items (including the Arjan Golden Ring), and monument portals.
+ */
+class WorldElementsRenderer {
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2f
+    }
+    private val rect = RectF()
+    private val path = Path()
+
+    fun drawPlatform(canvas: Canvas, p: PlatformRuntime, region: RegionInfo, theme: StageVisualTheme) {
+        when (p.style) {
+            PlatformStyle.FLOATING_RAFT -> {
+                // Timber raft / boat deck with water ripples underneath
+                rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
+                fillPaint.color = 0xFF7B4B2A.toInt()
+                canvas.drawRoundRect(rect, 9f, 9f, fillPaint)
+                fillPaint.color = 0xFFB07848.toInt()
+                canvas.drawRect(p.x + 6f, p.y + 3f, p.x + p.width - 6f, p.y + 9f, fillPaint)
+                strokePaint.color = 0xFF3E2212.toInt()
+                strokePaint.strokeWidth = 1.8f
+                var lx = p.x + 22f
+                while (lx < p.x + p.width - 10f) {
+                    canvas.drawLine(lx, p.y + 2f, lx, p.y + p.height - 2f, strokePaint)
+                    lx += 24f
+                }
+                strokePaint.color = 0xFF4DD0E1.toInt()
+                canvas.drawLine(p.x - 6f, p.y + p.height + 3f, p.x + p.width + 6f, p.y + p.height + 3f, strokePaint)
+                strokePaint.color = 0xFF18252D.toInt()
+                canvas.drawRoundRect(rect, 9f, 9f, strokePaint)
+                return
+            }
+
+            PlatformStyle.BENDING_BRANCH -> {
+                // Organic curved forest branch with moss and leaves
+                val sag = p.bendOffsetY * 0.45f
+                path.reset()
+                path.moveTo(p.x, p.y + 4f)
+                path.quadTo(p.x + p.width * 0.5f, p.y + sag, p.x + p.width, p.y + 5f)
+                path.lineTo(p.x + p.width, p.y + p.height)
+                path.quadTo(p.x + p.width * 0.5f, p.y + p.height + sag, p.x, p.y + p.height)
+                path.close()
+                fillPaint.color = 0xFF6B4226.toInt()
+                canvas.drawPath(path, fillPaint)
+                // Mossy bark highlight + leaves at tip
+                fillPaint.color = 0xFF2D7A4E.toInt()
+                canvas.drawOval(p.x + 8f, p.y - 3f, p.x + p.width - 12f, p.y + 8f + sag * 0.3f, fillPaint)
+                canvas.drawCircle(p.x + p.width - 6f, p.y + 4f, 8f, fillPaint)
+                strokePaint.color = 0xFF18252D.toInt()
+                strokePaint.strokeWidth = 2f
+                canvas.drawPath(path, strokePaint)
+                return
+            }
+
+            PlatformStyle.WOOD_DOCK -> {
+                rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
+                fillPaint.color = 0xFF7D4E2D.toInt()
+                canvas.drawRoundRect(rect, 6f, 6f, fillPaint)
+                fillPaint.color = 0xFFC28E5C.toInt()
+                canvas.drawRect(p.x + 2f, p.y + 1f, p.x + p.width - 2f, p.y + 10f, fillPaint)
+                // Vertical pier pilings
+                fillPaint.color = 0xFF4A2E1A.toInt()
+                canvas.drawRect(p.x + 12f, p.y + 10f, p.x + 22f, p.y + p.height, fillPaint)
+                canvas.drawRect(p.x + p.width - 22f, p.y + 10f, p.x + p.width - 12f, p.y + p.height, fillPaint)
+                strokePaint.color = 0xFF18252D.toInt()
+                strokePaint.strokeWidth = 2f
+                canvas.drawRoundRect(rect, 6f, 6f, strokePaint)
+                return
+            }
+
+            PlatformStyle.CORAL_ROCK -> {
+                rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
+                fillPaint.color = 0xFFD9B68C.toInt()
+                canvas.drawRoundRect(rect, 8f, 8f, fillPaint)
+                fillPaint.color = 0xFFF4E4C8.toInt()
+                canvas.drawRoundRect(RectF(p.x, p.y, p.x + p.width, p.y + minOf(12f, p.height)), 6f, 6f, fillPaint)
+                fillPaint.color = 0xFFEE6C4D.toInt()
+                var cx = p.x + 18f
+                while (cx < p.x + p.width - 16f) {
+                    canvas.drawCircle(cx, p.y + 8f, 3f, fillPaint)
+                    cx += 28f
+                }
+                strokePaint.color = 0xFF18252D.toInt()
+                strokePaint.strokeWidth = 2f
+                canvas.drawRoundRect(rect, 8f, 8f, strokePaint)
+                return
+            }
+
+            PlatformStyle.RED_SOIL -> {
+                rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
+                fillPaint.color = 0xFF8C2124.toInt()
+                canvas.drawRoundRect(rect, 7f, 7f, fillPaint)
+                fillPaint.color = 0xFFC94A38.toInt()
+                canvas.drawRoundRect(RectF(p.x, p.y, p.x + p.width, p.y + minOf(12f, p.height)), 6f, 6f, fillPaint)
+                fillPaint.color = 0xFFEE9B00.toInt()
+                var gx = p.x + 16f
+                while (gx < p.x + p.width - 14f) {
+                    canvas.drawCircle(gx, p.y + 6f, 2.5f, fillPaint)
+                    gx += 26f
+                }
+                strokePaint.color = 0xFF18252D.toInt()
+                strokePaint.strokeWidth = 2f
+                canvas.drawRoundRect(rect, 7f, 7f, strokePaint)
+                return
+            }
+
+            else -> {
+                rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
+                val bodyColor = when (p.style) {
+                    PlatformStyle.BRIDGE_WOOD -> 0xFF8D5B34.toInt()
+                    PlatformStyle.MUD_SLOW -> 0xFF5A4230.toInt()
+                    PlatformStyle.STONE_PILLAR -> when (theme) {
+                        StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> 0xFF847568.toInt()
+                        StageVisualTheme.SHIRAZ_HAFEZIEH -> 0xFF7B697A.toInt()
+                        else -> 0xFF7D7466.toInt()
+                    }
+                    else -> region.palette.platformBodyColor
+                }
+                val topColor = when (p.style) {
+                    PlatformStyle.BRIDGE_WOOD -> 0xFFC68B59.toInt()
+                    PlatformStyle.MUD_SLOW -> 0xFF3E6B48.toInt()
+                    else -> region.palette.platformTopColor
+                }
+
+                fillPaint.color = bodyColor
+                canvas.drawRoundRect(rect, 7f, 7f, fillPaint)
+
+                strokePaint.color = Color.argb(55, 20, 20, 20)
+                strokePaint.strokeWidth = 1.4f
+                var bx = p.x + 28f
+                while (bx < p.x + p.width - 12f) {
+                    canvas.drawLine(bx, p.y + 12f, bx, p.y + minOf(38f, p.height), strokePaint)
+                    bx += 32f
+                }
+
+                rect.set(p.x, p.y, p.x + p.width, p.y + minOf(12f, p.height))
+                fillPaint.color = topColor
+                canvas.drawRoundRect(rect, 6f, 6f, fillPaint)
+
+                fillPaint.color = region.palette.platformTrimColor
+                var tx = p.x + 14f
+                while (tx < p.x + p.width - 12f) {
+                    path.reset()
+                    path.moveTo(tx, p.y + 2.5f)
+                    path.lineTo(tx + 3.5f, p.y + 6f)
+                    path.lineTo(tx, p.y + 9.5f)
+                    path.lineTo(tx - 3.5f, p.y + 6f)
+                    path.close()
+                    canvas.drawPath(path, fillPaint)
+                    tx += 24f
+                }
+
+                rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
+                strokePaint.color = 0xFF18252D.toInt()
+                strokePaint.strokeWidth = 2f
+                canvas.drawRoundRect(rect, 7f, 7f, strokePaint)
+            }
+        }
+    }
+
+    fun drawFountainJet(canvas: Canvas, t: TrapRuntime, worldTime: Float) {
+        val drawX = t.x + t.shakeOffset
+        // Carved Persian stone fountain nozzle basin
+        fillPaint.color = 0xFF4A6B78.toInt()
+        rect.set(drawX, t.y + t.height - 14f, drawX + t.width, t.y + t.height)
+        canvas.drawRoundRect(rect, 5f, 5f, fillPaint)
+        fillPaint.color = 0xFF2A9D8F.toInt()
+        canvas.drawRect(drawX + 6f, t.y + t.height - 18f, drawX + t.width - 6f, t.y + t.height - 12f, fillPaint)
+
+        // Telegraph bubbling ring before jet erupts
+        if (t.telegraphProgress > 0.05f && !t.isJetActive) {
+            fillPaint.color = Color.argb((170 * t.telegraphProgress).toInt(), 120, 240, 255)
+            canvas.drawCircle(drawX + t.width * 0.5f, t.y + t.height - 20f, 7f + t.telegraphProgress * 6f, fillPaint)
+        }
+
+        // Active shimmering vertical water plume (launches Arash upward)
+        if (t.animProgress > 0.05f) {
+            val jetH = (t.height + 76f) * t.animProgress
+            val topY = t.y + t.height - 14f - jetH
+            fillPaint.color = Color.argb(185, 77, 208, 225)
+            rect.set(drawX + 7f, topY, drawX + t.width - 7f, t.y + t.height - 14f)
+            canvas.drawRoundRect(rect, 8f, 8f, fillPaint)
+
+            fillPaint.color = Color.argb(215, 224, 252, 255)
+            val shimmer = sin((worldTime * 18f).toDouble()).toFloat() * 3f
+            canvas.drawCircle(drawX + t.width * 0.5f + shimmer, topY + 6f, 10f, fillPaint)
+            canvas.drawCircle(drawX + t.width * 0.35f, topY + 14f, 5f, fillPaint)
+            canvas.drawCircle(drawX + t.width * 0.65f, topY + 14f, 5f, fillPaint)
+        }
+    }
+
+    fun drawCustomVisualBlock(
+        canvas: Canvas,
+        t: TrapRuntime,
+        drawX: Float,
+        region: RegionInfo,
+        theme: StageVisualTheme
+    ): Boolean {
+        val vs = t.def.visualStyle.lowercase()
+        rect.set(drawX, t.y, drawX + t.width, t.y + t.height)
+        when {
+            vs == "branch" || theme == StageVisualTheme.GILAN_HYRCANIAN_FOREST -> {
+                fillPaint.color = 0xFF5D3A24.toInt()
+                canvas.drawRoundRect(rect, 7f, 7f, fillPaint)
+                fillPaint.color = 0xFF2D7A4E.toInt()
+                canvas.drawRect(drawX + 4f, t.y + 3f, drawX + t.width - 4f, t.y + 10f, fillPaint)
+            }
+            vs == "fishing_net" -> {
+                fillPaint.color = Color.argb(175, 194, 152, 92)
+                canvas.drawRoundRect(rect, 6f, 6f, fillPaint)
+                strokePaint.color = 0xFF5C4028.toInt()
+                strokePaint.strokeWidth = 1.6f
+                var nx = drawX + 10f
+                while (nx < drawX + t.width - 6f) {
+                    canvas.drawLine(nx, t.y + 2f, nx, t.y + t.height - 2f, strokePaint)
+                    nx += 12f
+                }
+            }
+            vs == "chahartaqi" || theme == StageVisualTheme.BEHBAHAN_CHAHARTAQI -> {
+                fillPaint.color = 0xFF9E7B58.toInt()
+                canvas.drawRoundRect(rect, 5f, 5f, fillPaint)
+                fillPaint.color = 0xFFE63946.toInt()
+                canvas.drawCircle(drawX + t.width * 0.5f, t.y + t.height * 0.5f, 6f, fillPaint)
+            }
+            vs == "bam_wall" || theme == StageVisualTheme.KERMAN_ARG_BAM || theme == StageVisualTheme.KERMAN_ARG_RAYEN -> {
+                fillPaint.color = 0xFFA66A43.toInt()
+                canvas.drawRoundRect(rect, 5f, 5f, fillPaint)
+                fillPaint.color = 0xFFD99B66.toInt()
+                canvas.drawRect(drawX + 2f, t.y + 2f, drawX + t.width - 2f, t.y + 10f, fillPaint)
+            }
+            vs == "red_rock" || theme == StageVisualTheme.HORMOZGAN_HORMOZ -> {
+                fillPaint.color = 0xFF9B2226.toInt()
+                canvas.drawRoundRect(rect, 8f, 8f, fillPaint)
+                fillPaint.color = 0xFFEE9B00.toInt()
+                canvas.drawRect(drawX + 4f, t.y + t.height * 0.45f, drawX + t.width - 4f, t.y + t.height * 0.56f, fillPaint)
+            }
+            vs == "sluice" || theme == StageVisualTheme.KHUZESTAN_SHUSHTAR || theme == StageVisualTheme.BEHBAHAN_MARUN_DAM -> {
+                fillPaint.color = 0xFF5C6B73.toInt()
+                canvas.drawRoundRect(rect, 5f, 5f, fillPaint)
+                fillPaint.color = 0xFF38BDD4.toInt()
+                canvas.drawRect(drawX + 5f, t.y + 6f, drawX + t.width - 5f, t.y + 14f, fillPaint)
+            }
+            else -> return false
+        }
+        strokePaint.color = if (t.telegraphProgress > 0.1f) 0xFFFFCA3A.toInt() else 0xFF18252D.toInt()
+        strokePaint.strokeWidth = 2.2f
+        canvas.drawRoundRect(rect, 6f, 6f, strokePaint)
+        return true
+    }
+
+    fun drawCollectible(canvas: Canvas, c: CollectibleRuntime, worldTime: Float) {
+        val cx = c.def.x
+        val cy = c.currentY()
+        val pulse = 1f + sin((worldTime * 5f + cx * 0.02f).toDouble()).toFloat() * 0.08f
+        when (c.def.kind) {
+            CollectibleKind.ARJAN_RING -> {
+                // Iconic Penannular Elamite-Persian Arjan Golden Ring (Kidin-Hutran artifact!)
+                fillPaint.color = Color.argb(95, 255, 215, 70)
+                canvas.drawCircle(cx, cy, 22f * pulse, fillPaint)
+                strokePaint.color = 0xFFFFD166.toInt()
+                strokePaint.strokeWidth = 5.2f
+                canvas.drawArc(cx - 13f, cy - 13f, cx + 13f, cy + 13f, 225f, 270f, false, strokePaint)
+                // Flared lotus/lion terminals at the open top gap
+                fillPaint.color = 0xFFFF9F1C.toInt()
+                canvas.drawCircle(cx - 8f, cy - 9f, 4.4f, fillPaint)
+                canvas.drawCircle(cx + 8f, cy - 9f, 4.4f, fillPaint)
+                strokePaint.color = 0xFF7A4E00.toInt()
+                strokePaint.strokeWidth = 1.6f
+                canvas.drawCircle(cx, cy, 15.6f, strokePaint)
+            }
+
+            CollectibleKind.TEA_LEAF -> {
+                fillPaint.color = Color.argb(65, 82, 183, 136)
+                canvas.drawCircle(cx, cy, 15f * pulse, fillPaint)
+                path.reset()
+                path.moveTo(cx, cy - 11f)
+                path.quadTo(cx + 10f, cy - 2f, cx, cy + 11f)
+                path.quadTo(cx - 10f, cy - 2f, cx, cy - 11f)
+                path.close()
+                fillPaint.color = 0xFF40916C.toInt()
+                canvas.drawPath(path, fillPaint)
+                strokePaint.color = 0xFFD8F3DC.toInt()
+                strokePaint.strokeWidth = 1.6f
+                canvas.drawPath(path, strokePaint)
+            }
+
+            CollectibleKind.DATE -> {
+                fillPaint.color = Color.argb(65, 244, 162, 97)
+                canvas.drawCircle(cx, cy, 14f * pulse, fillPaint)
+                fillPaint.color = 0xFF8C4A27.toInt()
+                canvas.drawOval(cx - 7f, cy - 10f, cx + 7f, cy + 10f, fillPaint)
+                fillPaint.color = 0xFFE9C46A.toInt()
+                canvas.drawOval(cx - 3f, cy - 11f, cx + 3f, cy - 7f, fillPaint)
+                strokePaint.color = 0xFF3E1F0D.toInt()
+                strokePaint.strokeWidth = 1.5f
+                canvas.drawOval(cx - 7f, cy - 10f, cx + 7f, cy + 10f, strokePaint)
+            }
+
+            CollectibleKind.NARCISSUS -> {
+                fillPaint.color = Color.argb(75, 255, 248, 200)
+                canvas.drawCircle(cx, cy, 15f * pulse, fillPaint)
+                fillPaint.color = Color.WHITE
+                for (i in 0..5) {
+                    val ang = i * 60.0 * Math.PI / 180.0
+                    canvas.drawCircle(cx + (kotlin.math.cos(ang) * 7f).toFloat(), cy + (sin(ang) * 7f).toFloat(), 4.5f, fillPaint)
+                }
+                fillPaint.color = 0xFFFFCA3A.toInt()
+                canvas.drawCircle(cx, cy, 4.5f, fillPaint)
+            }
+
+            CollectibleKind.PISTACHIO -> {
+                fillPaint.color = Color.argb(65, 144, 190, 109)
+                canvas.drawCircle(cx, cy, 14f * pulse, fillPaint)
+                fillPaint.color = 0xFFE8D8B9.toInt()
+                canvas.drawOval(cx - 8f, cy - 10f, cx + 8f, cy + 10f, fillPaint)
+                fillPaint.color = 0xFF588157.toInt()
+                canvas.drawOval(cx - 4f, cy - 6f, cx + 4f, cy + 7f, fillPaint)
+                strokePaint.color = 0xFF4A3728.toInt()
+                strokePaint.strokeWidth = 1.4f
+                canvas.drawOval(cx - 8f, cy - 10f, cx + 8f, cy + 10f, strokePaint)
+            }
+
+            CollectibleKind.SHELL -> {
+                fillPaint.color = Color.argb(65, 255, 180, 162)
+                canvas.drawCircle(cx, cy, 14f * pulse, fillPaint)
+                fillPaint.color = 0xFFFFB5A7.toInt()
+                canvas.drawArc(cx - 10f, cy - 9f, cx + 10f, cy + 11f, 180f, 180f, true, fillPaint)
+                fillPaint.color = 0xFFFCD5CE.toInt()
+                canvas.drawCircle(cx, cy + 3f, 4f, fillPaint)
+                strokePaint.color = 0xFF6D3B47.toInt()
+                strokePaint.strokeWidth = 1.5f
+                canvas.drawArc(cx - 10f, cy - 9f, cx + 10f, cy + 11f, 180f, 180f, true, strokePaint)
+            }
+
+            CollectibleKind.PEARL -> {
+                fillPaint.color = Color.argb(85, 200, 250, 255)
+                canvas.drawCircle(cx, cy, 15f * pulse, fillPaint)
+                fillPaint.color = 0xFFF8F9FA.toInt()
+                canvas.drawCircle(cx, cy, 9.5f, fillPaint)
+                fillPaint.color = 0xFFB8F2E6.toInt()
+                canvas.drawCircle(cx - 3f, cy - 3f, 3f, fillPaint)
+                strokePaint.color = 0xFF90E0EF.toInt()
+                strokePaint.strokeWidth = 1.6f
+                canvas.drawCircle(cx, cy, 9.5f, strokePaint)
+            }
+
+            CollectibleKind.FISH_SHRIMP -> {
+                fillPaint.color = Color.argb(65, 72, 202, 228)
+                canvas.drawCircle(cx, cy, 14f * pulse, fillPaint)
+                fillPaint.color = 0xFF48CAE4.toInt()
+                canvas.drawOval(cx - 10f, cy - 6f, cx + 7f, cy + 6f, fillPaint)
+                path.reset()
+                path.moveTo(cx + 6f, cy)
+                path.lineTo(cx + 12f, cy - 6f)
+                path.lineTo(cx + 12f, cy + 6f)
+                path.close()
+                canvas.drawPath(path, fillPaint)
+                fillPaint.color = Color.WHITE
+                canvas.drawCircle(cx - 5f, cy - 1.5f, 2f, fillPaint)
+            }
+
+            CollectibleKind.GEM -> {
+                val r = 11f * pulse
+                fillPaint.color = Color.argb(70, 0, 229, 255)
+                canvas.drawCircle(cx, cy, r * 1.45f, fillPaint)
+                path.reset()
+                path.moveTo(cx, cy - r)
+                path.lineTo(cx + r * 0.8f, cy)
+                path.lineTo(cx, cy + r)
+                path.lineTo(cx - r * 0.8f, cy)
+                path.close()
+                fillPaint.color = 0xFF00E5FF.toInt()
+                canvas.drawPath(path, fillPaint)
+                strokePaint.color = Color.WHITE
+                strokePaint.strokeWidth = 1.8f
+                canvas.drawPath(path, strokePaint)
+            }
+        }
+    }
+
+    fun drawCustomPortalFrame(
+        canvas: Canvas,
+        x: Float,
+        y: Float,
+        width: Float,
+        height: Float,
+        theme: StageVisualTheme,
+        frameColor: Int
+    ): Boolean {
+        val cx = x + width * 0.5f
+        fillPaint.color = frameColor
+        when (theme) {
+            StageVisualTheme.BEHBAHAN_ARJAN -> {
+                canvas.drawRect(x - 5f, y + 6f, x + width + 5f, y + height, fillPaint)
+                strokePaint.color = 0xFFFFD166.toInt()
+                strokePaint.strokeWidth = 5f
+                canvas.drawArc(cx - 24f, y - 18f, cx + 24f, y + 26f, 160f, 220f, false, strokePaint)
+                return true
+            }
+            StageVisualTheme.BEHBAHAN_CHAHARTAQI -> {
+                canvas.drawRect(x - 6f, y + 4f, x + width + 6f, y + height, fillPaint)
+                canvas.drawCircle(cx, y + 2f, width * 0.45f, fillPaint)
+                return true
+            }
+            StageVisualTheme.KERMAN_ARG_BAM,
+            StageVisualTheme.KERMAN_ARG_RAYEN,
+            StageVisualTheme.GILAN_QALEH_RUDKHAN -> {
+                canvas.drawRect(x - 6f, y - 4f, x + width + 6f, y + height, fillPaint)
+                for (m in 0..3) {
+                    canvas.drawRect(x - 5f + m * 15f, y - 12f, x + 5f + m * 15f, y - 4f, fillPaint)
+                }
+                return true
+            }
+            StageVisualTheme.GILAN_MASOULEH -> {
+                canvas.drawRect(x - 6f, y, x + width + 6f, y + height, fillPaint)
+                fillPaint.color = 0xFF4A2E1B.toInt()
+                canvas.drawRect(x - 10f, y - 9f, x + width + 10f, y + 2f, fillPaint)
+                return true
+            }
+            else -> return false
+        }
+    }
+}

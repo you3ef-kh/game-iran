@@ -257,11 +257,12 @@ fun HelpScreen(onBack: () -> Unit) {
     BackHandler { onBack() }
 
     val tips = listOf(
-        "کنترل‌های لمسی" to "با دکمه‌های سمت چپ صفحه به چپ و راست حرکت کن و با دکمه بزرگ سمت راست بپر. نگه داشتن دکمه پرش، پرش بلندتری می‌سازد!",
-        "شتاب سریع (Dash)" to "در مراحل سخت‌تر دکمه صاعقه (Dash) فعال می‌شود که یک جهش افقی سریع برای عبور از شکاف‌های عریض و فرار از تیغ‌هاست.",
-        "دنیای غافلگیرکننده" to "زمین زیر پایت ممکن است ناپدید شود، دیوارها حرکت کنند یا دروازه خروج از دستت فرار کند! با هر شکست، الگوی مرحله را یاد بگیر.",
-        "باد کویر و ستون‌ها" to "در یزد جریان باد تو را جابه‌جا می‌کند و در شیراز ستون‌های سنگی بالا و پایین می‌روند. زمان‌بندی کلید پیروزی است!",
-        "شروع مجدد سریع" to "پس از برخورد به تله، بازی در کمتر از نیم ثانیه تو را به ابتدای مرحله برمی‌گرداند تا ریتم بازی حفظ شود."
+        "کنترل‌های لمسی و پرش هوایی" to "با دکمه‌های سمت چپ حرکت کن و با دکمه بزرگ سمت راست بپر. ضربه دوم در هوا (Air Boost) با چرخش پشتک تو را از شکاف‌های عریض عبور می‌دهد!",
+        "شتاب سریع (Dash)" to "در مراحل پیشرفته‌تر دکمه صاعقه (Dash) یک جهش افقی سریع برای فرار از تیغ‌ها و طوفان‌ها می‌سازد.",
+        "گیلان: جنگل و شاخه‌های خم‌شونده" to "در جنگل‌های گیلان شاخه‌های انعطاف‌پذیر زیر پای آرش خم می‌شوند و در تالاب انزلی کلک‌های چوبی روی آب موج می‌خورند.",
+        "خوزستان و مجموعه بهبهان" to "در نخلستان‌ها و سازه‌های آبی شوشتر جریان آب را مهار کن. در بخش اختصاصی بهبهان، حلقه طلایی ارجان را پیدا کن تا لباس ویژه «میراث ارجان» رایگان آزاد شود!",
+        "کرمان: فواره‌های باغ شازده و کلوت‌ها" to "در باغ شازده ماهان از فواره‌های آب برای پرش بلند به ارتفاعات استفاده کن و در کلوت‌های شهداد مقابل طوفان شن با دقت حرکت کن.",
+        "هرمزگان و خلیج فارس" to "روی اسکله‌های چوبی و قایق‌های شناور بین موج‌ها و تورهای صیادی بپر و صدف و مروارید خلیج فارس را جمع‌آوری کن."
     )
 
     Column(
@@ -460,7 +461,7 @@ fun CharacterCustomizationScreen(
                 }
             }
 
-            // Right: Status Banner + All 9 Regional Skins List (Preview stays fixed on the left!)
+            // Right: Status Banner + All 13 Regional Skins List (Preview stays fixed on the left!)
             Column(
                 modifier = Modifier
                     .weight(0.95f)
@@ -468,6 +469,9 @@ fun CharacterCustomizationScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (!isInspectedUnlocked && missingGems > 0) {
+                    val relicHint = if (inspectedSkin.unlockRelicId == "arjan_ring") {
+                        " یا با یافتن «حلقه طلایی ارجان» در مرحله ارجان بهبهان (خوزستان) رایگان آزاد کن!"
+                    } else ""
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = CrimsonTrap.copy(alpha = 0.18f),
@@ -475,7 +479,7 @@ fun CharacterCustomizationScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "زمرد کافی نیست: برای «${inspectedSkin.nameFa}» به ${inspectedSkin.costGems} زمرد نیاز است ($missingGems زمرد کم دارید). در مراحل یا با تبلیغ تشویقی زمرد جمع کنید.",
+                            text = "برای «${inspectedSkin.nameFa}» به ${inspectedSkin.costGems} زمرد نیاز است ($missingGems زمرد کم دارید).$relicHint",
                             style = MaterialTheme.typography.labelSmall,
                             color = SandCream,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)

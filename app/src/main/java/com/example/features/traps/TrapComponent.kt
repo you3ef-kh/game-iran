@@ -38,6 +38,7 @@ class TrapRuntime(
     private var activationFired: Boolean = false
     private var impactFired: Boolean = false
     var hasLanded: Boolean = false
+    var isJetActive: Boolean = false
 
     init {
         reset()
@@ -82,6 +83,7 @@ class TrapRuntime(
         activationFired = false
         impactFired = false
         hasLanded = false
+        isJetActive = false
         isVisible = when (def.type) {
             TrapType.INVISIBLE_PLATFORM -> false
             TrapType.HIDDEN_SPIKE -> false
@@ -114,7 +116,8 @@ class TrapRuntime(
             }
             TrapType.FAKE_EXIT,
             TrapType.MOVING_EXIT,
-            TrapType.DYNAMIC_ENVIRONMENT -> {
+            TrapType.DYNAMIC_ENVIRONMENT,
+            TrapType.FOUNTAIN_JET -> {
                 isSolid = false
                 isDeadly = false
             }
@@ -469,6 +472,34 @@ class TrapRuntime(
                     isSolid = true
                     isDeadly = false
                 }
+            }
+
+            TrapType.FOUNTAIN_JET -> {
+                stateTimer += dt
+                val cycle = if (def.cycleSec > 0f) def.cycleSec else 2.6f
+                val phase = stateTimer % cycle
+                val warnStart = cycle * 0.25f
+                val activeStart = cycle * 0.45f
+                val activeEnd = cycle * 0.88f
+                when {
+                    phase in warnStart..activeStart -> {
+                        telegraphProgress = ((phase - warnStart) / (activeStart - warnStart)).coerceIn(0f, 1f)
+                        animProgress = 0.18f * telegraphProgress
+                        isJetActive = false
+                    }
+                    phase in activeStart..activeEnd -> {
+                        telegraphProgress = 0f
+                        animProgress = (animProgress + dt * 7f).coerceAtMost(1f)
+                        isJetActive = true
+                    }
+                    else -> {
+                        telegraphProgress = 0f
+                        animProgress = (animProgress - dt * 5f).coerceAtLeast(0f)
+                        isJetActive = false
+                    }
+                }
+                isSolid = false
+                isDeadly = false
             }
         }
     }

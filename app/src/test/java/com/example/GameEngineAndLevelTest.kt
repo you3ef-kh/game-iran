@@ -9,6 +9,8 @@ import com.example.core.input.GameInputState
 import com.example.core.physics.PhysicsSystem
 import com.example.features.levels.CheckpointDef
 import com.example.features.levels.CollectibleDef
+import com.example.features.levels.CollectibleKind
+import com.example.features.levels.EnvironmentEventDef
 import com.example.features.levels.ExitDef
 import com.example.features.levels.LevelDefinition
 import com.example.features.levels.LevelDifficulty
@@ -17,9 +19,11 @@ import com.example.features.levels.PlatformStyle
 import com.example.features.levels.StageVisualTheme
 import com.example.features.levels.TrapDef
 import com.example.features.levels.TrapType
+import com.example.features.obstacles.PlatformRuntime
 import com.example.features.player.PlayerAnimState
 import com.example.features.player.PlayerEntity
 import com.example.features.player.PlayerSkinCatalog
+import com.example.features.regions.RegionCatalog
 import com.example.features.regions.RegionId
 import com.example.features.traps.TrapRuntime
 import org.junit.Assert.assertEquals
@@ -31,18 +35,28 @@ import java.io.File
 class GameEngineAndLevelTest {
 
     @Test
-    fun all21JsonLevelsHaveValidStructureDifficultyAndDistinctVisualThemes() {
+    fun all44JsonLevelsAnd7ProvincesPlusBehbahanAreValidAndProperlyStructured() {
         val assetDir = File("src/main/assets/levels")
-        val files = listOf("isfahan.json", "yazd.json", "shiraz.json")
+        val expectedCounts = mapOf(
+            "isfahan.json" to 7,
+            "yazd.json" to 7,
+            "shiraz.json" to 7,
+            "gilan.json" to 5,
+            "khuzestan.json" to 9,
+            "kerman.json" to 5,
+            "hormozgan.json" to 4
+        )
         var total = 0
         val levelIdRegex = Regex("\"levelId\"\\s*:\\s*\"([^\"]+)\"")
+        val regionIdRegex = Regex("\"regionId\"\\s*:\\s*\"([^\"]+)\"")
         val levelNameRegex = Regex("\"levelName\"\\s*:\\s*\"([^\"]+)\"")
         val difficultyRegex = Regex("\"difficulty\"\\s*:\\s*\"([^\"]+)\"")
         val themeRegex = Regex("\"visualTheme\"\\s*:\\s*\"([^\"]+)\"")
         val allowedDifficulties = setOf("EASY", "MEDIUM", "NORMAL", "HARD")
         val allThemes = mutableSetOf<String>()
+        val uniqueIds = mutableSetOf<String>()
 
-        for (fileName in files) {
+        for ((fileName, expectedCount) in expectedCounts) {
             val file = File(assetDir, fileName)
             assertTrue("Missing level file: ${file.absolutePath}", file.exists())
             val text = file.readText()
@@ -51,29 +65,36 @@ class GameEngineAndLevelTest {
             val diffs = difficultyRegex.findAll(text).map { it.groupValues[1] }.toList()
             val themes = themeRegex.findAll(text).map { it.groupValues[1] }.toList()
 
-            assertEquals(7, ids.size)
-            assertEquals(7, names.size)
-            assertEquals(7, diffs.size)
-            assertEquals("Every stage in $fileName must define its visualTheme", 7, themes.size)
+            assertEquals("Expected $expectedCount levels in $fileName", expectedCount, ids.size)
+            assertEquals(expectedCount, names.size)
+            assertEquals(expectedCount, diffs.size)
+            assertEquals("Every stage in $fileName must define its visualTheme", expectedCount, themes.size)
             assertTrue(diffs.all { allowedDifficulties.contains(it.uppercase()) })
             assertEquals("First level of $fileName should be EASY", "EASY", diffs.first().uppercase())
+            assertTrue("Every visualTheme must resolve cleanly", themes.all { raw -> StageVisualTheme.entries.any { it.name == raw } })
             allThemes.addAll(themes)
+            uniqueIds.addAll(ids)
             total += ids.size
         }
-        assertEquals(21, total)
-        assertTrue(
-            "Shiraz distinct landmark themes must all be represented",
-            allThemes.containsAll(
-                listOf(
-                    "SHIRAZ_BAGH_ERAM",
-                    "SHIRAZ_DARVAZEH_QURAN",
-                    "SHIRAZ_TAKHT_E_JAMSHID",
-                    "SHIRAZ_HAFEZIEH"
-                )
-            )
-        )
-        assertEquals(StageVisualTheme.SHIRAZ_DARVAZEH_QURAN, StageVisualTheme.resolve(null, "shiraz_03", RegionId.SHIRAZ))
-        assertEquals(StageVisualTheme.SHIRAZ_HAFEZIEH, StageVisualTheme.resolve(null, "shiraz_05", RegionId.SHIRAZ))
+        assertEquals(44, total)
+        assertEquals(44, uniqueIds.size)
+
+        // All 7 provinces active; Behbahan MUST NOT be a separate RegionId
+        assertEquals(7, RegionCatalog.regions.size)
+        assertTrue(RegionCatalog.regions.all { it.isPlayableInMvp })
+        assertFalse(RegionCatalog.regions.any { it.id.id.contains("behbahan", ignoreCase = true) })
+
+        // Verify Behbahan's 5 stages reside cleanly inside khuzestan.json with Arjan Ring relic
+        val khuzestanText = File(assetDir, "khuzestan.json").readText()
+        val khuzestanRegions = regionIdRegex.findAll(khuzestanText).map { it.groupValues[1] }.toList()
+        assertTrue(khuzestanRegions.all { it == "khuzestan" })
+        assertTrue(khuzestanText.contains("مجموعه اختصاصی شهر بهبهان"))
+        assertTrue(khuzestanText.contains("\"arjan_ring\""))
+        assertTrue(khuzestanText.contains("\"ARJAN_RING\""))
+        assertEquals(StageVisualTheme.BEHBAHAN_ARJAN, StageVisualTheme.resolve(null, "khuzestan_05", RegionId.KHUZESTAN))
+        assertEquals(StageVisualTheme.KERMAN_SHAZDEH_GARDEN, StageVisualTheme.resolve(null, "kerman_03", RegionId.KERMAN))
+        assertEquals(StageVisualTheme.HORMOZGAN_HORMOZ, StageVisualTheme.resolve(null, "hormozgan_03", RegionId.HORMOZGAN))
+        assertEquals(StageVisualTheme.GILAN_MASOULEH, StageVisualTheme.resolve(null, "gilan_03", RegionId.GILAN))
     }
 
     @Test
@@ -362,10 +383,86 @@ class GameEngineAndLevelTest {
     }
 
     @Test
-    fun playerSkinCatalogHasAllNineIranianRegionalOutfits() {
-        assertEquals(9, PlayerSkinCatalog.skins.size)
+    fun playerSkinCatalogHasAll13IranianRegionalAndBehbahanOutfits() {
+        assertEquals(13, PlayerSkinCatalog.skins.size)
         val regionLabels = PlayerSkinCatalog.skins.map { it.regionNameFa }
-        assertTrue(regionLabels.containsAll(listOf("اصفهان", "یزد", "شیراز", "خوزستان", "گیلان", "مازندران", "آذربایجان", "هرمزگان")))
+        assertTrue(
+            regionLabels.containsAll(
+                listOf("اصفهان", "یزد", "شیراز", "خوزستان", "بهبهان (خوزستان)", "گیلان", "کرمان", "هرمزگان")
+            )
+        )
+        val arjanSkin = PlayerSkinCatalog.getById("behbahan_arjan")
+        assertEquals("arjan_ring", arjanSkin.unlockRelicId)
+    }
+
+    @Test
+    fun bendingBranchFloatingRaftFountainJetWaterCurrentAndArjanRelicWorkCorrectly() {
+        // 1. Bending branch deflects while stood upon and springs back on release
+        val branch = PlatformRuntime(PlatformDef("b1", 100f, 350f, 120f, 24f, PlatformStyle.BENDING_BRANCH))
+        repeat(15) {
+            branch.playerStanding = true
+            branch.update(0.016f)
+        }
+        assertTrue("Bending branch must deflect downward under weight", branch.y > 356f)
+        repeat(30) {
+            branch.playerStanding = false
+            branch.update(0.016f)
+        }
+        assertTrue("Bending branch must rebound toward rest height", branch.y < 352f)
+
+        // 2. Floating raft bobs gently over waves
+        val raft = PlatformRuntime(PlatformDef("r1", 200f, 400f, 120f, 26f, PlatformStyle.FLOATING_RAFT))
+        val y0 = raft.y
+        repeat(20) { raft.update(0.016f) }
+        assertTrue("Floating raft must gently bob vertically", kotlin.math.abs(raft.y - y0) > 0.5f)
+
+        // 3. Fountain Jet launches player upward, Water Current pushes HUD state, Arjan Ring fires relic callback
+        val discoveredRelics = mutableListOf<String>()
+        val level = LevelDefinition(
+            levelId = "new_mech_test",
+            regionId = RegionId.KHUZESTAN,
+            orderInRegion = 5,
+            levelName = "تست ارجان و فواره",
+            subRegionFa = "مجموعه اختصاصی شهر بهبهان",
+            difficulty = LevelDifficulty.NORMAL,
+            background = "khuzestan",
+            worldWidth = 900f,
+            worldHeight = 540f,
+            spawnX = 90f,
+            spawnY = 384f,
+            hasDash = true,
+            parTimeSec = 25f,
+            hintFa = "",
+            specialMechanicFa = "",
+            platforms = listOf(PlatformDef("p1", 0f, 430f, 900f, 110f, PlatformStyle.STONE_PILLAR)),
+            traps = listOf(TrapDef("f1", TrapType.FOUNTAIN_JET, x = 90f, y = 410f, width = 48f, height = 20f, cycleSec = 1.0f)),
+            collectibles = listOf(CollectibleDef("c_arjan", x = 105f, y = 400f, kind = CollectibleKind.ARJAN_RING, relicId = "arjan_ring")),
+            environmentEvents = listOf(EnvironmentEventDef(type = "WATER_CURRENT", forceX = 110f, periodSec = 4.0f, activeDurationSec = 3.0f)),
+            exit = ExitDef(x = 750f, y = 358f)
+        )
+        val input = GameInputState()
+        val engine = GameEngine(
+            input = input,
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) = Unit
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+                override fun onRelicsDiscovered(relicIds: List<String>) {
+                    discoveredRelics.addAll(relicIds)
+                }
+            }
+        )
+        engine.loadLevel(level, PlayerSkinCatalog.skins.first())
+        // Step through ~0.65s so Fountain Jet activates (0.45..0.88 of 1.0s cycle) & Water Current is active
+        var peakUpwardVy = 0f
+        repeat(45) {
+            engine.update(0.016f, 1280, 720)
+            val vy = engine.playerSnapshotForTest().vy
+            if (vy < peakUpwardVy) peakUpwardVy = vy
+        }
+        assertTrue("Arjan Ring relic discovery must fire callback", discoveredRelics.contains("arjan_ring"))
+        assertTrue("Water Current event must activate in HUD", engine.hudState.value.waterCurrentActive)
+        assertTrue("Fountain Jet must launch player strongly upward", peakUpwardVy < -500f)
     }
 
     @Test

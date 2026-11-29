@@ -1,0 +1,155 @@
+[
+  {
+    "levelId": "hormozgan_01",
+    "regionId": "hormozgan",
+    "orderInRegion": 1,
+    "levelName": "بندر و اسکله صیادی",
+    "difficulty": "EASY",
+    "background": "hormozgan",
+    "visualTheme": "HORMOZGAN_HARBOR",
+    "worldWidth": 1180,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": false,
+    "parTimeSec": 22,
+    "specialMechanicFa": "اسکله چوبی، قایق صیادی و تور آویزان",
+    "hintFa": "از روی اسکله و قایق موج‌سوار بپر و هنگام بالا رفتن تور صیادی از زیر آن عبور کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 285, "height": 110, "style": "WOOD_DOCK" },
+      { "id": "p2", "x": 350, "y": 405, "width": 150, "height": 26, "style": "FLOATING_RAFT" },
+      { "id": "p3", "x": 565, "y": 385, "width": 230, "height": 155, "style": "WOOD_DOCK" },
+      { "id": "p4", "x": 855, "y": 405, "width": 325, "height": 135, "style": "WOOD_DOCK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "MOVING_WALL", "x": 965, "y": 295, "width": 44, "height": 110, "moveDx": 0, "moveDy": -82, "cycleSec": 2.4, "visualStyle": "fishing_net" }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 615, "y": 385 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 425, "y": 350, "kind": "FISH_SHRIMP" },
+      { "id": "c2", "x": 685, "y": 330, "kind": "SHELL" },
+      { "id": "c3", "x": 1045, "y": 350, "kind": "GEM" }
+    ],
+    "exit": { "x": 1095, "y": 333, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "hormozgan_02",
+    "regionId": "hormozgan",
+    "orderInRegion": 2,
+    "levelName": "جزیره قشم",
+    "difficulty": "MEDIUM",
+    "background": "hormozgan",
+    "visualTheme": "HORMOZGAN_QESHM",
+    "worldWidth": 1340,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 26,
+    "specialMechanicFa": "جنگل حرا و دره‌های چاهکوه قشم",
+    "hintFa": "از شاخه‌های درختان حرا روی آب به سمت صخره‌های چاهکوه بپر!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 265, "height": 110, "style": "CORAL_ROCK" },
+      { "id": "p2", "x": 325, "y": 380, "width": 140, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
+      { "id": "p3", "x": 525, "y": 335, "width": 145, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
+      { "id": "p4", "x": 745, "y": 390, "width": 235, "height": 150, "style": "CORAL_ROCK" },
+      { "id": "p5", "x": 1045, "y": 350, "width": 295, "height": 190, "style": "CORAL_ROCK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "HIDDEN_SPIKE", "x": 850, "y": 362, "width": 48, "height": 28, "triggerX": 830, "triggerY": 366, "triggerRadius": 85, "delaySec": 0.22 },
+      { "id": "t2", "type": "MOVING_OBSTACLE", "x": 1110, "y": 300, "width": 36, "height": 36, "moveDx": 0, "moveDy": -82, "cycleSec": 2.1 }
+    ],
+    "environmentEvents": [
+      { "type": "WATER_CURRENT", "forceX": 95, "periodSec": 4.8, "activeDurationSec": 1.5 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 785, "y": 390 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 395, "y": 328, "kind": "SHELL" },
+      { "id": "c2", "x": 595, "y": 282, "kind": "PEARL" },
+      { "id": "c3", "x": 1170, "y": 295, "kind": "GEM" }
+    ],
+    "exit": { "x": 1245, "y": 278, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "hormozgan_03",
+    "regionId": "hormozgan",
+    "orderInRegion": 3,
+    "levelName": "جزیره هرمز",
+    "difficulty": "HARD",
+    "background": "hormozgan",
+    "visualTheme": "HORMOZGAN_HORMOZ",
+    "worldWidth": 1400,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 28,
+    "specialMechanicFa": "صخره‌های خاک سرخ و تله سنگی جزیره",
+    "hintFa": "مراقب ریزش تخته سنگ‌های خاک سرخ جزیره هرمز و مسیرهای ناپدیدشونده باش!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 270, "height": 110, "style": "RED_SOIL" },
+      { "id": "p2", "x": 605, "y": 385, "width": 255, "height": 155, "style": "RED_SOIL" },
+      { "id": "p3", "x": 925, "y": 340, "width": 475, "height": 200, "style": "RED_SOIL" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "DISAPPEARING_GROUND", "x": 330, "y": 405, "width": 95, "height": 24, "cycleSec": 2.8 },
+      { "id": "t2", "type": "DISAPPEARING_GROUND", "x": 465, "y": 395, "width": 95, "height": 24, "cycleSec": 2.8 },
+      { "id": "t3", "type": "FALLING_CEILING", "x": 700, "y": 140, "width": 66, "height": 68, "triggerX": 685, "triggerY": 360, "triggerRadius": 95, "moveDy": 177, "delaySec": 0.22, "visualStyle": "red_rock" },
+      { "id": "t4", "type": "TRIGGERED_TRAP", "x": 1150, "y": 312, "width": 48, "height": 28, "triggerX": 1090, "triggerY": 316, "triggerRadius": 85, "moveDx": -75, "moveDy": 0, "speed": 245, "delaySec": 0.2 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 635, "y": 385 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 378, "y": 345, "kind": "SHELL" },
+      { "id": "c2", "x": 785, "y": 328, "kind": "PEARL" },
+      { "id": "c3", "x": 1185, "y": 255, "kind": "GEM" }
+    ],
+    "exit": { "x": 1300, "y": 268, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "hormozgan_04",
+    "regionId": "hormozgan",
+    "orderInRegion": 4,
+    "levelName": "جزیره کیش",
+    "difficulty": "HARD",
+    "background": "hormozgan",
+    "visualTheme": "HORMOZGAN_KISH",
+    "worldWidth": 1460,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 30,
+    "specialMechanicFa": "مرجان‌های کیش، فواره دریایی و اسکله موج‌شکن",
+    "hintFa": "از روی قایق به فواره دریایی بپر تا به صخره مرجانی مرتفع و دروازه کیش برسی!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 255, "height": 110, "style": "CORAL_ROCK" },
+      { "id": "p2", "x": 320, "y": 405, "width": 145, "height": 26, "style": "FLOATING_RAFT" },
+      { "id": "p3", "x": 540, "y": 395, "width": 260, "height": 145, "style": "CORAL_ROCK" },
+      { "id": "p4", "x": 885, "y": 265, "width": 575, "height": 275, "style": "CORAL_ROCK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FOUNTAIN_JET", "x": 730, "y": 375, "width": 48, "height": 20, "cycleSec": 2.3 },
+      { "id": "t2", "type": "MOVING_OBSTACLE", "x": 1030, "y": 215, "width": 36, "height": 36, "moveDx": 150, "moveDy": 0, "cycleSec": 2.1 },
+      { "id": "t3", "type": "INVISIBLE_PLATFORM", "x": 1160, "y": 175, "width": 115, "height": 22 }
+    ],
+    "environmentEvents": [
+      { "type": "WATER_CURRENT", "forceX": -115, "periodSec": 4.8, "activeDurationSec": 1.6 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 585, "y": 395 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 392, "y": 350, "kind": "FISH_SHRIMP" },
+      { "id": "c2", "x": 754, "y": 240, "kind": "PEARL" },
+      { "id": "c3", "x": 1220, "y": 125, "kind": "PEARL" },
+      { "id": "c4", "x": 1310, "y": 210, "kind": "GEM" }
+    ],
+    "exit": { "x": 1365, "y": 193, "width": 48, "height": 72 }
+  }
+]

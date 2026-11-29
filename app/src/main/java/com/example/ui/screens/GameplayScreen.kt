@@ -228,11 +228,13 @@ fun GameplayScreen(
                         tint = EmeraldGarden
                     )
                 }
-                if (hud.windActive) {
+                if (hud.windActive || hud.waterCurrentActive || hud.sandstormActive) {
+                    val envLabel = hud.envEventLabelFa.ifEmpty { "باد شدید!" }
+                    val envTint = if (hud.waterCurrentActive) TurquoiseLight else SaffronGold
                     HudPill(
                         icon = Icons.Default.Air,
-                        text = "باد شدید!",
-                        tint = SaffronGold
+                        text = envLabel,
+                        tint = envTint
                     )
                 }
             }

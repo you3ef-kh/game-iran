@@ -20,7 +20,11 @@ class AssetLoader(private val context: Context) {
         val files = listOf(
             "levels/isfahan.json",
             "levels/yazd.json",
-            "levels/shiraz.json"
+            "levels/shiraz.json",
+            "levels/gilan.json",
+            "levels/khuzestan.json",
+            "levels/kerman.json",
+            "levels/hormozgan.json"
         )
         val result = mutableListOf<LevelDefinition>()
         for (path in files) {
@@ -87,7 +91,8 @@ class AssetLoader(private val context: Context) {
                     delaySec = t.optDouble("delaySec", 0.22).toFloat(),
                     cycleSec = t.optDouble("cycleSec", 0.0).toFloat(),
                     initiallyVisible = t.optBoolean("initiallyVisible", true),
-                    labelFa = t.optString("labelFa", "")
+                    labelFa = t.optString("labelFa", ""),
+                    visualStyle = t.optString("visualStyle", "")
                 )
             )
         }
@@ -96,11 +101,14 @@ class AssetLoader(private val context: Context) {
         val collectibles = ArrayList<CollectibleDef>(collArr.length())
         for (i in 0 until collArr.length()) {
             val c = collArr.getJSONObject(i)
+            val rawRelic = c.optString("relicId", "").takeIf { it.isNotBlank() }
             collectibles.add(
                 CollectibleDef(
                     id = c.optString("id", "c_$i"),
                     x = c.getDouble("x").toFloat(),
-                    y = c.getDouble("y").toFloat()
+                    y = c.getDouble("y").toFloat(),
+                    kind = com.example.features.levels.CollectibleKind.fromString(c.optString("kind", "GEM")),
+                    relicId = rawRelic
                 )
             )
         }
@@ -158,6 +166,7 @@ class AssetLoader(private val context: Context) {
             regionId = regionId,
             orderInRegion = obj.getInt("orderInRegion"),
             levelName = obj.getString("levelName"),
+            subRegionFa = obj.optString("subRegionFa", ""),
             difficulty = LevelDifficulty.fromString(obj.optString("difficulty", "EASY")),
             background = background,
             visualTheme = visualTheme,

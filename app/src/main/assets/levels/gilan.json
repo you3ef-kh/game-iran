@@ -1,0 +1,189 @@
+[
+  {
+    "levelId": "gilan_01",
+    "regionId": "gilan",
+    "orderInRegion": 1,
+    "levelName": "جنگل‌های گیلان",
+    "difficulty": "EASY",
+    "background": "gilan",
+    "visualTheme": "GILAN_HYRCANIAN_FOREST",
+    "worldWidth": 1160,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": false,
+    "parTimeSec": 22,
+    "specialMechanicFa": "شاخه‌های خم‌شونده و ریزش شاخه",
+    "hintFa": "شاخه‌های جنگلی زیر پایت کمی خم می‌شوند؛ از روی آن‌ها با ریتم آرام بپر و مراقب شاخه افتادنی باش!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 290, "height": 110, "style": "MUD_SLOW" },
+      { "id": "p2", "x": 345, "y": 385, "width": 135, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
+      { "id": "p3", "x": 540, "y": 340, "width": 145, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
+      { "id": "p4", "x": 745, "y": 400, "width": 415, "height": 140, "style": "BRIDGE_WOOD" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FALLING_CEILING", "x": 850, "y": 140, "width": 76, "height": 42, "triggerX": 810, "triggerY": 360, "triggerRadius": 100, "moveDy": 215, "delaySec": 0.25, "visualStyle": "branch" }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 775, "y": 400 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 412, "y": 335, "kind": "TEA_LEAF" },
+      { "id": "c2", "x": 612, "y": 288, "kind": "TEA_LEAF" },
+      { "id": "c3", "x": 960, "y": 345, "kind": "GEM" }
+    ],
+    "exit": { "x": 1065, "y": 328, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "gilan_02",
+    "regionId": "gilan",
+    "orderInRegion": 2,
+    "levelName": "آبشار و رودخانه",
+    "difficulty": "MEDIUM",
+    "background": "gilan",
+    "visualTheme": "GILAN_WATERFALL_RIVER",
+    "worldWidth": 1280,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": false,
+    "parTimeSec": 24,
+    "specialMechanicFa": "کلک‌های شناور و جریان رودخانه",
+    "hintFa": "الوارهای شناور روی موج رودخانه بالا و پایین می‌روند؛ وسط کلک فرود بیا!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 250, "height": 110, "style": "BRIDGE_WOOD" },
+      { "id": "p2", "x": 310, "y": 410, "width": 135, "height": 26, "style": "FLOATING_RAFT" },
+      { "id": "p3", "x": 505, "y": 375, "width": 145, "height": 26, "style": "FLOATING_RAFT", "moveDx": 60, "moveSpeed": 1.6 },
+      { "id": "p4", "x": 745, "y": 395, "width": 210, "height": 145, "style": "STONE_PILLAR" },
+      { "id": "p5", "x": 1020, "y": 360, "width": 260, "height": 180, "style": "BRIDGE_WOOD" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "HIDDEN_SPIKE", "x": 835, "y": 367, "width": 48, "height": 28, "triggerX": 820, "triggerY": 370, "triggerRadius": 88, "delaySec": 0.24 }
+    ],
+    "environmentEvents": [
+      { "type": "WATER_CURRENT", "forceX": 95, "periodSec": 4.8, "activeDurationSec": 1.6 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 775, "y": 395 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 375, "y": 355, "kind": "FISH_SHRIMP" },
+      { "id": "c2", "x": 590, "y": 320, "kind": "TEA_LEAF" },
+      { "id": "c3", "x": 1095, "y": 305, "kind": "GEM" }
+    ],
+    "exit": { "x": 1185, "y": 288, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "gilan_03",
+    "regionId": "gilan",
+    "orderInRegion": 3,
+    "levelName": "روستای پلکانی ماسوله",
+    "difficulty": "MEDIUM",
+    "background": "gilan",
+    "visualTheme": "GILAN_MASOULEH",
+    "worldWidth": 1340,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 26,
+    "specialMechanicFa": "بام‌های پلکانی و ریزش ایوان چوبی",
+    "hintFa": "از بام‌های پلکانی ماسوله بالا برو؛ برخی ایوان‌های چوبی قدیمی بعد از ایستادن فرومی‌ریزند!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 250, "height": 110, "style": "WOOD_DOCK" },
+      { "id": "p2", "x": 310, "y": 370, "width": 160, "height": 170, "style": "WOOD_DOCK" },
+      { "id": "p3", "x": 530, "y": 310, "width": 170, "height": 230, "style": "WOOD_DOCK" },
+      { "id": "p4", "x": 920, "y": 255, "width": 420, "height": 285, "style": "WOOD_DOCK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FALLING_PLATFORM", "x": 755, "y": 280, "width": 115, "height": 24, "delaySec": 0.28 },
+      { "id": "t2", "type": "MOVING_OBSTACLE", "x": 1015, "y": 205, "width": 34, "height": 34, "moveDx": 110, "moveDy": 0, "cycleSec": 2.3 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 595, "y": 310 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 390, "y": 318, "kind": "TEA_LEAF" },
+      { "id": "c2", "x": 812, "y": 225, "kind": "GEM" },
+      { "id": "c3", "x": 1090, "y": 155, "kind": "TEA_LEAF" }
+    ],
+    "exit": { "x": 1245, "y": 183, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "gilan_04",
+    "regionId": "gilan",
+    "orderInRegion": 4,
+    "levelName": "قلعه رودخان",
+    "difficulty": "HARD",
+    "background": "gilan",
+    "visualTheme": "GILAN_QALEH_RUDKHAN",
+    "worldWidth": 1420,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 29,
+    "specialMechanicFa": "صعود به برج‌های سنگی قلعه و دروازه متحرک",
+    "hintFa": "بین دیوارهای سنگی قلعه با Dash و پرش هوایی عبور کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 270, "height": 110, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 580, "y": 350, "width": 230, "height": 190, "style": "STONE_PILLAR" },
+      { "id": "p3", "x": 910, "y": 295, "width": 510, "height": 245, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "DISAPPEARING_GROUND", "x": 330, "y": 395, "width": 95, "height": 24, "cycleSec": 2.9 },
+      { "id": "t2", "type": "DISAPPEARING_GROUND", "x": 455, "y": 370, "width": 95, "height": 24, "cycleSec": 2.9 },
+      { "id": "t3", "type": "MOVING_WALL", "x": 1030, "y": 165, "width": 42, "height": 130, "moveDx": 0, "moveDy": -85, "cycleSec": 2.2 },
+      { "id": "t4", "type": "TRIGGERED_TRAP", "x": 1165, "y": 267, "width": 48, "height": 28, "triggerX": 1110, "triggerY": 272, "triggerRadius": 85, "moveDx": -70, "moveDy": 0, "speed": 230, "delaySec": 0.2 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 640, "y": 350 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 380, "y": 340, "kind": "TEA_LEAF" },
+      { "id": "c2", "x": 695, "y": 298, "kind": "GEM" },
+      { "id": "c3", "x": 1051, "y": 120, "kind": "GEM" }
+    ],
+    "exit": { "x": 1315, "y": 223, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "gilan_05",
+    "regionId": "gilan",
+    "orderInRegion": 5,
+    "levelName": "تالاب انزلی",
+    "difficulty": "HARD",
+    "background": "gilan",
+    "visualTheme": "GILAN_ANZALI_LAGOON",
+    "worldWidth": 1460,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 30,
+    "specialMechanicFa": "قایق‌های تالاب، جریان آب و سراب نیلوفر",
+    "hintFa": "بین قایق‌های شناور و سکوهای درخشان تالاب پیش برو؛ مراقب دروازه قلابی میان راه باش!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 240, "height": 110, "style": "WOOD_DOCK" },
+      { "id": "p2", "x": 300, "y": 410, "width": 135, "height": 26, "style": "FLOATING_RAFT" },
+      { "id": "p3", "x": 500, "y": 395, "width": 145, "height": 26, "style": "FLOATING_RAFT", "moveDx": 70, "moveSpeed": 1.8 },
+      { "id": "p4", "x": 740, "y": 395, "width": 230, "height": 145, "style": "WOOD_DOCK" },
+      { "id": "p5", "x": 1210, "y": 310, "width": 250, "height": 230, "style": "WOOD_DOCK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FAKE_EXIT", "x": 885, "y": 323, "width": 48, "height": 72, "labelFa": "این قایق به بن‌بست می‌رفت!" },
+      { "id": "t2", "type": "INVISIBLE_PLATFORM", "x": 1015, "y": 345, "width": 130, "height": 22 }
+    ],
+    "environmentEvents": [
+      { "type": "WATER_CURRENT", "forceX": -105, "periodSec": 5.0, "activeDurationSec": 1.7 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 775, "y": 395 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 365, "y": 355, "kind": "FISH_SHRIMP" },
+      { "id": "c2", "x": 585, "y": 335, "kind": "TEA_LEAF" },
+      { "id": "c3", "x": 1080, "y": 290, "kind": "GEM" }
+    ],
+    "exit": { "x": 1365, "y": 238, "width": 48, "height": 72 }
+  }
+]

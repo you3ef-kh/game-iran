@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
                                     region = region,
                                     levels = regionLevels,
                                     progressMap = progressMap,
+                                    arjanRingFound = profile.unlockedRelicsCsv.contains("arjan_ring"),
                                     onSelectLevel = { levelId -> viewModel.startLevel(levelId) },
                                     onBack = { viewModel.navigateTo(AppScreen.RegionSelection) }
                                 )

@@ -1,0 +1,185 @@
+[
+  {
+    "levelId": "kerman_01",
+    "regionId": "kerman",
+    "orderInRegion": 1,
+    "levelName": "ارگ بم",
+    "difficulty": "EASY",
+    "background": "kerman",
+    "visualTheme": "KERMAN_ARG_BAM",
+    "worldWidth": 1180,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": false,
+    "parTimeSec": 22,
+    "specialMechanicFa": "حصارهای خشتی بم و پل‌های فروریز",
+    "hintFa": "از فراز حصارهای خشتی ارگ بم عبور کن؛ طاق خشتی میانی پس از لمس فرومی‌ریزد!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 280, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 345, "y": 380, "width": 175, "height": 160, "style": "DESERT_BRICK" },
+      { "id": "p3", "x": 755, "y": 375, "width": 425, "height": 165, "style": "DESERT_BRICK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FALLING_PLATFORM", "x": 585, "y": 360, "width": 115, "height": 24, "delaySec": 0.3 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 800, "y": 375 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 430, "y": 325, "kind": "PISTACHIO" },
+      { "id": "c2", "x": 642, "y": 308, "kind": "PISTACHIO" },
+      { "id": "c3", "x": 965, "y": 320, "kind": "GEM" }
+    ],
+    "exit": { "x": 1090, "y": 303, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "kerman_02",
+    "regionId": "kerman",
+    "orderInRegion": 2,
+    "levelName": "ارگ راین",
+    "difficulty": "MEDIUM",
+    "background": "kerman",
+    "visualTheme": "KERMAN_ARG_RAYEN",
+    "worldWidth": 1280,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": false,
+    "parTimeSec": 25,
+    "specialMechanicFa": "برج‌های خشتی متحرک و تیغ پنهان",
+    "hintFa": "مراقب دیوارهای خشتی بالارونده و برق تیغ‌ها روی برج دوم باش!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 300, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 380, "y": 385, "width": 340, "height": 155, "style": "DESERT_BRICK" },
+      { "id": "p3", "x": 800, "y": 340, "width": 480, "height": 200, "style": "DESERT_BRICK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "MOVING_WALL", "x": 525, "y": 265, "width": 44, "height": 120, "moveDx": 0, "moveDy": -80, "cycleSec": 2.3, "visualStyle": "bam_wall" },
+      { "id": "t2", "type": "HIDDEN_SPIKE", "x": 955, "y": 312, "width": 48, "height": 28, "triggerX": 935, "triggerY": 318, "triggerRadius": 88, "delaySec": 0.24 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 830, "y": 340 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 547, "y": 210, "kind": "PISTACHIO" },
+      { "id": "c2", "x": 665, "y": 330, "kind": "GEM" },
+      { "id": "c3", "x": 1075, "y": 285, "kind": "PISTACHIO" }
+    ],
+    "exit": { "x": 1185, "y": 268, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "kerman_03",
+    "regionId": "kerman",
+    "orderInRegion": 3,
+    "levelName": "باغ شاهزاده ماهان",
+    "difficulty": "MEDIUM",
+    "background": "kerman",
+    "visualTheme": "KERMAN_SHAZDEH_GARDEN",
+    "worldWidth": 1380,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 26,
+    "specialMechanicFa": "فواره‌های آب باغ شازده و طبقات پلکانی",
+    "hintFa": "بر فراز فواره‌های فیروزه‌ای باغ شازده بپر تا جریان آب تو را به تراس بالاتر پرتاب کند!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 310, "height": 110, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 380, "y": 300, "width": 270, "height": 240, "style": "STONE_PILLAR" },
+      { "id": "p3", "x": 720, "y": 350, "width": 230, "height": 190, "style": "STONE_PILLAR" },
+      { "id": "p4", "x": 1005, "y": 215, "width": 375, "height": 325, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FOUNTAIN_JET", "x": 225, "y": 410, "width": 48, "height": 20, "cycleSec": 2.4 },
+      { "id": "t2", "type": "FOUNTAIN_JET", "x": 855, "y": 330, "width": 48, "height": 20, "cycleSec": 2.3 },
+      { "id": "t3", "type": "MOVING_OBSTACLE", "x": 1085, "y": 165, "width": 34, "height": 34, "moveDx": 110, "moveDy": 0, "cycleSec": 2.2 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 755, "y": 350 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 249, "y": 255, "kind": "NARCISSUS" },
+      { "id": "c2", "x": 515, "y": 245, "kind": "GEM" },
+      { "id": "c3", "x": 879, "y": 175, "kind": "GEM" }
+    ],
+    "exit": { "x": 1290, "y": 143, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "kerman_04",
+    "regionId": "kerman",
+    "orderInRegion": 4,
+    "levelName": "کلوت‌های شهداد",
+    "difficulty": "HARD",
+    "background": "kerman",
+    "visualTheme": "KERMAN_KALUTS",
+    "worldWidth": 1420,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 29,
+    "specialMechanicFa": "طوفان شن کویر لوت و صخره‌های ناپایدار",
+    "hintFa": "هنگام وزش طوفان شن، قبل از پرش روی صخره‌های ناپایدار با Dash تعادل خودت را حفظ کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 265, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 620, "y": 385, "width": 235, "height": 155, "style": "DESERT_BRICK" },
+      { "id": "p3", "x": 925, "y": 355, "width": 495, "height": 185, "style": "DESERT_BRICK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "DISAPPEARING_GROUND", "x": 330, "y": 405, "width": 100, "height": 24, "cycleSec": 2.8 },
+      { "id": "t2", "type": "DISAPPEARING_GROUND", "x": 470, "y": 395, "width": 100, "height": 24, "cycleSec": 2.8 },
+      { "id": "t3", "type": "TRIGGERED_TRAP", "x": 1095, "y": 327, "width": 48, "height": 28, "triggerX": 1040, "triggerY": 332, "triggerRadius": 88, "moveDx": -75, "moveDy": 0, "speed": 245, "delaySec": 0.2 },
+      { "id": "t4", "type": "HIDDEN_SPIKE", "x": 1220, "y": 327, "width": 46, "height": 28, "triggerX": 1200, "triggerY": 332, "triggerRadius": 82, "delaySec": 0.2 }
+    ],
+    "environmentEvents": [
+      { "type": "SAND_STORM", "forceX": -135, "periodSec": 4.5, "activeDurationSec": 1.6 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 660, "y": 385 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 380, "y": 345, "kind": "PISTACHIO" },
+      { "id": "c2", "x": 740, "y": 330, "kind": "GEM" },
+      { "id": "c3", "x": 1120, "y": 270, "kind": "GEM" }
+    ],
+    "exit": { "x": 1330, "y": 283, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "kerman_05",
+    "regionId": "kerman",
+    "orderInRegion": 5,
+    "levelName": "میمند و معماری صخره‌ای",
+    "difficulty": "HARD",
+    "background": "kerman",
+    "visualTheme": "KERMAN_MEYMAND",
+    "worldWidth": 1440,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 30,
+    "specialMechanicFa": "غارهای صخره‌ای، ریزش سنگ و سکوی مخفی",
+    "hintFa": "مراقب ریزش سنگ سقف غار و دروازه قلابی طبقه پایین باش؛ مسیر واقعی از بالای غار می‌گذرد!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 270, "height": 110, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 350, "y": 385, "width": 265, "height": 155, "style": "STONE_PILLAR" },
+      { "id": "p3", "x": 685, "y": 335, "width": 210, "height": 205, "style": "STONE_PILLAR" },
+      { "id": "p4", "x": 1165, "y": 255, "width": 275, "height": 285, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FALLING_CEILING", "x": 450, "y": 145, "width": 66, "height": 68, "triggerX": 430, "triggerY": 360, "triggerRadius": 95, "moveDy": 172, "delaySec": 0.2 },
+      { "id": "t2", "type": "FAKE_EXIT", "x": 810, "y": 263, "width": 48, "height": 72, "labelFa": "این غار بن‌بست بود!" },
+      { "id": "t3", "type": "INVISIBLE_PLATFORM", "x": 965, "y": 285, "width": 135, "height": 22 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 725, "y": 335 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 482, "y": 325, "kind": "PISTACHIO" },
+      { "id": "c2", "x": 1030, "y": 230, "kind": "GEM" },
+      { "id": "c3", "x": 1245, "y": 198, "kind": "GEM" }
+    ],
+    "exit": { "x": 1345, "y": 183, "width": 48, "height": 72 }
+  }
+]

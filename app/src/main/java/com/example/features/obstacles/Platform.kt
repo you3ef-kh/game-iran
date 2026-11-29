@@ -16,24 +16,46 @@ class PlatformRuntime(val def: PlatformDef) {
 
     var vx: Float = 0f
     var vy: Float = 0f
+    var bendOffsetY: Float = 0f
+    var playerStanding: Boolean = false
     private var phase: Float = 0f
+    private var wavePhase: Float = (def.x * 0.02f)
 
     fun update(dt: Float) {
+        val prevX = x
+        val prevY = y
+        var nextX = def.x
+        var nextY = def.y
+
         if ((def.moveDx != 0f || def.moveDy != 0f) && def.moveSpeed > 0f) {
-            val prevX = x
-            val prevY = y
             phase += dt * def.moveSpeed
             val factor = (sin(phase.toDouble()).toFloat() + 1f) * 0.5f
-            x = def.x + def.moveDx * factor
-            y = def.y + def.moveDy * factor
-            if (dt > 0f) {
-                vx = (x - prevX) / dt
-                vy = (y - prevY) / dt
-            }
+            nextX += def.moveDx * factor
+            nextY += def.moveDy * factor
+        }
+
+        if (style == PlatformStyle.FLOATING_RAFT) {
+            wavePhase += dt * 2.8f
+            nextY += sin(wavePhase.toDouble()).toFloat() * 6.5f
+        }
+
+        if (style == PlatformStyle.BENDING_BRANCH) {
+            val targetBend = if (playerStanding) 12f else 0f
+            val rate = if (playerStanding) 7.5f else 10.5f
+            bendOffsetY += (targetBend - bendOffsetY) * (dt * rate).coerceAtMost(1f)
+            nextY += bendOffsetY
+        }
+
+        x = nextX
+        y = nextY
+        if (dt > 0f) {
+            vx = (x - prevX) / dt
+            vy = (y - prevY) / dt
         } else {
             vx = 0f
             vy = 0f
         }
+        playerStanding = false
     }
 
     fun reset() {
@@ -41,7 +63,10 @@ class PlatformRuntime(val def: PlatformDef) {
         y = def.y
         vx = 0f
         vy = 0f
+        bendOffsetY = 0f
+        playerStanding = false
         phase = 0f
+        wavePhase = (def.x * 0.02f)
     }
 }
 

@@ -28,7 +28,8 @@ data class PlayerProfileEntity(
     val selectedSkinId: String = "arash_classic",
     val unlockedSkinsCsv: String = "arash_classic",
     val adsRemoved: Boolean = false,
-    val levelsCompletedSinceAd: Int = 0
+    val levelsCompletedSinceAd: Int = 0,
+    val unlockedRelicsCsv: String = ""
 )
 
 @Entity(tableName = "game_settings")

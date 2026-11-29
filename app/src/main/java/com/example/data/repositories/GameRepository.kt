@@ -32,17 +32,25 @@ class GameRepository(private val dao: GameDao) {
         if (dao.getSettings() == null) {
             dao.upsertSettings(SettingsEntity())
         }
-        val firstLevel = levels.firstOrNull() ?: return
-        val existingFirst = dao.getLevelProgress(firstLevel.levelId)
-        if (existingFirst == null) {
-            val initialEntries = levels.mapIndexed { idx, lvl ->
-                LevelProgressEntity(
-                    levelId = lvl.levelId,
-                    regionId = lvl.regionId.id,
-                    unlocked = (idx == 0)
+        val existingMap = dao.getAllLevelProgressList().associateBy { it.levelId }
+        val toUpsert = mutableListOf<LevelProgressEntity>()
+        for (lvl in levels) {
+            val existing = existingMap[lvl.levelId]
+            if (existing == null) {
+                toUpsert.add(
+                    LevelProgressEntity(
+                        levelId = lvl.levelId,
+                        regionId = lvl.regionId.id,
+                        unlocked = (lvl.orderInRegion == 1)
+                    )
                 )
+            } else if (lvl.orderInRegion == 1 && !existing.unlocked) {
+                // Ensure newly activated provinces' first stage is unlocked without touching user progress
+                toUpsert.add(existing.copy(unlocked = true))
             }
-            dao.upsertAllLevelProgress(initialEntries)
+        }
+        if (toUpsert.isNotEmpty()) {
+            dao.upsertAllLevelProgress(toUpsert)
         }
     }
 
@@ -65,6 +73,36 @@ class GameRepository(private val dao: GameDao) {
 
         val profile = dao.getPlayerProfile() ?: PlayerProfileEntity()
         dao.upsertPlayerProfile(profile.copy(totalDeaths = profile.totalDeaths + 1))
+    }
+
+    suspend fun recordRelicDiscoveries(relicIds: List<String>): List<String> {
+        if (relicIds.isEmpty()) return emptyList()
+        val profile = dao.getPlayerProfile() ?: PlayerProfileEntity()
+        val relics = profile.unlockedRelicsCsv.split(",").filter { it.isNotBlank() }.toMutableSet()
+        val unlockedSkins = profile.unlockedSkinsCsv.split(",").filter { it.isNotBlank() }.toMutableSet()
+        val notifications = mutableListOf<String>()
+        var bonusGems = 0
+
+        for (relicId in relicIds) {
+            if (relics.add(relicId)) {
+                if (relicId == "arjan_ring") {
+                    bonusGems += 5
+                    unlockedSkins.add("behbahan_arjan")
+                    notifications.add("حلقه طلایی ارجان یافت شد! ۵ زمرد جایزه + لباس «میراث ارجان» آزاد شد!")
+                }
+            }
+        }
+
+        if (notifications.isNotEmpty()) {
+            dao.upsertPlayerProfile(
+                profile.copy(
+                    totalGems = profile.totalGems + bonusGems,
+                    unlockedRelicsCsv = relics.joinToString(","),
+                    unlockedSkinsCsv = unlockedSkins.joinToString(",")
+                )
+            )
+        }
+        return notifications
     }
 
     suspend fun recordLevelCompleted(
@@ -106,9 +144,13 @@ class GameRepository(private val dao: GameDao) {
             )
         )
 
-        // Unlock next level if available
+        // Unlock next level within the same province (or overall next)
+        val regionLevels = allLevels.filter { it.regionId == level.regionId }
+        val idxInRegion = regionLevels.indexOfFirst { it.levelId == level.levelId }
+        val nextInRegion = if (idxInRegion in 0 until regionLevels.lastIndex) regionLevels[idxInRegion + 1] else null
+
         val currentIdx = allLevels.indexOfFirst { it.levelId == level.levelId }
-        val nextLevel = if (currentIdx in 0 until allLevels.lastIndex) allLevels[currentIdx + 1] else null
+        val nextLevel = nextInRegion ?: if (currentIdx in 0 until allLevels.lastIndex) allLevels[currentIdx + 1] else null
         if (nextLevel != null) {
             val nextPrev = dao.getLevelProgress(nextLevel.levelId) ?: LevelProgressEntity(
                 levelId = nextLevel.levelId,
@@ -184,11 +226,11 @@ class GameRepository(private val dao: GameDao) {
 
     suspend fun resetAllProgress(levels: List<LevelDefinition>) {
         dao.clearAllLevelProgress()
-        val initialEntries = levels.mapIndexed { idx, lvl ->
+        val initialEntries = levels.map { lvl ->
             LevelProgressEntity(
                 levelId = lvl.levelId,
                 regionId = lvl.regionId.id,
-                unlocked = (idx == 0)
+                unlocked = (lvl.orderInRegion == 1)
             )
         }
         dao.upsertAllLevelProgress(initialEntries)

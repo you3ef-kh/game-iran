@@ -1,0 +1,342 @@
+[
+  {
+    "levelId": "khuzestan_01",
+    "regionId": "khuzestan",
+    "orderInRegion": 1,
+    "levelName": "نخلستان‌های کارون",
+    "difficulty": "EASY",
+    "background": "khuzestan",
+    "visualTheme": "KHUZESTAN_PALMS",
+    "worldWidth": 1180,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": false,
+    "parTimeSec": 21,
+    "specialMechanicFa": "خرمای نخلستان و گذر از رود کارون",
+    "hintFa": "از روی کلک‌های چوبی کنار نخلستان عبور کن و خرماهای طلایی کارون را جمع کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 310, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 375, "y": 405, "width": 150, "height": 26, "style": "FLOATING_RAFT" },
+      { "id": "p3", "x": 595, "y": 385, "width": 190, "height": 155, "style": "DESERT_BRICK" },
+      { "id": "p4", "x": 850, "y": 410, "width": 330, "height": 130, "style": "DESERT_BRICK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "HIDDEN_SPIKE", "x": 935, "y": 382, "width": 46, "height": 28, "triggerX": 920, "triggerY": 386, "triggerRadius": 85, "delaySec": 0.25 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 640, "y": 385 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 220, "y": 365, "kind": "DATE" },
+      { "id": "c2", "x": 450, "y": 350, "kind": "DATE" },
+      { "id": "c3", "x": 700, "y": 330, "kind": "GEM" }
+    ],
+    "exit": { "x": 1085, "y": 338, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "khuzestan_02",
+    "regionId": "khuzestan",
+    "orderInRegion": 2,
+    "levelName": "روستاهای بومی و مناطق عرب‌نشین",
+    "difficulty": "MEDIUM",
+    "background": "khuzestan",
+    "visualTheme": "KHUZESTAN_VILLAGE",
+    "worldWidth": 1280,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": false,
+    "parTimeSec": 24,
+    "specialMechanicFa": "پل‌های نیزار و مضیف سنتی",
+    "hintFa": "روی پل‌های چوبی روستا مکث طولانی نکن؛ تخته میانی پس از لحظه‌ای رها می‌شود!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 270, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 335, "y": 385, "width": 165, "height": 26, "style": "BRIDGE_WOOD" },
+      { "id": "p3", "x": 740, "y": 380, "width": 220, "height": 160, "style": "DESERT_BRICK" },
+      { "id": "p4", "x": 1020, "y": 350, "width": 260, "height": 190, "style": "DESERT_BRICK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FALLING_PLATFORM", "x": 560, "y": 375, "width": 120, "height": 24, "delaySec": 0.28 },
+      { "id": "t2", "type": "MOVING_OBSTACLE", "x": 825, "y": 330, "width": 34, "height": 34, "moveDx": 0, "moveDy": -80, "cycleSec": 2.2 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 775, "y": 380 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 415, "y": 335, "kind": "DATE" },
+      { "id": "c2", "x": 620, "y": 325, "kind": "DATE" },
+      { "id": "c3", "x": 1105, "y": 295, "kind": "GEM" }
+    ],
+    "exit": { "x": 1190, "y": 278, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "khuzestan_03",
+    "regionId": "khuzestan",
+    "orderInRegion": 3,
+    "levelName": "تالاب شادگان",
+    "difficulty": "MEDIUM",
+    "background": "khuzestan",
+    "visualTheme": "KHUZESTAN_SHADEGAN",
+    "worldWidth": 1340,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 26,
+    "specialMechanicFa": "بستر گِلی تالاب و قایق‌های شناور",
+    "hintFa": "گل‌ولای حاشیه تالاب حرکت را کند می‌کند؛ با پرش هوایی و Dash روی قایق‌ها فرود بیا!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 280, "height": 110, "style": "MUD_SLOW" },
+      { "id": "p2", "x": 340, "y": 405, "width": 140, "height": 26, "style": "FLOATING_RAFT" },
+      { "id": "p3", "x": 545, "y": 385, "width": 150, "height": 26, "style": "FLOATING_RAFT", "moveDx": 65, "moveSpeed": 1.6 },
+      { "id": "p4", "x": 790, "y": 395, "width": 210, "height": 145, "style": "MUD_SLOW" },
+      { "id": "p5", "x": 1065, "y": 350, "width": 275, "height": 190, "style": "WOOD_DOCK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "HIDDEN_SPIKE", "x": 885, "y": 367, "width": 48, "height": 28, "triggerX": 865, "triggerY": 372, "triggerRadius": 85, "delaySec": 0.22 }
+    ],
+    "environmentEvents": [
+      { "type": "WATER_CURRENT", "forceX": 100, "periodSec": 4.6, "activeDurationSec": 1.5 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 815, "y": 395 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 410, "y": 350, "kind": "FISH_SHRIMP" },
+      { "id": "c2", "x": 620, "y": 330, "kind": "FISH_SHRIMP" },
+      { "id": "c3", "x": 1140, "y": 295, "kind": "GEM" }
+    ],
+    "exit": { "x": 1245, "y": 278, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "khuzestan_04",
+    "regionId": "khuzestan",
+    "orderInRegion": 4,
+    "levelName": "سازه‌های آبی تاریخی شوشتر",
+    "difficulty": "HARD",
+    "background": "khuzestan",
+    "visualTheme": "KHUZESTAN_SHUSHTAR",
+    "worldWidth": 1420,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 29,
+    "specialMechanicFa": "دریچه‌های آبشار شوشتر و فواره فشار آب",
+    "hintFa": "از فواره فشار آب در حوضچه میانی برای صعود به سازه بالایی استفاده کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 270, "height": 110, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 340, "y": 390, "width": 240, "height": 150, "style": "STONE_PILLAR" },
+      { "id": "p3", "x": 650, "y": 410, "width": 260, "height": 130, "style": "STONE_PILLAR" },
+      { "id": "p4", "x": 965, "y": 265, "width": 455, "height": 275, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FOUNTAIN_JET", "x": 820, "y": 390, "width": 48, "height": 20, "cycleSec": 2.4 },
+      { "id": "t2", "type": "MOVING_WALL", "x": 1105, "y": 145, "width": 44, "height": 120, "moveDx": 0, "moveDy": -82, "cycleSec": 2.1, "visualStyle": "sluice" },
+      { "id": "t3", "type": "DISAPPEARING_GROUND", "x": 410, "y": 390, "width": 90, "height": 24, "cycleSec": 3.0 }
+    ],
+    "environmentEvents": [
+      { "type": "WATER_CURRENT", "forceX": -115, "periodSec": 4.8, "activeDurationSec": 1.6 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 695, "y": 410 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 455, "y": 325, "kind": "GEM" },
+      { "id": "c2", "x": 844, "y": 250, "kind": "DATE" },
+      { "id": "c3", "x": 1195, "y": 210, "kind": "GEM" }
+    ],
+    "exit": { "x": 1320, "y": 193, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "khuzestan_05",
+    "regionId": "khuzestan",
+    "orderInRegion": 5,
+    "levelName": "ارجان و حلقه طلایی ارجان",
+    "subRegionFa": "مجموعه اختصاصی شهر بهبهان",
+    "difficulty": "MEDIUM",
+    "background": "khuzestan",
+    "visualTheme": "BEHBAHAN_ARJAN",
+    "worldWidth": 1360,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 26,
+    "specialMechanicFa": "آثار تمدن ارجان و کشف حلقه طلایی ارجان",
+    "hintFa": "روی سکوی بلند میانی، «حلقه طلایی ارجان» می‌درخشد؛ آن را بردار تا لباس میراث ارجان آزاد شود!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 270, "height": 110, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 340, "y": 375, "width": 170, "height": 165, "style": "STONE_PILLAR" },
+      { "id": "p3", "x": 570, "y": 295, "width": 170, "height": 26, "style": "STONE_PILLAR", "oneWay": true },
+      { "id": "p4", "x": 815, "y": 385, "width": 545, "height": 155, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "HIDDEN_SPIKE", "x": 950, "y": 357, "width": 48, "height": 28, "triggerX": 930, "triggerY": 362, "triggerRadius": 88, "delaySec": 0.22 },
+      { "id": "t2", "type": "MOVING_OBSTACLE", "x": 1075, "y": 335, "width": 36, "height": 36, "moveDx": 0, "moveDy": -85, "cycleSec": 2.1 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 850, "y": 385 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 425, "y": 325, "kind": "GEM" },
+      { "id": "c_arjan", "x": 655, "y": 245, "kind": "ARJAN_RING", "relicId": "arjan_ring" },
+      { "id": "c3", "x": 1165, "y": 330, "kind": "GEM" }
+    ],
+    "exit": { "x": 1265, "y": 313, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "khuzestan_06",
+    "regionId": "khuzestan",
+    "orderInRegion": 6,
+    "levelName": "چهارطاقی بهبهان",
+    "subRegionFa": "مجموعه اختصاصی شهر بهبهان",
+    "difficulty": "MEDIUM",
+    "background": "khuzestan",
+    "visualTheme": "BEHBAHAN_CHAHARTAQI",
+    "worldWidth": 1340,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 26,
+    "specialMechanicFa": "طاق‌های سنگی چهارطاقی و سکوهای بالارونده",
+    "hintFa": "از زیر طاق‌های تاریخی بهبهان با زمان‌بندی دقیق عبور کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 280, "height": 110, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 570, "y": 370, "width": 230, "height": 170, "style": "STONE_PILLAR" },
+      { "id": "p3", "x": 875, "y": 325, "width": 465, "height": 215, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "DYNAMIC_ENVIRONMENT", "x": 350, "y": 395, "width": 135, "height": 26, "moveDx": 0, "moveDy": -65, "cycleSec": 3.0, "visualStyle": "chahartaqi" },
+      { "id": "t2", "type": "FALLING_CEILING", "x": 995, "y": 125, "width": 64, "height": 68, "triggerX": 960, "triggerY": 300, "triggerRadius": 95, "moveDy": 132, "delaySec": 0.22, "visualStyle": "chahartaqi" }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 635, "y": 370 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 418, "y": 285, "kind": "GEM" },
+      { "id": "c2", "x": 725, "y": 318, "kind": "DATE" },
+      { "id": "c3", "x": 1140, "y": 270, "kind": "GEM" }
+    ],
+    "exit": { "x": 1245, "y": 253, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "khuzestan_07",
+    "regionId": "khuzestan",
+    "orderInRegion": 7,
+    "levelName": "قلعه مدرسه بهبهان",
+    "subRegionFa": "مجموعه اختصاصی شهر بهبهان",
+    "difficulty": "HARD",
+    "background": "khuzestan",
+    "visualTheme": "BEHBAHAN_QALEH_MADRESEH",
+    "worldWidth": 1400,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 28,
+    "specialMechanicFa": "حیاط قلعه مدرسه، حفره ناگهانی و سراب دروازه",
+    "hintFa": "دروازه طبقه پایین فریبنده است؛ از سکوهای بالا خودت را به برج اصلی برسان!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 310, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 395, "y": 385, "width": 265, "height": 155, "style": "DESERT_BRICK" },
+      { "id": "p3", "x": 745, "y": 315, "width": 165, "height": 26, "style": "DESERT_BRICK" },
+      { "id": "p4", "x": 1000, "y": 265, "width": 400, "height": 275, "style": "DESERT_BRICK" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "SUDDEN_PIT", "x": 205, "y": 430, "width": 95, "height": 110, "triggerX": 235, "triggerY": 405, "triggerRadius": 85, "delaySec": 0.2 },
+      { "id": "t2", "type": "FAKE_EXIT", "x": 585, "y": 313, "width": 48, "height": 72, "labelFa": "راه مخفی از بالای حیاط است!" },
+      { "id": "t3", "type": "TRIGGERED_TRAP", "x": 1150, "y": 237, "width": 48, "height": 28, "triggerX": 1095, "triggerY": 240, "triggerRadius": 85, "moveDx": -75, "moveDy": 0, "speed": 240, "delaySec": 0.2 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 815, "y": 315 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 250, "y": 350, "kind": "GEM" },
+      { "id": "c2", "x": 825, "y": 265, "kind": "DATE" },
+      { "id": "c3", "x": 1225, "y": 205, "kind": "GEM" }
+    ],
+    "exit": { "x": 1300, "y": 193, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "khuzestan_08",
+    "regionId": "khuzestan",
+    "orderInRegion": 8,
+    "levelName": "سد مارون بهبهان",
+    "subRegionFa": "مجموعه اختصاصی شهر بهبهان",
+    "difficulty": "HARD",
+    "background": "khuzestan",
+    "visualTheme": "BEHBAHAN_MARUN_DAM",
+    "worldWidth": 1440,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 30,
+    "specialMechanicFa": "توربین‌های سرریز سد مارون و جریان شدید آب",
+    "hintFa": "از روی کلک‌ها بپر و با فواره سرریز سد خودت را به تاج سد مارون برسان!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 250, "height": 110, "style": "WOOD_DOCK" },
+      { "id": "p2", "x": 315, "y": 405, "width": 145, "height": 26, "style": "FLOATING_RAFT" },
+      { "id": "p3", "x": 540, "y": 395, "width": 270, "height": 145, "style": "STONE_PILLAR" },
+      { "id": "p4", "x": 875, "y": 255, "width": 565, "height": 285, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "FOUNTAIN_JET", "x": 725, "y": 375, "width": 48, "height": 20, "cycleSec": 2.3 },
+      { "id": "t2", "type": "MOVING_WALL", "x": 1045, "y": 135, "width": 44, "height": 120, "moveDx": 0, "moveDy": -85, "cycleSec": 2.0, "visualStyle": "sluice" },
+      { "id": "t3", "type": "HIDDEN_SPIKE", "x": 1190, "y": 227, "width": 48, "height": 28, "triggerX": 1165, "triggerY": 232, "triggerRadius": 85, "delaySec": 0.2 }
+    ],
+    "environmentEvents": [
+      { "type": "WATER_CURRENT", "forceX": -120, "periodSec": 4.8, "activeDurationSec": 1.6 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 585, "y": 395 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 388, "y": 350, "kind": "FISH_SHRIMP" },
+      { "id": "c2", "x": 749, "y": 230, "kind": "GEM" },
+      { "id": "c3", "x": 1125, "y": 195, "kind": "FISH_SHRIMP" }
+    ],
+    "exit": { "x": 1345, "y": 183, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "khuzestan_09",
+    "regionId": "khuzestan",
+    "orderInRegion": 9,
+    "levelName": "نرگس‌زارهای بهبهان",
+    "subRegionFa": "مجموعه اختصاصی شهر بهبهان",
+    "difficulty": "MEDIUM",
+    "background": "khuzestan",
+    "visualTheme": "BEHBAHAN_NARGES",
+    "worldWidth": 1380,
+    "worldHeight": 540,
+    "spawnX": 48,
+    "spawnY": 376,
+    "hasDash": true,
+    "parTimeSec": 26,
+    "specialMechanicFa": "دشت گل‌های نرگس و شاخه‌های بهاری",
+    "hintFa": "گل‌های نرگس بهبهان را بین شاخه‌های منعطف و چرخ‌های بادی جمع کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 260, "height": 110, "style": "MUD_SLOW" },
+      { "id": "p2", "x": 325, "y": 375, "width": 140, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
+      { "id": "p3", "x": 530, "y": 320, "width": 145, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
+      { "id": "p4", "x": 745, "y": 385, "width": 635, "height": 155, "style": "BRIDGE_WOOD" }
+    ],
+    "traps": [
+      { "id": "t1", "type": "MOVING_OBSTACLE", "x": 910, "y": 335, "width": 36, "height": 36, "moveDx": 165, "moveDy": 0, "cycleSec": 2.4 },
+      { "id": "t2", "type": "INVISIBLE_PLATFORM", "x": 1030, "y": 275, "width": 120, "height": 22 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 790, "y": 385 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 395, "y": 325, "kind": "NARCISSUS" },
+      { "id": "c2", "x": 600, "y": 268, "kind": "NARCISSUS" },
+      { "id": "c3", "x": 1090, "y": 225, "kind": "NARCISSUS" },
+      { "id": "c4", "x": 1210, "y": 330, "kind": "GEM" }
+    ],
+    "exit": { "x": 1290, "y": 313, "width": 48, "height": 72 }
+  }
+]

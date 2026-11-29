@@ -11,6 +11,9 @@ interface GameDao {
     @Query("SELECT * FROM level_progress")
     fun observeAllLevelProgress(): Flow<List<LevelProgressEntity>>
 
+    @Query("SELECT * FROM level_progress")
+    suspend fun getAllLevelProgressList(): List<LevelProgressEntity>
+
     @Query("SELECT * FROM level_progress WHERE levelId = :levelId")
     suspend fun getLevelProgress(levelId: String): LevelProgressEntity?
 

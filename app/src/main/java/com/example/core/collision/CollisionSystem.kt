@@ -17,18 +17,21 @@ data class SolidCollider(
     val vy: Float,
     val oneWay: Boolean,
     val isMud: Boolean = false,
+    val platformRef: PlatformRuntime? = null,
     val trapRef: TrapRuntime? = null
 )
 
 data class CollisionOutcome(
     val stoodOnTraps: Set<TrapRuntime>,
     val hitDeadlyTrap: Boolean,
+    val launchedByFountain: Boolean,
     val reachedExit: Boolean,
-    val collectedGems: List<CollectibleRuntime>
+    val collectedGems: List<CollectibleRuntime>,
+    val collectedRelicIds: List<String>
 )
 
 class CollisionSystem {
-    private val solids = ArrayList<SolidCollider>(48)
+    private val solids = ArrayList<SolidCollider>(64)
 
     fun resolveWorldCollisions(
         player: PlayerEntity,
@@ -51,7 +54,8 @@ class CollisionSystem {
                     vx = p.vx,
                     vy = p.vy,
                     oneWay = p.oneWay,
-                    isMud = (p.style == PlatformStyle.MUD_SLOW)
+                    isMud = (p.style == PlatformStyle.MUD_SLOW),
+                    platformRef = p
                 )
             )
         }
@@ -107,7 +111,7 @@ class CollisionSystem {
                 continue
             }
             val prevBottom = prevY + player.height
-            val wasAbove = prevBottom <= s.y + 12f
+            val wasAbove = prevBottom <= s.y + 14f
             if (player.vy >= 0f && wasAbove) {
                 player.y = s.y - player.height
                 player.vy = 0f
@@ -115,6 +119,7 @@ class CollisionSystem {
                 player.ridingPlatformVx = s.vx
                 player.ridingPlatformVy = s.vy
                 if (s.isMud) player.inSlowMud = true
+                s.platformRef?.playerStanding = true
                 s.trapRef?.let { stoodOnTraps.add(it) }
             } else if (!s.oneWay && player.vy < 0f && prevY >= s.y + s.height - 12f) {
                 player.y = s.y + s.height
@@ -122,29 +127,35 @@ class CollisionSystem {
             }
         }
 
-        // 3. Deadly trap check with fair hitbox inset (4px)
+        // 3. Deadly trap & Fountain Jet check with fair hitbox inset
         var hitDeadly = false
+        var launchedByFountain = false
         val hx = player.x + 4f
         val hy = player.y + 4f
         val hw = (player.width - 8f).coerceAtLeast(8f)
         val hh = (player.height - 8f).coerceAtLeast(10f)
         for (t in traps) {
+            if (t.isJetActive && overlaps(hx, hy, hw, hh, t.x + 4f, t.y - 80f * t.animProgress, t.width - 8f, t.height + 80f * t.animProgress)) {
+                launchedByFountain = true
+            }
             if (t.isDeadly && overlaps(hx, hy, hw, hh, t.x + 3f, t.y + 3f, (t.width - 6f).coerceAtLeast(4f), (t.height - 6f).coerceAtLeast(4f))) {
                 hitDeadly = true
                 break
             }
         }
 
-        // 4. Collectibles check
+        // 4. Collectibles & Special Relics check
         val newlyCollected = mutableListOf<CollectibleRuntime>()
+        val collectedRelics = mutableListOf<String>()
         val px = player.x + player.width * 0.5f
         val py = player.y + player.height * 0.5f
         for (c in collectibles) {
             if (!c.collected) {
                 val dist = hypot((px - c.def.x).toDouble(), (py - c.currentY()).toDouble()).toFloat()
-                if (dist <= 28f) {
+                if (dist <= 30f) {
                     c.collected = true
                     newlyCollected.add(c)
+                    c.def.relicId?.let { collectedRelics.add(it) }
                 }
             }
         }
@@ -164,8 +175,10 @@ class CollisionSystem {
         return CollisionOutcome(
             stoodOnTraps = stoodOnTraps,
             hitDeadlyTrap = hitDeadly,
+            launchedByFountain = launchedByFountain,
             reachedExit = reachedExit,
-            collectedGems = newlyCollected
+            collectedGems = newlyCollected,
+            collectedRelicIds = collectedRelics
         )
     }
 

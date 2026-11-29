@@ -38,6 +38,9 @@ data class HudSnapshot(
     val phase: EnginePhase = EnginePhase.PLAYING,
     val dashReadyFraction: Float = 1f,
     val windActive: Boolean = false,
+    val waterCurrentActive: Boolean = false,
+    val sandstormActive: Boolean = false,
+    val envEventLabelFa: String = "",
     val checkpointActivated: Boolean = false,
     val remainingChances: Int = 3,
     val maxChances: Int = 3,
@@ -48,6 +51,7 @@ data class HudSnapshot(
 interface GameSessionListener {
     fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int)
     fun onPlayerDied(deathsInRun: Int)
+    fun onRelicsDiscovered(relicIds: List<String>) {}
 }
 
 class GameEngine(
@@ -91,6 +95,10 @@ class GameEngine(
     private var cameraX: Float = 0f
     private var cameraShake: Float = 0f
     private var activeWindForceX: Float = 0f
+    private var activeWaterCurrentActive: Boolean = false
+    private var activeSandstormActive: Boolean = false
+    private var activeEnvLabelFa: String = ""
+    private var fountainSoundCooldown: Float = 0f
 
     private val _hudState = MutableStateFlow(HudSnapshot())
     val hudState: StateFlow<HudSnapshot> = _hudState.asStateFlow()
@@ -193,6 +201,10 @@ class GameEngine(
         cameraShake = 0f
         cameraX = (spawnX - 240f).coerceAtLeast(0f)
         activeWindForceX = 0f
+        activeWaterCurrentActive = false
+        activeSandstormActive = false
+        activeEnvLabelFa = ""
+        fountainSoundCooldown = 0f
         phase = EnginePhase.PLAYING
         respawnEpoch++
         // Guarantee completely stationary player with zero carried touches or buffered jumps
@@ -237,13 +249,35 @@ class GameEngine(
 
             elapsedPlayTimeSec += clampedDt
 
-            // 1. Environment events (e.g. Yazd wind gusts)
+            if (fountainSoundCooldown > 0f) {
+                fountainSoundCooldown = (fountainSoundCooldown - clampedDt).coerceAtLeast(0f)
+            }
+
+            // 1. Environment events (Yazd wind gusts, Kerman Shahdad sandstorms, Khuzestan/Hormozgan water currents)
             activeWindForceX = 0f
+            activeWaterCurrentActive = false
+            activeSandstormActive = false
+            activeEnvLabelFa = ""
             for (ev in lvl.environmentEvents) {
-                if (ev.type.equals("WIND_GUST", ignoreCase = true) && ev.periodSec > 0f) {
+                if (ev.periodSec > 0f) {
                     val mod = worldTime % ev.periodSec
                     if (mod < ev.activeDurationSec) {
-                        activeWindForceX += ev.forceX
+                        when {
+                            ev.type.equals("WIND_GUST", ignoreCase = true) -> {
+                                activeWindForceX += ev.forceX
+                                if (activeEnvLabelFa.isEmpty()) activeEnvLabelFa = "باد شدید!"
+                            }
+                            ev.type.equals("SAND_STORM", ignoreCase = true) -> {
+                                activeWindForceX += ev.forceX
+                                activeSandstormActive = true
+                                activeEnvLabelFa = "طوفان شن!"
+                            }
+                            ev.type.equals("WATER_CURRENT", ignoreCase = true) -> {
+                                activeWindForceX += ev.forceX
+                                activeWaterCurrentActive = true
+                                activeEnvLabelFa = "جریان آب!"
+                            }
+                        }
                     }
                 }
             }
@@ -333,13 +367,34 @@ class GameEngine(
                 spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height, 5, 0xFFF4EAD5.toInt())
             }
 
-            // 8. Gem pickups
+            // 7b. Bagh-e Shazdeh / Water Fountain Jet vertical launch
+            if (outcome.launchedByFountain) {
+                if (player.vy > -650f) {
+                    player.vy = -685f
+                    player.isGrounded = false
+                    player.canAirBoost = true
+                    player.airBoostUsed = false
+                    player.coyoteTimer = 0f
+                }
+                if (fountainSoundCooldown <= 0f) {
+                    fountainSoundCooldown = 0.28f
+                    soundEngine.playFountainBoost()
+                    spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height, 10, 0xFF4DD0E1.toInt())
+                }
+            }
+
+            // 8. Gem & Regional Collectible pickups
             if (outcome.collectedGems.isNotEmpty()) {
                 gemsCollected += outcome.collectedGems.size
                 soundEngine.playCollectGem()
                 for (g in outcome.collectedGems) {
-                    spawnDustBurst(g.def.x, g.currentY(), 10, 0xFF00E5FF.toInt())
+                    val burstCol = if (g.def.relicId != null) 0xFFFFCA3A.toInt() else 0xFF00E5FF.toInt()
+                    spawnDustBurst(g.def.x, g.currentY(), if (g.def.relicId != null) 18 else 10, burstCol)
                 }
+            }
+            if (outcome.collectedRelicIds.isNotEmpty()) {
+                soundEngine.playRelicDiscovery()
+                listener.onRelicsDiscovered(outcome.collectedRelicIds)
             }
 
             // 9. Check death (pit fall or deadly trap)
@@ -417,7 +472,9 @@ class GameEngine(
                 worldTime = worldTime,
                 isDying = (phase == EnginePhase.DYING),
                 isVictory = (phase == EnginePhase.VICTORY),
-                ambientEffectsEnabled = ambientEffectsEnabled
+                ambientEffectsEnabled = ambientEffectsEnabled,
+                waterCurrentActive = activeWaterCurrentActive,
+                sandstormActive = activeSandstormActive
             )
         }
     }
@@ -474,6 +531,9 @@ class GameEngine(
             phase = phase,
             dashReadyFraction = dashReady,
             windActive = kotlin.math.abs(activeWindForceX) > 20f,
+            waterCurrentActive = activeWaterCurrentActive,
+            sandstormActive = activeSandstormActive,
+            envEventLabelFa = activeEnvLabelFa,
             checkpointActivated = activeCheckpointX != null,
             remainingChances = remainingChances,
             maxChances = maxChances,

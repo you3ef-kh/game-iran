@@ -297,6 +297,32 @@ class CharacterRenderer {
                 rect.set(-8.5f, -height * 0.27f, 8.5f, -height * 0.22f)
                 canvas.drawRoundRect(rect, 2f, 2f, fillPaint)
             }
+            OutfitMotif.BEHBAHAN_ARJAN -> {
+                // Crimson Elamite/Persian ceremonial trim & Golden Arjan Ring chest emblem
+                fillPaint.color = skin.trimColor
+                rect.set(-8.5f, -height * 0.29f, 8.5f, -height * 0.22f)
+                canvas.drawRoundRect(rect, 2f, 2f, fillPaint)
+                strokePaint.color = 0xFFFFD166.toInt()
+                strokePaint.strokeWidth = 2.0f
+                canvas.drawArc(-3.0f, -height * 0.50f, 5.4f, -height * 0.34f, 45f, 270f, false, strokePaint)
+                strokePaint.color = 0xFF111D24.toInt()
+                strokePaint.strokeWidth = 1.9f
+            }
+            OutfitMotif.KERMAN_PATEH -> {
+                // Kermani Pateh botteh paisley/diamond embroidery across torso
+                fillPaint.color = skin.scarfColor
+                detailPath.reset()
+                detailPath.moveTo(1.2f, -height * 0.52f)
+                detailPath.lineTo(5.6f, -height * 0.41f)
+                detailPath.lineTo(1.2f, -height * 0.30f)
+                detailPath.lineTo(-3.2f, -height * 0.41f)
+                detailPath.close()
+                canvas.drawPath(detailPath, fillPaint)
+                fillPaint.color = skin.trimColor
+                canvas.drawCircle(1.2f, -height * 0.41f, 2.0f, fillPaint)
+                rect.set(-8.5f, -height * 0.27f, 8.5f, -height * 0.22f)
+                canvas.drawRoundRect(rect, 2f, 2f, fillPaint)
+            }
             else -> {
                 fillPaint.color = skin.trimColor
                 rect.set(-8f, -height * 0.44f, 8f, -height * 0.37f)
@@ -336,6 +362,27 @@ class CharacterRenderer {
                 canvas.drawRoundRect(rect, 4f, 4f, fillPaint)
                 fillPaint.color = skin.trimColor
                 rect.set(-8.6f, headCy - 8.4f, 7.2f, headCy - 6.4f)
+                canvas.drawRoundRect(rect, 1.5f, 1.5f, fillPaint)
+            }
+            OutfitMotif.BEHBAHAN_ARJAN -> {
+                drawCurlyHair(canvas, headCy)
+                // Ancient Elamite-Persian golden headband circlet
+                fillPaint.color = skin.trimColor
+                rect.set(-9.6f, headCy - 9.0f, 8.8f, headCy - 6.0f)
+                canvas.drawRoundRect(rect, 2f, 2f, fillPaint)
+                canvas.drawRoundRect(rect, 2f, 2f, strokePaint)
+                fillPaint.color = skin.jacketColor
+                canvas.drawCircle(2.5f, headCy - 7.5f, 1.6f, fillPaint)
+            }
+            OutfitMotif.KERMAN_PATEH -> {
+                drawCurlyHair(canvas, headCy)
+                // Kermani felt dome cap with turquoise-pateh band
+                fillPaint.color = 0xFF4A3728.toInt()
+                rect.set(-9.4f, headCy - 12.6f, 8.2f, headCy - 5.6f)
+                canvas.drawRoundRect(rect, 5f, 5f, fillPaint)
+                canvas.drawRoundRect(rect, 5f, 5f, strokePaint)
+                fillPaint.color = skin.scarfColor
+                rect.set(-8.8f, headCy - 7.8f, 7.6f, headCy - 5.6f)
                 canvas.drawRoundRect(rect, 1.5f, 1.5f, fillPaint)
             }
             else -> drawCurlyHair(canvas, headCy)

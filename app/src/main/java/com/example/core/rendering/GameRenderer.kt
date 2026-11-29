@@ -39,6 +39,8 @@ data class Particle(
 
 class GameRenderer {
     private val characterRenderer = CharacterRenderer()
+    private val provinceLandmarkRenderer = ProvinceLandmarkRenderer()
+    private val worldElementsRenderer = WorldElementsRenderer()
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -74,7 +76,9 @@ class GameRenderer {
         worldTime: Float,
         isDying: Boolean,
         isVictory: Boolean,
-        ambientEffectsEnabled: Boolean = true
+        ambientEffectsEnabled: Boolean = true,
+        waterCurrentActive: Boolean = false,
+        sandstormActive: Boolean = false
     ) {
         if (viewWidth <= 0 || viewHeight <= 0) return
 
@@ -147,10 +151,10 @@ class GameRenderer {
             drawTrap(canvas, t, region, theme, worldTime)
         }
 
-        // 8. Collectibles (Turquoise Gems)
+        // 8. Collectibles (Turquoise Gems, Dates, Narcissus, Arjan Ring, Pistachio, Shells, Pearls, Fish, Tea Leaves)
         for (c in collectibles) {
             if (!c.collected) {
-                drawGem(canvas, c.def.x, c.currentY(), worldTime)
+                worldElementsRenderer.drawCollectible(canvas, c, worldTime)
             }
         }
 
@@ -186,8 +190,12 @@ class GameRenderer {
             }
         }
 
-        // 11. Wind Gust Streaks (Yazd)
-        if (abs(windForceX) > 20f) {
+        // 11. Environmental Force Overlays (Wind Gust, Shahdad Sandstorm, Karun/Gulf Water Currents)
+        if (sandstormActive) {
+            provinceLandmarkRenderer.drawSandstormOverlay(canvas, cameraX, visibleWorldWidth, level.worldHeight, windForceX, worldTime)
+        } else if (waterCurrentActive) {
+            provinceLandmarkRenderer.drawWaterCurrentOverlay(canvas, cameraX, visibleWorldWidth, level.worldHeight, windForceX, worldTime)
+        } else if (abs(windForceX) > 20f) {
             drawWindStreaks(canvas, cameraX, visibleWorldWidth, level.worldHeight, windForceX, worldTime)
         }
 
@@ -195,6 +203,7 @@ class GameRenderer {
     }
 
     private fun skyColorsForTheme(theme: StageVisualTheme, region: RegionInfo): Pair<Int, Int> {
+        provinceLandmarkRenderer.skyColorsForNewThemes(theme, region)?.let { return it }
         return when (theme) {
             StageVisualTheme.SHIRAZ_BAGH_ERAM -> 0xFF1A4B5C.toInt() to 0xFF76B7A7.toInt()
             StageVisualTheme.SHIRAZ_DARVAZEH_QURAN -> 0xFF1F3B61.toInt() to 0xFFE89B75.toInt()
@@ -205,7 +214,7 @@ class GameRenderer {
             StageVisualTheme.YAZD_DESERT_MIRAGE -> 0xFF8C3B22.toInt() to 0xFFF4BD68.toInt()
             StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> 0xFF0D445E.toInt() to 0xFF47A1B3.toInt()
             StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> 0xFF2D2532.toInt() to 0xFF8C6147.toInt()
-            StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> region.palette.skyTopColor to region.palette.skyBottomColor
+            else -> region.palette.skyTopColor to region.palette.skyBottomColor
         }
     }
 
@@ -234,7 +243,7 @@ class GameRenderer {
 
         // Far Mountain / Dune Layer (0.14x parallax)
         val mountainShift = -(cameraX * 0.14f) % 440f
-        fillPaint.color = when (theme) {
+        fillPaint.color = provinceLandmarkRenderer.farMountainColor(theme) ?: when (theme) {
             StageVisualTheme.SHIRAZ_BAGH_ERAM -> 0xFF265C61.toInt()
             StageVisualTheme.SHIRAZ_DARVAZEH_QURAN -> 0xFF454E6E.toInt()
             StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> 0xFF633A40.toInt()
@@ -244,10 +253,15 @@ class GameRenderer {
         var mx = mountainShift - 440f
         while (mx < viewWorldW + 440f) {
             path.reset()
-            if (region.id == RegionId.YAZD) {
+            if (region.id == RegionId.YAZD || theme == StageVisualTheme.KERMAN_KALUTS) {
                 path.moveTo(mx, worldH)
                 path.quadTo(mx + 120f, worldH - 155f, mx + 230f, worldH - 92f)
                 path.quadTo(mx + 340f, worldH - 185f, mx + 440f, worldH - 78f)
+                path.lineTo(mx + 440f, worldH)
+            } else if (provinceLandmarkRenderer.isCoastalOrLagoon(theme)) {
+                path.moveTo(mx, worldH)
+                path.quadTo(mx + 160f, worldH - 92f, mx + 290f, worldH - 64f)
+                path.quadTo(mx + 380f, worldH - 102f, mx + 440f, worldH - 58f)
                 path.lineTo(mx + 440f, worldH)
             } else if (theme == StageVisualTheme.SHIRAZ_DARVAZEH_QURAN) {
                 // Steep Allahu Akbar twin mountain pass framing the gate
@@ -273,17 +287,20 @@ class GameRenderer {
         val midShift = -(cameraX * 0.34f) % 540f
         var lx = midShift - 540f
         while (lx < viewWorldW + 540f) {
-            when (theme) {
-                StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> drawIsfahanNaqshEJahan(canvas, lx, worldH, region.palette.nearAccentColor)
-                StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> drawIsfahanBridgeRiver(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
-                StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> drawIsfahanBazaar(canvas, lx, worldH, region.palette.nearAccentColor, worldTime, ambientEffectsEnabled)
-                StageVisualTheme.YAZD_MUD_ALLEYS -> drawYazdMudAlleys(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
-                StageVisualTheme.YAZD_BADGIR_SKYLINE -> drawYazdBadgirs(canvas, lx, worldH, region.palette.nearAccentColor, worldTime, ambientEffectsEnabled)
-                StageVisualTheme.YAZD_DESERT_MIRAGE -> drawYazdDesertMirage(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
-                StageVisualTheme.SHIRAZ_BAGH_ERAM -> drawShirazBaghEram(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
-                StageVisualTheme.SHIRAZ_DARVAZEH_QURAN -> drawShirazDarvazehQuran(canvas, lx, worldH)
-                StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> drawShirazPersepolis(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
-                StageVisualTheme.SHIRAZ_HAFEZIEH -> drawShirazHafezieh(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
+            if (!provinceLandmarkRenderer.drawLandmark(canvas, theme, lx, worldH, worldTime, ambientEffectsEnabled)) {
+                when (theme) {
+                    StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> drawIsfahanNaqshEJahan(canvas, lx, worldH, region.palette.nearAccentColor)
+                    StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> drawIsfahanBridgeRiver(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
+                    StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> drawIsfahanBazaar(canvas, lx, worldH, region.palette.nearAccentColor, worldTime, ambientEffectsEnabled)
+                    StageVisualTheme.YAZD_MUD_ALLEYS -> drawYazdMudAlleys(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
+                    StageVisualTheme.YAZD_BADGIR_SKYLINE -> drawYazdBadgirs(canvas, lx, worldH, region.palette.nearAccentColor, worldTime, ambientEffectsEnabled)
+                    StageVisualTheme.YAZD_DESERT_MIRAGE -> drawYazdDesertMirage(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
+                    StageVisualTheme.SHIRAZ_BAGH_ERAM -> drawShirazBaghEram(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
+                    StageVisualTheme.SHIRAZ_DARVAZEH_QURAN -> drawShirazDarvazehQuran(canvas, lx, worldH)
+                    StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> drawShirazPersepolis(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
+                    StageVisualTheme.SHIRAZ_HAFEZIEH -> drawShirazHafezieh(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
+                    else -> Unit
+                }
             }
             lx += 540f
         }
@@ -291,6 +308,7 @@ class GameRenderer {
         // Lightweight Ambient Foreground/Sky Life (Zero gameplay interaction)
         if (ambientEffectsEnabled) {
             drawAmbientEffects(canvas, theme, cameraX, viewWorldW, worldH, worldTime)
+            provinceLandmarkRenderer.drawExtraAmbient(canvas, theme, cameraX, viewWorldW, worldH, worldTime)
         }
     }
 
@@ -725,55 +743,7 @@ class GameRenderer {
     // --- PLATFORMS, CHECKPOINTS, TRAPS & STAGE-AUTHENTIC PORTALS ---
 
     private fun drawPlatform(canvas: Canvas, p: PlatformRuntime, region: RegionInfo, theme: StageVisualTheme) {
-        rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
-        val bodyColor = when (p.style) {
-            PlatformStyle.BRIDGE_WOOD -> 0xFF8D5B34.toInt()
-            PlatformStyle.MUD_SLOW -> 0xFF5A4230.toInt()
-            PlatformStyle.STONE_PILLAR -> when (theme) {
-                StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> 0xFF847568.toInt()
-                StageVisualTheme.SHIRAZ_HAFEZIEH -> 0xFF7B697A.toInt()
-                else -> 0xFF7D7466.toInt()
-            }
-            else -> region.palette.platformBodyColor
-        }
-        val topColor = when (p.style) {
-            PlatformStyle.BRIDGE_WOOD -> 0xFFC68B59.toInt()
-            PlatformStyle.MUD_SLOW -> 0xFF3E6B48.toInt()
-            else -> region.palette.platformTopColor
-        }
-
-        fillPaint.color = bodyColor
-        canvas.drawRoundRect(rect, 7f, 7f, fillPaint)
-
-        strokePaint.color = Color.argb(55, 20, 20, 20)
-        strokePaint.strokeWidth = 1.4f
-        var bx = p.x + 28f
-        while (bx < p.x + p.width - 12f) {
-            canvas.drawLine(bx, p.y + 12f, bx, p.y + minOf(38f, p.height), strokePaint)
-            bx += 32f
-        }
-
-        rect.set(p.x, p.y, p.x + p.width, p.y + minOf(12f, p.height))
-        fillPaint.color = topColor
-        canvas.drawRoundRect(rect, 6f, 6f, fillPaint)
-
-        fillPaint.color = region.palette.platformTrimColor
-        var tx = p.x + 14f
-        while (tx < p.x + p.width - 12f) {
-            path.reset()
-            path.moveTo(tx, p.y + 2.5f)
-            path.lineTo(tx + 3.5f, p.y + 6f)
-            path.lineTo(tx, p.y + 9.5f)
-            path.lineTo(tx - 3.5f, p.y + 6f)
-            path.close()
-            canvas.drawPath(path, fillPaint)
-            tx += 24f
-        }
-
-        rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
-        strokePaint.color = 0xFF18252D.toInt()
-        strokePaint.strokeWidth = 2f
-        canvas.drawRoundRect(rect, 7f, 7f, strokePaint)
+        worldElementsRenderer.drawPlatform(canvas, p, region, theme)
     }
 
     private fun drawCheckpointLantern(canvas: Canvas, cp: CheckpointRuntime) {
@@ -936,6 +906,10 @@ class GameRenderer {
             }
 
             TrapType.MOVING_EXIT -> Unit
+
+            TrapType.FOUNTAIN_JET -> {
+                worldElementsRenderer.drawFountainJet(canvas, t, worldTime)
+            }
         }
     }
 
@@ -946,6 +920,12 @@ class GameRenderer {
         region: RegionInfo,
         theme: StageVisualTheme
     ) {
+        if (worldElementsRenderer.drawCustomVisualBlock(canvas, t, drawX, region, theme)) {
+            if (t.isDeadly) {
+                drawPersianSpikes(canvas, drawX + 2f, t.y + t.height - 10f, t.width - 4f, 10f, 0xFFE63946.toInt())
+            }
+            return
+        }
         rect.set(drawX, t.y, drawX + t.width, t.y + t.height)
         when (theme) {
             StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> {
@@ -1061,38 +1041,40 @@ class GameRenderer {
         }
 
         fillPaint.color = frameColor
-        when (theme) {
-            StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> {
-                // Persepolis monumental square jamb & winged cornice lintel
-                canvas.drawRect(x - 6f, y - 4f, x + width + 6f, y + height, fillPaint)
-                canvas.drawRect(x - 11f, y - 12f, x + width + 11f, y - 2f, fillPaint)
-            }
-            StageVisualTheme.SHIRAZ_DARVAZEH_QURAN -> {
-                // Darvazeh Quran crenellated arch gate
-                canvas.drawRect(x - 6f, y - 6f, x + width + 6f, y + height, fillPaint)
-                for (m in 0..3) {
-                    canvas.drawRect(x - 5f + m * 15f, y - 13f, x + 5f + m * 15f, y - 6f, fillPaint)
+        if (!worldElementsRenderer.drawCustomPortalFrame(canvas, x, y, width, height, theme, frameColor)) {
+            when (theme) {
+                StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> {
+                    // Persepolis monumental square jamb & winged cornice lintel
+                    canvas.drawRect(x - 6f, y - 4f, x + width + 6f, y + height, fillPaint)
+                    canvas.drawRect(x - 11f, y - 12f, x + width + 11f, y - 2f, fillPaint)
                 }
-            }
-            StageVisualTheme.SHIRAZ_HAFEZIEH -> {
-                // Hafezieh pavilion dome top over slender doorway
-                canvas.drawRect(x - 5f, y + 6f, x + width + 5f, y + height, fillPaint)
-                path.reset()
-                path.moveTo(x - 10f, y + 8f)
-                path.quadTo(cx, y - 18f, x + width + 10f, y + 8f)
-                path.close()
-                canvas.drawPath(path, fillPaint)
-            }
-            else -> {
-                // Classic Persian Pointed Iwan Arch Frame
-                path.reset()
-                path.moveTo(x - 5f, y + height)
-                path.lineTo(x - 5f, y + height * 0.40f)
-                path.quadTo(x - 2f, y + 4f, cx, y - 6f)
-                path.quadTo(x + width + 2f, y + 4f, x + width + 5f, y + height * 0.40f)
-                path.lineTo(x + width + 5f, y + height)
-                path.close()
-                canvas.drawPath(path, fillPaint)
+                StageVisualTheme.SHIRAZ_DARVAZEH_QURAN -> {
+                    // Darvazeh Quran crenellated arch gate
+                    canvas.drawRect(x - 6f, y - 6f, x + width + 6f, y + height, fillPaint)
+                    for (m in 0..3) {
+                        canvas.drawRect(x - 5f + m * 15f, y - 13f, x + 5f + m * 15f, y - 6f, fillPaint)
+                    }
+                }
+                StageVisualTheme.SHIRAZ_HAFEZIEH -> {
+                    // Hafezieh pavilion dome top over slender doorway
+                    canvas.drawRect(x - 5f, y + 6f, x + width + 5f, y + height, fillPaint)
+                    path.reset()
+                    path.moveTo(x - 10f, y + 8f)
+                    path.quadTo(cx, y - 18f, x + width + 10f, y + 8f)
+                    path.close()
+                    canvas.drawPath(path, fillPaint)
+                }
+                else -> {
+                    // Classic Persian Pointed Iwan Arch Frame
+                    path.reset()
+                    path.moveTo(x - 5f, y + height)
+                    path.lineTo(x - 5f, y + height * 0.40f)
+                    path.quadTo(x - 2f, y + 4f, cx, y - 6f)
+                    path.quadTo(x + width + 2f, y + 4f, x + width + 5f, y + height * 0.40f)
+                    path.lineTo(x + width + 5f, y + height)
+                    path.close()
+                    canvas.drawPath(path, fillPaint)
+                }
             }
         }
 

@@ -175,6 +175,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
         }
     }
 
+    override fun onRelicsDiscovered(relicIds: List<String>) {
+        if (relicIds.isEmpty()) return
+        viewModelScope.launch {
+            val messages = repository.recordRelicDiscoveries(relicIds)
+            if (messages.isNotEmpty()) {
+                _statusBanner.value = messages.first()
+            }
+        }
+    }
+
     override fun onLevelCompleted(
         elapsedMs: Long,
         deathsInRun: Int,

@@ -20,7 +20,9 @@ enum class OutfitMotif {
     GILAN_FLORAL_VEST,
     MAZANDARAN_HIGHLAND,
     AZERBAIJAN_EMBROIDERED,
-    HORMOZGAN_BANDARI
+    HORMOZGAN_BANDARI,
+    BEHBAHAN_ARJAN,
+    KERMAN_PATEH
 }
 
 data class PlayerSkin(
@@ -30,6 +32,7 @@ data class PlayerSkin(
     val descriptionFa: String,
     val costGems: Int,
     val requiredRegionId: String? = null,
+    val unlockRelicId: String? = null,
     val motif: OutfitMotif = OutfitMotif.CLASSIC_MODERN,
     val jacketColor: Int,
     val scarfColor: Int,
@@ -101,6 +104,7 @@ object PlayerSkinCatalog {
             regionNameFa = "خوزستان",
             descriptionFa = "پوشش محترمانه الهام‌گرفته از چفیه و عقال عربی خوزستان با حاشیه طلایی",
             costGems = 24,
+            requiredRegionId = "khuzestan",
             motif = OutfitMotif.KHUZESTAN_KEFFIYEH,
             jacketColor = 0xFFF4F1DE.toInt(),
             scarfColor = 0xFFE07A5F.toInt(),
@@ -109,17 +113,61 @@ object PlayerSkinCatalog {
             shoeColor = 0xFF6D4C3D.toInt()
         ),
         PlayerSkin(
+            id = "behbahan_arjan",
+            nameFa = "میراث ارجان",
+            regionNameFa = "بهبهان (خوزستان)",
+            descriptionFa = "قبای تشریفاتی الهام‌گرفته از تمدن ارجان و نشان حلقه طلایی (با یافتن حلقه ارجان آزاد می‌شود)",
+            costGems = 26,
+            requiredRegionId = "khuzestan",
+            unlockRelicId = "arjan_ring",
+            motif = OutfitMotif.BEHBAHAN_ARJAN,
+            jacketColor = 0xFF7B241C.toInt(),
+            scarfColor = 0xFFFFCA3A.toInt(),
+            pantsColor = 0xFF2C2320.toInt(),
+            trimColor = 0xFFFFD166.toInt(),
+            shoeColor = 0xFF9C6644.toInt()
+        ),
+        PlayerSkin(
             id = "gilan_forest",
             nameFa = "سبزپوش گیلان",
             regionNameFa = "گیلان",
             descriptionFa = "الهام‌گرفته از جلیقه سنتی و چادرشب رنگارنگ جنگل‌های هیرکانی گیلان",
             costGems = 28,
+            requiredRegionId = "gilan",
             motif = OutfitMotif.GILAN_FLORAL_VEST,
             jacketColor = 0xFF2D6A4F.toInt(),
             scarfColor = 0xFFE63946.toInt(),
             pantsColor = 0xFF1B4332.toInt(),
             trimColor = 0xFFFFD166.toInt(),
             shoeColor = 0xFF8D5B34.toInt()
+        ),
+        PlayerSkin(
+            id = "gilan_masouleh",
+            nameFa = "چوپان ماسوله",
+            regionNameFa = "گیلان",
+            descriptionFa = "جلیقه پشمی کوهستانی و کلاه نمدی الهام‌گرفته از روستای پلکانی ماسوله",
+            costGems = 22,
+            requiredRegionId = "gilan",
+            motif = OutfitMotif.MAZANDARAN_HIGHLAND,
+            jacketColor = 0xFF3B6E52.toInt(),
+            scarfColor = 0xFFF4A261.toInt(),
+            pantsColor = 0xFF2B2D42.toInt(),
+            trimColor = 0xFFD8F3DC.toInt(),
+            shoeColor = 0xFF5C4033.toInt()
+        ),
+        PlayerSkin(
+            id = "kerman_citadel",
+            nameFa = "پته‌دوز ارگ بم",
+            regionNameFa = "کرمان",
+            descriptionFa = "لباس اصیل کرمانی با نقوش سنتی پته‌دوزی عنابی، فیروزه‌ای و کلاه خشتی",
+            costGems = 30,
+            requiredRegionId = "kerman",
+            motif = OutfitMotif.KERMAN_PATEH,
+            jacketColor = 0xFF8C2D19.toInt(),
+            scarfColor = 0xFF2A9D8F.toInt(),
+            pantsColor = 0xFF3D281D.toInt(),
+            trimColor = 0xFFFFCA3A.toInt(),
+            shoeColor = 0xFF5C3317.toInt()
         ),
         PlayerSkin(
             id = "mazandaran_highland",
@@ -153,12 +201,27 @@ object PlayerSkinCatalog {
             regionNameFa = "هرمزگان",
             descriptionFa = "پوشش رنگارنگ بندری با حاشیه گلابتون‌دوزی الهام‌گرفته از جزیره هرمز",
             costGems = 40,
+            requiredRegionId = "hormozgan",
             motif = OutfitMotif.HORMOZGAN_BANDARI,
             jacketColor = 0xFFEE9B00.toInt(),
             scarfColor = 0xFF0A9396.toInt(),
             pantsColor = 0xFF005F73.toInt(),
             trimColor = 0xFFAE2012.toInt(),
             shoeColor = 0xFFE9D8A6.toInt()
+        ),
+        PlayerSkin(
+            id = "hormozgan_captain",
+            nameFa = "ناخدای خلیج فارس",
+            regionNameFa = "هرمزگان",
+            descriptionFa = "لباس دریایی ناخداهای لنج‌های سنتی قشم و بندر با سربند نیلی و طلایی",
+            costGems = 34,
+            requiredRegionId = "hormozgan",
+            motif = OutfitMotif.HORMOZGAN_BANDARI,
+            jacketColor = 0xFF005F73.toInt(),
+            scarfColor = 0xFFEE9B00.toInt(),
+            pantsColor = 0xFF0A2A38.toInt(),
+            trimColor = 0xFFE9D8A6.toInt(),
+            shoeColor = 0xFF9B2226.toInt()
         )
     )
 

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -52,6 +53,8 @@ import com.example.features.levels.LevelDefinition
 import com.example.features.regions.RegionCatalog
 import com.example.features.regions.RegionId
 import com.example.features.regions.RegionInfo
+import com.example.ui.components.RegionBannerArt
+import com.example.ui.components.StageThumbnailArt
 import com.example.ui.components.TopBarHeader
 import com.example.ui.theme.CrimsonTrap
 import com.example.ui.theme.DeepLapis
@@ -80,8 +83,8 @@ fun RegionSelectionScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         TopBarHeader(
-            title = "انتخاب منطقه",
-            subtitle = "۳ منطقه فعال در نسخه اول + ۴ منطقه در به‌روزرسانی‌های بعدی",
+            title = "انتخاب استان و منطقه",
+            subtitle = "۷ استان فعال ایران: اصفهان، یزد، شیراز، گیلان، خوزستان (با بهبهان)، کرمان و هرمزگان",
             onBack = onBack
         )
 
@@ -94,7 +97,7 @@ fun RegionSelectionScreen(
         ) {
             items(RegionCatalog.regions, key = { it.id.id }) { region ->
                 val regionLevels = allLevels.filter { it.regionId == region.id }
-                val unlocked = region.isPlayableInMvp && regionLevels.any { progressMap[it.levelId]?.unlocked == true }
+                val unlocked = region.isPlayableInMvp && (regionLevels.any { progressMap[it.levelId]?.unlocked == true } || regionLevels.isNotEmpty())
                 val completed = regionLevels.count { progressMap[it.levelId]?.completed == true }
 
                 RegionCard(
@@ -131,7 +134,6 @@ private fun RegionCard(
             .testTag("region_card_${region.id.id}")
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Banner art or styled placeholder
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -143,6 +145,11 @@ private fun RegionCard(
                         painter = painterResource(id = region.bannerRes),
                         contentDescription = region.titleFa,
                         contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    RegionBannerArt(
+                        region = region,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -165,7 +172,7 @@ private fun RegionCard(
                     Text(
                         text = when {
                             !region.isPlayableInMvp -> "به‌زودی"
-                            unlocked -> "منطقه ${region.order}"
+                            unlocked -> "استان ${region.order}"
                             else -> "قفل"
                         },
                         style = MaterialTheme.typography.labelLarge,
@@ -258,10 +265,14 @@ fun LevelSelectionScreen(
     region: RegionInfo,
     levels: List<LevelDefinition>,
     progressMap: Map<String, LevelProgressEntity>,
+    arjanRingFound: Boolean = false,
     onSelectLevel: (String) -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
+
+    val coreLevels = levels.filter { it.subRegionFa.isBlank() }
+    val subRegionGroups = levels.filter { it.subRegionFa.isNotBlank() }.groupBy { it.subRegionFa }
 
     Column(
         modifier = Modifier
@@ -276,7 +287,7 @@ fun LevelSelectionScreen(
         )
 
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 195.dp),
+            columns = GridCells.Adaptive(minSize = 235.dp),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -284,104 +295,222 @@ fun LevelSelectionScreen(
                 .fillMaxSize()
                 .weight(1f)
         ) {
-            items(levels, key = { it.levelId }) { lvl ->
-                val prog = progressMap[lvl.levelId]
-                val isUnlocked = prog?.unlocked == true || lvl.orderInRegion == 1 && region.id == RegionId.ISFAHAN
-                val isCompleted = prog?.completed == true
+            if (subRegionGroups.isNotEmpty() && coreLevels.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "header_core") {
+                    SectionBanner(
+                        title = "مناطق و سازه‌های آبی ${region.titleFa}",
+                        badgeText = "${coreLevels.size} مرحله"
+                    )
+                }
+            }
 
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = if (isUnlocked) DeepLapisLight else DeepLapis.copy(alpha = 0.7f),
-                    border = BorderStroke(
-                        width = 1.5.dp,
-                        color = when {
-                            isCompleted -> EmeraldGarden
-                            isUnlocked -> TurquoisePrimary
-                            else -> MutedSlate.copy(alpha = 0.3f)
-                        }
-                    ),
+            items(coreLevels, key = { it.levelId }) { lvl ->
+                LevelCardItem(
+                    lvl = lvl,
+                    region = region,
+                    prog = progressMap[lvl.levelId],
+                    onSelectLevel = onSelectLevel
+                )
+            }
+
+            subRegionGroups.forEach { (subTitle, groupLevels) ->
+                item(span = { GridItemSpan(maxLineSpan) }, key = "header_$subTitle") {
+                    SectionBanner(
+                        title = subTitle,
+                        badgeText = if (arjanRingFound) "حلقه طلایی ارجان یافت شد" else "راز حلقه ارجان + ${groupLevels.size} مرحله",
+                        highlight = true
+                    )
+                }
+                items(groupLevels, key = { it.levelId }) { lvl ->
+                    LevelCardItem(
+                        lvl = lvl,
+                        region = region,
+                        prog = progressMap[lvl.levelId],
+                        onSelectLevel = onSelectLevel
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionBanner(
+    title: String,
+    badgeText: String,
+    highlight: Boolean = false
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (highlight) SaffronGold.copy(alpha = 0.14f) else DeepLapisLight.copy(alpha = 0.75f),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (highlight) SaffronGold.copy(alpha = 0.7f) else TurquoisePrimary.copy(alpha = 0.4f)
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (highlight) SaffronGold else SandCream
+            )
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = MidnightBlue.copy(alpha = 0.85f)
+            ) {
+                Text(
+                    text = badgeText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (highlight) SaffronGold else TurquoiseLight,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LevelCardItem(
+    lvl: LevelDefinition,
+    region: RegionInfo,
+    prog: LevelProgressEntity?,
+    onSelectLevel: (String) -> Unit
+) {
+    val isUnlocked = prog?.unlocked == true || lvl.orderInRegion == 1
+    val isCompleted = prog?.completed == true
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = if (isUnlocked) DeepLapisLight else DeepLapis.copy(alpha = 0.7f),
+        border = BorderStroke(
+            width = 1.5.dp,
+            color = when {
+                isCompleted -> EmeraldGarden
+                isUnlocked -> TurquoisePrimary
+                else -> MutedSlate.copy(alpha = 0.3f)
+            }
+        ),
+        modifier = Modifier
+            .height(148.dp)
+            .clickable(enabled = isUnlocked) { onSelectLevel(lvl.levelId) }
+            .testTag("level_card_${lvl.levelId}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Miniature Stage Visual Thumbnail
+            Box(
+                modifier = Modifier
+                    .width(76.dp)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(12.dp))
+            ) {
+                StageThumbnailArt(
+                    theme = lvl.visualTheme,
+                    palette = region.palette,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
                     modifier = Modifier
-                        .height(132.dp)
-                        .clickable(enabled = isUnlocked) { onSelectLevel(lvl.levelId) }
-                        .testTag("level_card_${lvl.levelId}")
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(MidnightBlue.copy(alpha = 0.72f))
+                        .padding(vertical = 3.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
+                    Text(
+                        text = "مرحله ${lvl.orderInRegion}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SandCream
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(lvl.difficulty.colorHex).copy(alpha = 0.22f)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = Color(lvl.difficulty.colorHex).copy(alpha = 0.22f)
-                            ) {
-                                Text(
-                                    text = lvl.difficulty.titleFa,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(lvl.difficulty.colorHex),
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                )
-                            }
+                        Text(
+                            text = lvl.difficulty.titleFa,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(lvl.difficulty.colorHex),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
 
-                            if (!isUnlocked) {
-                                Icon(Icons.Default.Lock, contentDescription = "قفل", tint = MutedSlate, modifier = Modifier.size(20.dp))
-                            } else if (isCompleted) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = "تکمیل", tint = EmeraldGarden, modifier = Modifier.size(20.dp))
-                            } else {
-                                Icon(Icons.Default.PlayArrow, contentDescription = "شروع", tint = SaffronGold, modifier = Modifier.size(22.dp))
-                            }
-                        }
+                    if (!isUnlocked) {
+                        Icon(Icons.Default.Lock, contentDescription = "قفل", tint = MutedSlate, modifier = Modifier.size(18.dp))
+                    } else if (isCompleted) {
+                        Icon(Icons.Default.CheckCircle, contentDescription = "تکمیل", tint = EmeraldGarden, modifier = Modifier.size(18.dp))
+                    } else {
+                        Icon(Icons.Default.PlayArrow, contentDescription = "شروع", tint = SaffronGold, modifier = Modifier.size(20.dp))
+                    }
+                }
 
-                        Column {
-                            Text(
-                                text = "مرحله ${lvl.orderInRegion}: ${lvl.levelName}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = if (isUnlocked) SandCream else MutedSlate,
-                                maxLines = 1
+                Column {
+                    Text(
+                        text = lvl.levelName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (isUnlocked) SandCream else MutedSlate,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = lvl.specialMechanicFa,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TurquoiseLight.copy(alpha = 0.88f),
+                        maxLines = 2
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row {
+                        val stars = prog?.stars ?: 0
+                        repeat(3) { idx ->
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = if (idx < stars) SaffronGold else MutedSlate.copy(alpha = 0.3f),
+                                modifier = Modifier.size(15.dp)
                             )
-                            Text(
-                                text = lvl.specialMechanicFa,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TurquoiseLight.copy(alpha = 0.85f),
-                                maxLines = 1
-                            )
                         }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row {
-                                val stars = prog?.stars ?: 0
-                                repeat(3) { idx ->
-                                    Icon(
-                                        imageVector = Icons.Default.Star,
-                                        contentDescription = null,
-                                        tint = if (idx < stars) SaffronGold else MutedSlate.copy(alpha = 0.3f),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                            if (prog != null && prog.bestTimeMs > 0L) {
-                                Text(
-                                    text = "${String.format("%.1f", prog.bestTimeMs / 1000f)}ث",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = SandCream
-                                )
-                            } else if (prog != null && prog.deaths > 0) {
-                                Text(
-                                    text = "${prog.deaths} شکست",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = CrimsonTrap
-                                )
-                            }
-                        }
+                    }
+                    if (prog != null && prog.bestTimeMs > 0L) {
+                        Text(
+                            text = "${String.format("%.1f", prog.bestTimeMs / 1000f)}ث",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SandCream
+                        )
+                    } else if (prog != null && prog.deaths > 0) {
+                        Text(
+                            text = "${prog.deaths} شکست",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CrimsonTrap
+                        )
                     }
                 }
             }
