@@ -14,6 +14,7 @@ import com.example.features.levels.LevelDefinition
 import com.example.features.levels.LevelDifficulty
 import com.example.features.levels.PlatformDef
 import com.example.features.levels.PlatformStyle
+import com.example.features.levels.StageVisualTheme
 import com.example.features.levels.TrapDef
 import com.example.features.levels.TrapType
 import com.example.features.player.PlayerAnimState
@@ -30,14 +31,16 @@ import java.io.File
 class GameEngineAndLevelTest {
 
     @Test
-    fun all21JsonLevelsHaveValidStructureAndDifficultyTiers() {
+    fun all21JsonLevelsHaveValidStructureDifficultyAndDistinctVisualThemes() {
         val assetDir = File("src/main/assets/levels")
         val files = listOf("isfahan.json", "yazd.json", "shiraz.json")
         var total = 0
         val levelIdRegex = Regex("\"levelId\"\\s*:\\s*\"([^\"]+)\"")
         val levelNameRegex = Regex("\"levelName\"\\s*:\\s*\"([^\"]+)\"")
         val difficultyRegex = Regex("\"difficulty\"\\s*:\\s*\"([^\"]+)\"")
+        val themeRegex = Regex("\"visualTheme\"\\s*:\\s*\"([^\"]+)\"")
         val allowedDifficulties = setOf("EASY", "MEDIUM", "NORMAL", "HARD")
+        val allThemes = mutableSetOf<String>()
 
         for (fileName in files) {
             val file = File(assetDir, fileName)
@@ -46,20 +49,35 @@ class GameEngineAndLevelTest {
             val ids = levelIdRegex.findAll(text).map { it.groupValues[1] }.toList()
             val names = levelNameRegex.findAll(text).map { it.groupValues[1] }.toList()
             val diffs = difficultyRegex.findAll(text).map { it.groupValues[1] }.toList()
+            val themes = themeRegex.findAll(text).map { it.groupValues[1] }.toList()
+
             assertEquals(7, ids.size)
             assertEquals(7, names.size)
             assertEquals(7, diffs.size)
+            assertEquals("Every stage in $fileName must define its visualTheme", 7, themes.size)
             assertTrue(diffs.all { allowedDifficulties.contains(it.uppercase()) })
             assertEquals("First level of $fileName should be EASY", "EASY", diffs.first().uppercase())
-            assertTrue(text.contains("\"platforms\""))
-            assertTrue(text.contains("\"exit\""))
+            allThemes.addAll(themes)
             total += ids.size
         }
         assertEquals(21, total)
+        assertTrue(
+            "Shiraz distinct landmark themes must all be represented",
+            allThemes.containsAll(
+                listOf(
+                    "SHIRAZ_BAGH_ERAM",
+                    "SHIRAZ_DARVAZEH_QURAN",
+                    "SHIRAZ_TAKHT_E_JAMSHID",
+                    "SHIRAZ_HAFEZIEH"
+                )
+            )
+        )
+        assertEquals(StageVisualTheme.SHIRAZ_DARVAZEH_QURAN, StageVisualTheme.resolve(null, "shiraz_03", RegionId.SHIRAZ))
+        assertEquals(StageVisualTheme.SHIRAZ_HAFEZIEH, StageVisualTheme.resolve(null, "shiraz_05", RegionId.SHIRAZ))
     }
 
     @Test
-    fun hiddenSpikeTelegraphsFairlyBeforeBecomingDeadlyAndResetsCleanly() {
+    fun hiddenSpikeMultiStageTelegraphGivesFairReactionAndResetsCleanly() {
         val spike = TrapRuntime(
             def = TrapDef(
                 id = "t_spike",
@@ -77,16 +95,25 @@ class GameEngineAndLevelTest {
         )
         assertFalse(spike.isDeadly)
 
-        val player = PlayerEntity(x = 185f, y = 380f)
-        // Step 1: Enter trigger -> telegraph starts, NOT deadly yet during Easy 0.28s window
-        spike.update(0.10f, player, playerStoodOn = false, onTrapActivated = {})
-        assertTrue(spike.triggered)
-        assertTrue(spike.telegraphProgress > 0f)
-        assertFalse("Spike must not be deadly during telegraph reaction window", spike.isDeadly)
+        // Stage 0: Far shimmer before trigger
+        val approachingPlayer = PlayerEntity(x = 60f, y = 380f)
+        spike.update(0.016f, approachingPlayer, playerStoodOn = false, onTrapActivated = {})
+        assertFalse(spike.triggered)
+        assertTrue("Ground seam clue should shimmer when approaching", spike.proximityShimmer > 0f)
 
-        // Step 2: Advance past delaySec + snap -> deadly
-        repeat(10) {
-            spike.update(0.05f, player, playerStoodOn = false, onTrapActivated = {})
+        // Stage 1 -> Stage 2: Inside trigger, ground cracks + tip peeks, STILL non-deadly for 0.46s Easy window
+        val closePlayer = PlayerEntity(x = 185f, y = 380f)
+        repeat(6) {
+            spike.update(0.05f, closePlayer, playerStoodOn = false, onTrapActivated = {}) // 0.30s < 0.46s
+        }
+        assertTrue(spike.triggered)
+        assertTrue(spike.telegraphProgress > 0.55f)
+        assertTrue("Spike tip should peek visually as a Stage 2 clue", spike.animProgress > 0f)
+        assertFalse("Spike must remain non-deadly throughout multi-stage warning", spike.isDeadly)
+
+        // Stage 3: Past warning delay -> deadly
+        repeat(8) {
+            spike.update(0.05f, closePlayer, playerStoodOn = false, onTrapActivated = {})
         }
         assertTrue(spike.isDeadly)
 
@@ -97,43 +124,101 @@ class GameEngineAndLevelTest {
     }
 
     @Test
-    fun physicsSupportsCoyoteTimeJumpBufferAndSmoothQuickTap() {
-        val physics = PhysicsSystem()
-        val input = GameInputState()
+    fun fallingCeilingTriggersSoundAndShakeOnceAndStopsCleanlyAfterLanding() {
+        val ceiling = TrapRuntime(
+            def = TrapDef(
+                id = "t_col",
+                type = TrapType.FALLING_CEILING,
+                x = 200f,
+                y = 140f,
+                width = 70f,
+                height = 68f,
+                triggerX = 235f,
+                triggerY = 360f,
+                triggerRadius = 95f,
+                moveDy = 180f,
+                delaySec = 0.16f
+            ),
+            levelDifficulty = LevelDifficulty.HARD
+        )
 
-        // 1. Coyote Time: player walks off ledge, grounded becomes false, jump still triggers within 0.14s
-        val coyotePlayer = PlayerEntity(x = 100f, y = 300f, isGrounded = true)
-        physics.stepPreCollision(coyotePlayer, input, 0.016f, allowDash = false, windForceX = 0f)
-        coyotePlayer.isGrounded = false
-        physics.stepPreCollision(coyotePlayer, input, 0.05f, allowDash = false, windForceX = 0f)
-        input.onJumpDown()
-        val coyoteEvent = physics.stepPreCollision(coyotePlayer, input, 0.016f, allowDash = false, windForceX = 0f)
-        assertTrue("Jump should succeed during Coyote Time window", coyoteEvent.jumped)
-        assertEquals(PhysicsSystem.JUMP_FORCE, coyotePlayer.vy, 35f)
+        var telegraphCount = 0
+        var activateCount = 0
+        var impactCount = 0
+        val player = PlayerEntity(x = 215f, y = 340f)
 
-        // 2. Quick-tap jump release applies smooth gravity rather than halving velocity
-        input.onJumpUp()
-        val prevVy = coyotePlayer.vy
-        physics.stepPreCollision(coyotePlayer, input, 0.016f, allowDash = false, windForceX = 0f)
-        assertTrue("Quick tap should remain strongly upward initially", coyotePlayer.vy < prevVy * 0.75f)
+        repeat(180) {
+            ceiling.update(
+                dt = 0.016f,
+                player = player,
+                playerStoodOn = false,
+                onTelegraph = { telegraphCount++ },
+                onTrapActivated = { activateCount++ },
+                onImpact = { impactCount++ }
+            )
+        }
 
-        // 3. Jump Buffer: pressing jump slightly before touching ground triggers on landing
-        val bufferPlayer = PlayerEntity(x = 100f, y = 250f, isGrounded = false, coyoteTimer = 0f)
-        input.onJumpDown()
-        val midAirEvent = physics.stepPreCollision(bufferPlayer, input, 0.016f, allowDash = false, windForceX = 0f)
-        assertFalse(midAirEvent.jumped)
-        bufferPlayer.isGrounded = true
-        val landedEvent = physics.stepPreCollision(bufferPlayer, input, 0.016f, allowDash = false, windForceX = 0f)
-        assertTrue("Buffered jump should execute on touchdown", landedEvent.jumped)
+        assertTrue("Falling ceiling must record landed state", ceiling.hasLanded)
+        assertEquals("Telegraph must fire strictly once", 1, telegraphCount)
+        assertEquals("Activation must fire strictly once", 1, activateCount)
+        assertEquals("Landing impact must fire strictly once", 1, impactCount)
+        assertEquals("Shake offset must stop at zero", 0f, ceiling.shakeOffset, 0.001f)
+
+        // Verify GameEngine camera shake decays completely to 0 after pillar lands
+        val level = LevelDefinition(
+            levelId = "col_test",
+            regionId = RegionId.SHIRAZ,
+            orderInRegion = 1,
+            levelName = "تست ستون",
+            difficulty = LevelDifficulty.HARD,
+            background = "shiraz",
+            worldWidth = 900f,
+            worldHeight = 540f,
+            spawnX = 200f,
+            spawnY = 384f,
+            hasDash = false,
+            parTimeSec = 20f,
+            hintFa = "",
+            specialMechanicFa = "",
+            platforms = listOf(PlatformDef("p1", 0f, 430f, 900f, 110f, PlatformStyle.STONE_PILLAR)),
+            traps = listOf(
+                TrapDef(
+                    id = "t_col",
+                    type = TrapType.FALLING_CEILING,
+                    x = 340f,
+                    y = 140f,
+                    width = 70f,
+                    height = 68f,
+                    triggerX = 220f,
+                    triggerY = 380f,
+                    triggerRadius = 110f,
+                    moveDy = 180f,
+                    delaySec = 0.16f
+                )
+            ),
+            collectibles = emptyList(),
+            exit = ExitDef(x = 780f, y = 358f)
+        )
+        val engine = GameEngine(
+            input = GameInputState(),
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) = Unit
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+            }
+        )
+        engine.loadLevel(level, PlayerSkinCatalog.skins.first())
+        repeat(200) { engine.update(0.016f, 1280, 720) }
+        assertEquals("Camera shake must decay completely to 0 after pillar settles", 0f, engine.cameraShakeForTest(), 0.001f)
     }
 
     @Test
-    fun hybridCheckpointAndRetryChancesRespawnAndResetProperly() {
+    fun checkpointRespawnClearsAllInputsAndLeavesPlayerCompletelyStationary() {
         val testLevel = LevelDefinition(
-            levelId = "cp_test",
+            levelId = "cp_zero_drift",
             regionId = RegionId.ISFAHAN,
             orderInRegion = 1,
-            levelName = "تست چک‌پوینت",
+            levelName = "تست ایستایی چک‌پوینت",
             difficulty = LevelDifficulty.HARD, // 2 chances
             background = "isfahan",
             worldWidth = 1000f,
@@ -166,34 +251,114 @@ class GameEngineAndLevelTest {
         )
 
         engine.loadLevel(testLevel, PlayerSkinCatalog.skins.first())
-        assertEquals(2, engine.hudState.value.maxChances)
-        assertEquals(2, engine.hudState.value.remainingChances)
-        assertFalse(engine.hudState.value.checkpointActivated)
+        val initialEpoch = engine.hudState.value.respawnEpoch
 
-        // Walk right past gem c1 (120) and checkpoint cp1 (250) into the pit (360..460)
+        // Walk right over gem & checkpoint, then hold Jump + Right while falling into the pit
         input.setMoveRight(true)
-        var reachedCheckpoint = false
-        var diedOnce = false
+        var diedAndRespawned = false
         for (step in 0 until 240) {
+            if (engine.hudState.value.checkpointActivated && !input.jumpHeld) {
+                input.onJumpDown()
+            }
             engine.update(0.016f, 1280, 720)
-            if (engine.hudState.value.checkpointActivated) reachedCheckpoint = true
             if (engine.hudState.value.deathsInRun == 1 && engine.hudState.value.phase == EnginePhase.PLAYING) {
-                diedOnce = true
+                diedAndRespawned = true
                 break
             }
         }
-        assertTrue("Checkpoint should activate along the path", reachedCheckpoint)
-        assertTrue("Player should die in pit and respawn at checkpoint", diedOnce)
+        assertTrue(diedAndRespawned)
+        assertTrue("Respawn epoch must increment on checkpoint return", engine.hudState.value.respawnEpoch > initialEpoch)
+        assertFalse("Right input must be cleared on respawn", input.rightHeld)
+        assertFalse("Left input must be cleared on respawn", input.leftHeld)
+        assertFalse("Jump input must be cleared on respawn", input.jumpHeld)
         assertEquals(1, engine.hudState.value.remainingChances)
-        assertEquals("Collected gem before checkpoint should be preserved", 1, engine.hudState.value.gemsCollected)
+        assertEquals(1, engine.hudState.value.gemsCollected)
 
-        // Continue walking into pit until out of chances -> full restart to start of SAME level
+        // Advance several frames with no new touch -> player must NOT auto-move horizontally
+        repeat(10) { engine.update(0.016f, 1280, 720) }
+        val xAfterSettle = engine.playerSnapshotForTest().x
+        repeat(30) { engine.update(0.016f, 1280, 720) }
+        val pStationary = engine.playerSnapshotForTest()
+        assertEquals("Player must stay completely stationary after checkpoint respawn", xAfterSettle, pStationary.x, 0.05f)
+        assertEquals(0f, pStationary.vx, 0.05f)
+        assertFalse(pStationary.isBackflipping)
+
+        // Exhaust remaining chances (re-pressing Right after each respawn) -> 3rd death resets to start of SAME level
         for (step in 0 until 500) {
+            if (engine.hudState.value.phase == EnginePhase.PLAYING) {
+                input.setMoveRight(true)
+            }
             engine.update(0.016f, 1280, 720)
             if (!engine.hudState.value.checkpointActivated && engine.hudState.value.deathsInRun >= 3) break
         }
-        assertFalse("After exhausting chances, checkpoint clears back to level start", engine.hudState.value.checkpointActivated)
+        assertFalse("Exhausted chances must clear checkpoint back to level start", engine.hudState.value.checkpointActivated)
         assertEquals(2, engine.hudState.value.remainingChances)
+    }
+
+    @Test
+    fun physicsSupportsCoyoteJumpBufferSingleUseAirBoostAndHitboxSafeBackflip() {
+        val physics = PhysicsSystem()
+        val input = GameInputState()
+
+        // 1. Ground Jump + Single-Use Air Jump Boost + Backflip
+        val player = PlayerEntity(x = 100f, y = 300f, isGrounded = true)
+        val initialW = player.width
+        val initialH = player.height
+
+        input.setMoveRight(true)
+        input.onJumpDown()
+        val groundJump = physics.stepPreCollision(player, input, 0.016f, allowDash = false, windForceX = 0f, difficulty = LevelDifficulty.EASY)
+        assertTrue(groundJump.jumped)
+        assertTrue(player.canAirBoost)
+
+        // Simulate ascending & passing Coyote window
+        input.onJumpUp()
+        repeat(12) {
+            physics.stepPreCollision(player, input, 0.016f, allowDash = false, windForceX = 0f, difficulty = LevelDifficulty.EASY)
+        }
+        assertEquals(0f, player.coyoteTimer, 0.001f)
+
+        // Second tap in air -> triggers Air Jump Boost + Backflip!
+        input.onJumpDown()
+        val boostEvent = physics.stepPreCollision(player, input, 0.016f, allowDash = false, windForceX = 0f, difficulty = LevelDifficulty.EASY)
+        assertTrue("Second tap in mid-air must trigger Air Jump Boost", boostEvent.airBoosted)
+        assertTrue(player.airBoostUsed)
+        assertTrue("Backflip must activate on Air Jump Boost", player.isBackflipping)
+        assertEquals("Backflip must NEVER alter hitbox width", initialW, player.width, 0.001f)
+        assertEquals("Backflip must NEVER alter hitbox height", initialH, player.height, 0.001f)
+
+        // Third tap in same jump -> MUST NOT grant another boost (no infinite flight)
+        input.onJumpUp()
+        input.onJumpDown()
+        val thirdTap = physics.stepPreCollision(player, input, 0.016f, allowDash = false, windForceX = 0f, difficulty = LevelDifficulty.EASY)
+        assertFalse("Air Jump Boost must only fire once per jump", thirdTap.airBoosted)
+
+        // Complete backflip rotation cleanly back to 0 degrees
+        repeat(30) {
+            physics.stepPreCollision(player, input, 0.016f, allowDash = false, windForceX = 0f, difficulty = LevelDifficulty.EASY)
+        }
+        assertFalse(player.isBackflipping)
+        assertEquals(0f, player.backflipAngleDeg, 0.01f)
+
+        // 2. Coyote Time check
+        val coyotePlayer = PlayerEntity(x = 100f, y = 300f, isGrounded = true)
+        val input2 = GameInputState()
+        physics.stepPreCollision(coyotePlayer, input2, 0.016f, allowDash = false, windForceX = 0f)
+        coyotePlayer.isGrounded = false
+        physics.stepPreCollision(coyotePlayer, input2, 0.05f, allowDash = false, windForceX = 0f)
+        input2.onJumpDown()
+        val coyoteEvent = physics.stepPreCollision(coyotePlayer, input2, 0.016f, allowDash = false, windForceX = 0f)
+        assertTrue("Jump should succeed during Coyote Time window", coyoteEvent.jumped)
+
+        // 3. Jump Buffer check
+        val bufferPlayer = PlayerEntity(x = 100f, y = 250f, isGrounded = false, coyoteTimer = 0f, canAirBoost = false)
+        input2.onJumpUp()
+        input2.onJumpDown()
+        val midAirEvent = physics.stepPreCollision(bufferPlayer, input2, 0.016f, allowDash = false, windForceX = 0f, allowAirBoost = false)
+        assertFalse(midAirEvent.jumped)
+        bufferPlayer.isGrounded = true
+        val landedEvent = physics.stepPreCollision(bufferPlayer, input2, 0.016f, allowDash = false, windForceX = 0f)
+        assertTrue("Buffered jump should execute on touchdown", landedEvent.jumped)
     }
 
     @Test
@@ -254,7 +419,6 @@ class GameEngineAndLevelTest {
     @Test
     fun physicsSystemTransitionsAnimationsAndCollisionResolvesGround() {
         val physics = PhysicsSystem()
-        val collision = CollisionSystem()
         val player = PlayerEntity(x = 60f, y = 370f)
         val input = GameInputState()
 

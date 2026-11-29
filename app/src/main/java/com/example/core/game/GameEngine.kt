@@ -40,7 +40,9 @@ data class HudSnapshot(
     val windActive: Boolean = false,
     val checkpointActivated: Boolean = false,
     val remainingChances: Int = 3,
-    val maxChances: Int = 3
+    val maxChances: Int = 3,
+    val airBoostReady: Boolean = true,
+    val respawnEpoch: Int = 0
 )
 
 interface GameSessionListener {
@@ -62,6 +64,8 @@ class GameEngine(
     private var currentLevel: LevelDefinition? = null
     private var currentSkin: PlayerSkin = PlayerSkinCatalog.skins.first()
 
+    @Volatile var ambientEffectsEnabled: Boolean = true
+
     private val player = PlayerEntity()
     private var platforms = emptyList<PlatformRuntime>()
     private var traps = emptyList<TrapRuntime>()
@@ -76,6 +80,7 @@ class GameEngine(
     private var checkpointCollectedGemIds: Set<String> = emptySet()
     private var remainingChances: Int = 3
     private var maxChances: Int = 3
+    private var respawnEpoch: Int = 0
 
     private var phase: EnginePhase = EnginePhase.PLAYING
     private var worldTime: Float = 0f
@@ -107,7 +112,6 @@ class GameEngine(
             activeCheckpointY = null
             checkpointCollectedGemIds = emptySet()
             resetWorldStateLocked(fromCheckpoint = false)
-            input.clearAll()
             emitHudLocked()
         }
     }
@@ -130,7 +134,6 @@ class GameEngine(
             checkpointCollectedGemIds = emptySet()
             checkpoints.forEach { it.reset() }
             resetWorldStateLocked(fromCheckpoint = false)
-            input.clearAll()
             emitHudLocked()
         }
     }
@@ -191,7 +194,9 @@ class GameEngine(
         cameraX = (spawnX - 240f).coerceAtLeast(0f)
         activeWindForceX = 0f
         phase = EnginePhase.PLAYING
-        input.clearPendingPresses()
+        respawnEpoch++
+        // Guarantee completely stationary player with zero carried touches or buffered jumps
+        input.clearAll()
     }
 
     fun update(dt: Float, viewWidth: Int, viewHeight: Int) {
@@ -201,7 +206,7 @@ class GameEngine(
             worldTime += clampedDt
 
             if (cameraShake > 0f) {
-                cameraShake = (cameraShake - clampedDt * 26f).coerceAtLeast(0f)
+                cameraShake = (cameraShake - clampedDt * 28f).coerceAtLeast(0f)
             }
             updateParticlesLocked(clampedDt)
 
@@ -221,7 +226,6 @@ class GameEngine(
                             remainingChances--
                             resetWorldStateLocked(fromCheckpoint = true)
                         } else {
-                            // Out of checkpoint chances -> restart cleanly from start of THIS level
                             resetWorldStateLocked(fromCheckpoint = false)
                         }
                         emitHudLocked()
@@ -248,7 +252,7 @@ class GameEngine(
             for (p in platforms) p.update(clampedDt)
             for (c in collectibles) c.update(clampedDt)
 
-            // 3. Step player physics
+            // 3. Step player physics (supports Coyote Time, Jump Buffer, Air Jump Boost, Backflip)
             val prevX = player.x
             val prevY = player.y
             val physEvents = physics.stepPreCollision(
@@ -256,18 +260,24 @@ class GameEngine(
                 input = input,
                 dt = clampedDt,
                 allowDash = lvl.hasDash,
-                windForceX = activeWindForceX
+                windForceX = activeWindForceX,
+                difficulty = lvl.difficulty,
+                allowAirBoost = true
             )
             if (physEvents.jumped) {
                 soundEngine.playJump()
                 spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height, 6, 0xFFFFF8EE.toInt())
+            }
+            if (physEvents.airBoosted) {
+                soundEngine.playAirBoost()
+                spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height * 0.8f, 10, 0xFF4DD0E1.toInt())
             }
             if (physEvents.dashed) {
                 soundEngine.playDash()
                 spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height * 0.5f, 10, 0xFF00E5FF.toInt())
             }
 
-            // 4. Resolve collisions
+            // 4. Resolve collisions (always uses unrotated player hitbox)
             val activeExit = exit ?: return
             val outcome = collision.resolveWorldCollisions(
                 player = player,
@@ -292,7 +302,7 @@ class GameEngine(
                 }
             }
 
-            // 6. Update traps & exit reactions
+            // 6. Update traps & exit reactions (strict one-shot callbacks for telegraph/activation/impact)
             for (t in traps) {
                 t.update(
                     dt = clampedDt,
@@ -303,7 +313,12 @@ class GameEngine(
                     },
                     onTrapActivated = {
                         soundEngine.playTrapActivate()
-                        cameraShake = 4.0f
+                        cameraShake = maxOf(cameraShake, 2.2f)
+                    },
+                    onImpact = {
+                        soundEngine.playStoneImpact()
+                        cameraShake = 4.8f
+                        spawnDustBurst(t.x + t.width * 0.5f, t.y + t.height, 12, 0xFFE6CCB2.toInt())
                     }
                 )
             }
@@ -337,6 +352,8 @@ class GameEngine(
             if (outcome.reachedExit) {
                 phase = EnginePhase.VICTORY
                 player.animTime = 0f
+                player.isBackflipping = false
+                player.backflipAngleDeg = 0f
                 soundEngine.playVictory()
                 spawnDustBurst(activeExit.x + activeExit.width * 0.5f, activeExit.y + activeExit.height * 0.5f, 22, 0xFFFFCA3A.toInt())
                 emitHudLocked()
@@ -366,8 +383,11 @@ class GameEngine(
         phase = EnginePhase.DYING
         deathAnimTimer = 0.36f
         player.animTime = 0f
+        player.isBackflipping = false
+        player.backflipAngleDeg = 0f
         deathsInRun++
-        cameraShake = 9f
+        cameraShake = 8.5f
+        input.clearAll()
         soundEngine.playDeath()
         spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height * 0.5f, 18, 0xFFE63946.toInt())
         emitHudLocked()
@@ -396,10 +416,17 @@ class GameEngine(
                 windForceX = activeWindForceX,
                 worldTime = worldTime,
                 isDying = (phase == EnginePhase.DYING),
-                isVictory = (phase == EnginePhase.VICTORY)
+                isVictory = (phase == EnginePhase.VICTORY),
+                ambientEffectsEnabled = ambientEffectsEnabled
             )
         }
     }
+
+    /** Test-friendly helper to inspect current player physics position/velocity safely */
+    internal fun playerSnapshotForTest(): PlayerEntity = player.copy()
+
+    /** Test-friendly helper to inspect current camera shake intensity */
+    internal fun cameraShakeForTest(): Float = cameraShake
 
     private fun spawnDustBurst(cx: Float, cy: Float, count: Int, color: Int) {
         for (i in 0 until count) {
@@ -449,7 +476,9 @@ class GameEngine(
             windActive = kotlin.math.abs(activeWindForceX) > 20f,
             checkpointActivated = activeCheckpointX != null,
             remainingChances = remainingChances,
-            maxChances = maxChances
+            maxChances = maxChances,
+            airBoostReady = player.canAirBoost && !player.airBoostUsed,
+            respawnEpoch = respawnEpoch
         )
     }
 }

@@ -80,6 +80,7 @@ fun SettingsScreen(
     onMusicChange: (Boolean) -> Unit,
     onSfxChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
+    onAmbientEffectsChange: (Boolean) -> Unit,
     onControlScaleChange: (Float) -> Unit,
     onClaimBonusGems: () -> Unit,
     onPurchaseRemoveAds: () -> Unit,
@@ -97,7 +98,7 @@ fun SettingsScreen(
     ) {
         TopBarHeader(
             title = "تنظیمات و فروشگاه",
-            subtitle = "کنترل صدا، لرزش و امکانات کافه‌بازار / مایکت",
+            subtitle = "کنترل صدا، افکت محیطی، لرزش و امکانات کافه‌بازار / مایکت",
             onBack = onBack
         )
 
@@ -108,12 +109,13 @@ fun SettingsScreen(
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             GlassPanel(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                Text("صدا و کنترل", style = MaterialTheme.typography.titleLarge, color = SaffronGold)
-                Spacer(modifier = Modifier.height(10.dp))
+                Text("صدا، کنترل و گرافیک", style = MaterialTheme.typography.titleLarge, color = SaffronGold)
+                Spacer(modifier = Modifier.height(6.dp))
 
                 SettingToggleRow("موسیقی مناطق ایران", settings.musicEnabled, onMusicChange, "switch_music")
                 SettingToggleRow("افکت‌های صوتی بازی", settings.sfxEnabled, onSfxChange, "switch_sfx")
                 SettingToggleRow("لرزش دکمه‌های لمسی", settings.hapticsEnabled, onHapticsChange, "switch_haptics")
+                SettingToggleRow("جزئیات زنده محیط (پرندگان و افکت‌ها)", settings.ambientEffectsEnabled, onAmbientEffectsChange, "switch_ambient")
 
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
@@ -411,7 +413,7 @@ fun CharacterCustomizationScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Smart UX Action Bar (handles equipped, unlocked, buyable, or missing gems)
+                // Constant-height single action bar: NEVER resizes ArashLivePreview when locked!
                 when {
                     isInspectedEquipped -> {
                         PrimaryGameButton(
@@ -445,42 +447,49 @@ fun CharacterCustomizationScreen(
                         )
                     }
                     else -> {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = CrimsonTrap.copy(alpha = 0.16f),
-                                border = BorderStroke(1.dp, SaffronGold.copy(alpha = 0.55f)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "برای آزاد کردن این لباس به ${inspectedSkin.costGems} زمرد نیاز داری ($missingGems زمرد کم است). در مراحل یا با تبلیغ تشویقی زمرد جمع کن!",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = SandCream,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                                )
-                            }
-                            PrimaryGameButton(
-                                text = "کسب ۵ زمرد رایگان (تبلیغ تشویقی)",
-                                icon = Icons.Default.VideoLibrary,
-                                onClick = onClaimBonusGems,
-                                containerColor = SaffronGold,
-                                contentColor = MidnightBlue,
-                                modifier = Modifier.fillMaxWidth(),
-                                testTag = "skin_earn_gems_button"
-                            )
-                        }
+                        PrimaryGameButton(
+                            text = "کسب ۵ زمرد رایگان (نیاز به $missingGems زمرد بیشتر)",
+                            icon = Icons.Default.VideoLibrary,
+                            onClick = onClaimBonusGems,
+                            containerColor = SaffronGold,
+                            contentColor = MidnightBlue,
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "skin_earn_gems_button"
+                        )
                     }
                 }
             }
 
-            // Right: All 9 Regional Skins List (All selectable for live preview!)
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            // Right: Status Banner + All 9 Regional Skins List (Preview stays fixed on the left!)
+            Column(
                 modifier = Modifier
                     .weight(0.95f)
-                    .fillMaxHeight()
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(PlayerSkinCatalog.skins, key = { it.id }) { skin ->
+                if (!isInspectedUnlocked && missingGems > 0) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = CrimsonTrap.copy(alpha = 0.18f),
+                        border = BorderStroke(1.dp, SaffronGold.copy(alpha = 0.65f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "زمرد کافی نیست: برای «${inspectedSkin.nameFa}» به ${inspectedSkin.costGems} زمرد نیاز است ($missingGems زمرد کم دارید). در مراحل یا با تبلیغ تشویقی زمرد جمع کنید.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SandCream,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) {
+                    items(PlayerSkinCatalog.skins, key = { it.id }) { skin ->
                     val isUnlocked = unlockedSet.contains(skin.id) || skin.costGems == 0
                     val isEquipped = profile.selectedSkinId == skin.id
                     val isInspected = inspectedSkinId == skin.id
@@ -556,6 +565,7 @@ fun CharacterCustomizationScreen(
                         }
                     }
                 }
+            }
             }
         }
     }

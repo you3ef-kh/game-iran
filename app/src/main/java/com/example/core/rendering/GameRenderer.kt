@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import com.example.features.levels.LevelDefinition
 import com.example.features.levels.PlatformStyle
+import com.example.features.levels.StageVisualTheme
 import com.example.features.levels.TrapType
 import com.example.features.obstacles.CollectibleRuntime
 import com.example.features.obstacles.PlatformRuntime
@@ -51,7 +52,7 @@ class GameRenderer {
     private val rect = RectF()
     private val path = Path()
 
-    private var cachedSkyRegionId: RegionId? = null
+    private var cachedSkyTheme: StageVisualTheme? = null
     private var cachedSkyShader: LinearGradient? = null
 
     fun render(
@@ -72,21 +73,24 @@ class GameRenderer {
         windForceX: Float,
         worldTime: Float,
         isDying: Boolean,
-        isVictory: Boolean
+        isVictory: Boolean,
+        ambientEffectsEnabled: Boolean = true
     ) {
         if (viewWidth <= 0 || viewHeight <= 0) return
 
         val region = RegionCatalog.getById(level.regionId)
+        val theme = level.visualTheme
         val scale = viewHeight.toFloat() / level.worldHeight
         val visibleWorldWidth = viewWidth.toFloat() / scale
 
-        // 1. Sky Gradient Background
-        if (cachedSkyRegionId != region.id || cachedSkyShader == null) {
-            cachedSkyRegionId = region.id
+        // 1. Stage-tuned Sky Gradient Background
+        if (cachedSkyTheme != theme || cachedSkyShader == null) {
+            cachedSkyTheme = theme
+            val (topCol, botCol) = skyColorsForTheme(theme, region)
             cachedSkyShader = LinearGradient(
                 0f, 0f, 0f, viewHeight.toFloat(),
-                region.palette.skyTopColor,
-                region.palette.skyBottomColor,
+                topCol,
+                botCol,
                 Shader.TileMode.CLAMP
             )
         }
@@ -97,25 +101,34 @@ class GameRenderer {
         canvas.save()
         canvas.scale(scale, scale)
 
-        // 2. Deep Multi-Layer Iranian Cultural Parallax Backgrounds
-        drawParallaxLayers(canvas, region, cameraX, visibleWorldWidth, level.worldHeight, worldTime)
+        // 2. Deep Multi-Layer Stage-Specific Iranian Cultural Parallax + Ambient Life
+        drawParallaxLayers(
+            canvas = canvas,
+            region = region,
+            theme = theme,
+            cameraX = cameraX,
+            viewWorldW = visibleWorldWidth,
+            worldH = level.worldHeight,
+            worldTime = worldTime,
+            ambientEffectsEnabled = ambientEffectsEnabled
+        )
 
-        // 3. Camera + Shake
-        val shakeX = if (cameraShake > 0f) sin((worldTime * 90f).toDouble()).toFloat() * cameraShake else 0f
-        val shakeY = if (cameraShake > 0f) cos((worldTime * 75f).toDouble()).toFloat() * cameraShake else 0f
+        // 3. Camera + Controlled Shake
+        val shakeX = if (cameraShake > 0.05f) sin((worldTime * 90f).toDouble()).toFloat() * cameraShake else 0f
+        val shakeY = if (cameraShake > 0.05f) cos((worldTime * 75f).toDouble()).toFloat() * cameraShake else 0f
         canvas.translate(-cameraX + shakeX, shakeY)
 
-        // 4. Platforms with regional Iranian brickwork & tilework
+        // 4. Platforms with regional brickwork & tilework
         for (p in platforms) {
-            drawPlatform(canvas, p, region)
+            drawPlatform(canvas, p, region, theme)
         }
 
         // 5. Checkpoints (Persian Turquoise Lanterns)
         for (cp in checkpoints) {
-            drawCheckpointLantern(canvas, cp, worldTime)
+            drawCheckpointLantern(canvas, cp)
         }
 
-        // 6. Real Exit Portal (Persian Pointed Iwan Arch)
+        // 6. Real Exit Portal (Stage-Authentic Monument Gate)
         drawPortal(
             canvas = canvas,
             x = exit.x,
@@ -125,12 +138,13 @@ class GameRenderer {
             pulsePhase = exit.pulsePhase,
             isFake = false,
             shimmer = 0f,
-            region = region
+            region = region,
+            theme = theme
         )
 
-        // 7. Traps with Fair Telegraph Cues & Cultural Architecture
+        // 7. Traps with Multi-Stage Fair Warnings & Landmark-Specific Architecture
         for (t in traps) {
-            drawTrap(canvas, t, region, worldTime)
+            drawTrap(canvas, t, region, theme, worldTime)
         }
 
         // 8. Collectibles (Turquoise Gems)
@@ -140,7 +154,7 @@ class GameRenderer {
             }
         }
 
-        // 9. Player Character (Arash)
+        // 9. Player Character (Arash) with Backflip support
         val animState = when {
             isDying -> PlayerAnimState.DEATH
             isVictory -> PlayerAnimState.VICTORY
@@ -156,10 +170,12 @@ class GameRenderer {
             animState = animState,
             animTime = player.animTime,
             skin = skin,
-            dashActive = player.dashTimer > 0f
+            dashActive = player.dashTimer > 0f,
+            backflipAngleDeg = player.backflipAngleDeg,
+            isBackflipping = player.isBackflipping
         )
 
-        // 10. Particles
+        // 10. Gameplay Particles
         for (pt in particles) {
             if (pt.life > 0f) {
                 val alpha = ((pt.life / pt.maxLife) * 255).toInt().coerceIn(0, 255)
@@ -170,7 +186,7 @@ class GameRenderer {
             }
         }
 
-        // 11. Wind Gust Streaks
+        // 11. Wind Gust Streaks (Yazd)
         if (abs(windForceX) > 20f) {
             drawWindStreaks(canvas, cameraX, visibleWorldWidth, level.worldHeight, windForceX, worldTime)
         }
@@ -178,37 +194,74 @@ class GameRenderer {
         canvas.restore()
     }
 
+    private fun skyColorsForTheme(theme: StageVisualTheme, region: RegionInfo): Pair<Int, Int> {
+        return when (theme) {
+            StageVisualTheme.SHIRAZ_BAGH_ERAM -> 0xFF1A4B5C.toInt() to 0xFF76B7A7.toInt()
+            StageVisualTheme.SHIRAZ_DARVAZEH_QURAN -> 0xFF1F3B61.toInt() to 0xFFE89B75.toInt()
+            StageVisualTheme.SHIRAZ_HAFEZIEH -> 0xFF2B183D.toInt() to 0xFFC86D88.toInt()
+            StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> 0xFF3E2232.toInt() to 0xFFE39C5D.toInt()
+            StageVisualTheme.YAZD_MUD_ALLEYS -> 0xFF5D2A1F.toInt() to 0xFFD9874E.toInt()
+            StageVisualTheme.YAZD_BADGIR_SKYLINE -> 0xFF6B2D26.toInt() to 0xFFE07A3C.toInt()
+            StageVisualTheme.YAZD_DESERT_MIRAGE -> 0xFF8C3B22.toInt() to 0xFFF4BD68.toInt()
+            StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> 0xFF0D445E.toInt() to 0xFF47A1B3.toInt()
+            StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> 0xFF2D2532.toInt() to 0xFF8C6147.toInt()
+            StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> region.palette.skyTopColor to region.palette.skyBottomColor
+        }
+    }
+
     private fun drawParallaxLayers(
         canvas: Canvas,
         region: RegionInfo,
+        theme: StageVisualTheme,
         cameraX: Float,
         viewWorldW: Float,
         worldH: Float,
-        worldTime: Float
+        worldTime: Float,
+        ambientEffectsEnabled: Boolean
     ) {
-        // Warm sun / moon glow
-        fillPaint.color = Color.argb(55, 255, 232, 163)
-        canvas.drawCircle(viewWorldW * 0.78f - cameraX * 0.04f, 108f, 56f, fillPaint)
+        // Sun / Moon glow
+        val sunX = viewWorldW * 0.78f - cameraX * 0.04f
+        val sunY = if (theme == StageVisualTheme.SHIRAZ_HAFEZIEH) 128f else 102f
+        fillPaint.color = Color.argb(52, 255, 232, 163)
+        canvas.drawCircle(sunX, sunY, 58f, fillPaint)
         fillPaint.color = Color.argb(145, 255, 240, 190)
-        canvas.drawCircle(viewWorldW * 0.78f - cameraX * 0.04f, 108f, 34f, fillPaint)
+        canvas.drawCircle(sunX, sunY, 34f, fillPaint)
 
-        // Far mountains / desert dunes (0.14x parallax)
+        // Drifting Clouds (if ambient enabled)
+        if (ambientEffectsEnabled) {
+            drawClouds(canvas, theme, cameraX, viewWorldW, worldTime)
+        }
+
+        // Far Mountain / Dune Layer (0.14x parallax)
         val mountainShift = -(cameraX * 0.14f) % 440f
-        fillPaint.color = region.palette.farMountainColor
+        fillPaint.color = when (theme) {
+            StageVisualTheme.SHIRAZ_BAGH_ERAM -> 0xFF265C61.toInt()
+            StageVisualTheme.SHIRAZ_DARVAZEH_QURAN -> 0xFF454E6E.toInt()
+            StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> 0xFF633A40.toInt()
+            StageVisualTheme.SHIRAZ_HAFEZIEH -> 0xFF4B2852.toInt()
+            else -> region.palette.farMountainColor
+        }
         var mx = mountainShift - 440f
         while (mx < viewWorldW + 440f) {
             path.reset()
             if (region.id == RegionId.YAZD) {
-                // Smooth desert dunes
                 path.moveTo(mx, worldH)
-                path.quadTo(mx + 120f, worldH - 160f, mx + 230f, worldH - 95f)
-                path.quadTo(mx + 340f, worldH - 190f, mx + 440f, worldH - 80f)
+                path.quadTo(mx + 120f, worldH - 155f, mx + 230f, worldH - 92f)
+                path.quadTo(mx + 340f, worldH - 185f, mx + 440f, worldH - 78f)
+                path.lineTo(mx + 440f, worldH)
+            } else if (theme == StageVisualTheme.SHIRAZ_DARVAZEH_QURAN) {
+                // Steep Allahu Akbar twin mountain pass framing the gate
+                path.moveTo(mx, worldH)
+                path.lineTo(mx + 115f, worldH - 235f)
+                path.lineTo(mx + 220f, worldH - 110f)
+                path.lineTo(mx + 330f, worldH - 245f)
+                path.lineTo(mx + 440f, worldH - 120f)
                 path.lineTo(mx + 440f, worldH)
             } else {
                 path.moveTo(mx, worldH)
-                path.lineTo(mx + 135f, worldH - 185f)
-                path.lineTo(mx + 285f, worldH - 115f)
-                path.lineTo(mx + 440f, worldH - 210f)
+                path.lineTo(mx + 135f, worldH - 180f)
+                path.lineTo(mx + 285f, worldH - 112f)
+                path.lineTo(mx + 440f, worldH - 205f)
                 path.lineTo(mx + 440f, worldH)
             }
             path.close()
@@ -216,129 +269,471 @@ class GameRenderer {
             mx += 440f
         }
 
-        // Mid Cultural Landmarks (0.34x parallax)
-        val midShift = -(cameraX * 0.34f) % 520f
-        var lx = midShift - 520f
-        while (lx < viewWorldW + 520f) {
-            when (region.id) {
-                RegionId.ISFAHAN -> drawIsfahanSilhouette(canvas, lx, worldH, region.palette.nearAccentColor, worldTime)
-                RegionId.YAZD -> drawYazdSilhouette(canvas, lx, worldH, region.palette.nearAccentColor)
-                else -> drawShirazSilhouette(canvas, lx, worldH, region.palette.nearAccentColor)
+        // Mid Cultural Landmark Silhouettes (0.34x parallax) - DISTINCT per stage!
+        val midShift = -(cameraX * 0.34f) % 540f
+        var lx = midShift - 540f
+        while (lx < viewWorldW + 540f) {
+            when (theme) {
+                StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> drawIsfahanNaqshEJahan(canvas, lx, worldH, region.palette.nearAccentColor)
+                StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> drawIsfahanBridgeRiver(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
+                StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> drawIsfahanBazaar(canvas, lx, worldH, region.palette.nearAccentColor, worldTime, ambientEffectsEnabled)
+                StageVisualTheme.YAZD_MUD_ALLEYS -> drawYazdMudAlleys(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
+                StageVisualTheme.YAZD_BADGIR_SKYLINE -> drawYazdBadgirs(canvas, lx, worldH, region.palette.nearAccentColor, worldTime, ambientEffectsEnabled)
+                StageVisualTheme.YAZD_DESERT_MIRAGE -> drawYazdDesertMirage(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
+                StageVisualTheme.SHIRAZ_BAGH_ERAM -> drawShirazBaghEram(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
+                StageVisualTheme.SHIRAZ_DARVAZEH_QURAN -> drawShirazDarvazehQuran(canvas, lx, worldH)
+                StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> drawShirazPersepolis(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
+                StageVisualTheme.SHIRAZ_HAFEZIEH -> drawShirazHafezieh(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
             }
-            lx += 520f
+            lx += 540f
         }
 
-        // Ambient floating motes
-        fillPaint.color = Color.argb(55, 255, 248, 220)
-        for (i in 0..8) {
-            val px = ((i * 137f + worldTime * 22f) % (viewWorldW + 80f)) - 40f
-            val py = 70f + (i * 53f) % (worldH - 120f) + sin((worldTime * 2f + i).toDouble()).toFloat() * 8f
-            canvas.drawCircle(px, py, 2.3f, fillPaint)
+        // Lightweight Ambient Foreground/Sky Life (Zero gameplay interaction)
+        if (ambientEffectsEnabled) {
+            drawAmbientEffects(canvas, theme, cameraX, viewWorldW, worldH, worldTime)
         }
     }
 
-    private fun drawIsfahanSilhouette(canvas: Canvas, x: Float, worldH: Float, accentColor: Int, worldTime: Float) {
-        val baseY = worldH - 26f
-        // Zayandeh Rud river shimmer strip
-        fillPaint.color = Color.argb(115, 0, 168, 181)
-        canvas.drawRect(x, baseY - 14f, x + 520f, baseY + 26f, fillPaint)
+    private fun drawClouds(canvas: Canvas, theme: StageVisualTheme, cameraX: Float, viewWorldW: Float, worldTime: Float) {
+        val alpha = if (theme == StageVisualTheme.ISFAHAN_BAZAAR_ARCHES) 18 else 42
+        fillPaint.color = Color.argb(alpha, 255, 250, 240)
+        for (i in 0..3) {
+            val cx = ((i * 290f + worldTime * (10f + i * 2.5f) - cameraX * 0.08f) % (viewWorldW + 200f) + (viewWorldW + 200f)) % (viewWorldW + 200f) - 100f
+            val cy = 58f + (i % 2) * 34f
+            canvas.drawCircle(cx, cy, 22f, fillPaint)
+            canvas.drawCircle(cx + 22f, cy - 5f, 26f, fillPaint)
+            canvas.drawCircle(cx + 46f, cy + 2f, 20f, fillPaint)
+        }
+    }
 
-        // Si-o-se-pol / Khaju Bridge two-tier arches
-        fillPaint.color = Color.argb(185, 16, 62, 82)
-        canvas.drawRect(x + 15f, baseY - 102f, x + 285f, baseY - 6f, fillPaint)
-        fillPaint.color = Color.argb(145, 42, 138, 160)
-        for (a in 0..4) {
-            val ax = x + 30f + a * 50f
-            // Lower wide pointed arch
-            rect.set(ax, baseY - 62f, ax + 34f, baseY - 6f)
-            canvas.drawRoundRect(rect, 17f, 17f, fillPaint)
-            // Upper gallery arch
-            rect.set(ax + 6f, baseY - 94f, ax + 28f, baseY - 68f)
-            canvas.drawRoundRect(rect, 11f, 11f, fillPaint)
+    private fun drawAmbientEffects(
+        canvas: Canvas,
+        theme: StageVisualTheme,
+        cameraX: Float,
+        viewWorldW: Float,
+        worldH: Float,
+        worldTime: Float
+    ) {
+        // Birds in outdoor Shiraz / Isfahan skies
+        if (theme in listOf(
+                StageVisualTheme.SHIRAZ_HAFEZIEH,
+                StageVisualTheme.SHIRAZ_BAGH_ERAM,
+                StageVisualTheme.SHIRAZ_DARVAZEH_QURAN,
+                StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID,
+                StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN,
+                StageVisualTheme.ISFAHAN_BRIDGE_RIVER
+            )
+        ) {
+            strokePaint.color = Color.argb(145, 28, 32, 42)
+            strokePaint.strokeWidth = 2.0f
+            for (b in 0..4) {
+                val bx = ((b * 240f + worldTime * (34f + b * 5f) - cameraX * 0.16f) % (viewWorldW + 140f) + (viewWorldW + 140f)) % (viewWorldW + 140f) - 70f
+                val by = 78f + (b % 3) * 38f + sin((worldTime * 2.1f + b).toDouble()).toFloat() * 10f
+                val flap = sin((worldTime * 9.5f + b * 1.4f).toDouble()).toFloat() * 5.5f
+                canvas.drawLine(bx - 8f, by + flap, bx, by, strokePaint)
+                canvas.drawLine(bx, by, bx + 8f, by + flap, strokePaint)
+            }
         }
 
-        // Naqsh-e Jahan Turquoise Onion Dome + Gold Finial + Twin Minarets
+        // Butterflies / drifting petals in Bagh-e Eram & Hafezieh
+        if (theme == StageVisualTheme.SHIRAZ_BAGH_ERAM || theme == StageVisualTheme.SHIRAZ_HAFEZIEH) {
+            for (i in 0..4) {
+                val fx = ((i * 210f + worldTime * 26f - cameraX * 0.25f) % (viewWorldW + 100f) + (viewWorldW + 100f)) % (viewWorldW + 100f) - 50f
+                val fy = worldH - 180f + sin((worldTime * 3.4f + i * 1.8f).toDouble()).toFloat() * 34f
+                val wing = abs(sin((worldTime * 14f + i).toDouble()).toFloat()) * 4.5f + 1.5f
+                fillPaint.color = if (theme == StageVisualTheme.SHIRAZ_BAGH_ERAM) Color.argb(185, 255, 214, 102) else Color.argb(175, 255, 166, 193)
+                canvas.drawOval(fx - wing, fy - 3f, fx, fy + 3f, fillPaint)
+                canvas.drawOval(fx, fy - 3f, fx + wing, fy + 3f, fillPaint)
+            }
+        }
+
+        // Yazd desert dust motes & gentle wind ribbons
+        if (theme == StageVisualTheme.YAZD_MUD_ALLEYS ||
+            theme == StageVisualTheme.YAZD_BADGIR_SKYLINE ||
+            theme == StageVisualTheme.YAZD_DESERT_MIRAGE
+        ) {
+            fillPaint.color = Color.argb(72, 255, 224, 165)
+            for (d in 0..8) {
+                val dx = ((d * 145f - worldTime * 48f - cameraX * 0.2f) % (viewWorldW + 90f) + (viewWorldW + 90f)) % (viewWorldW + 90f) - 45f
+                val dy = 110f + (d * 47f) % (worldH - 150f) + sin((worldTime * 2.3f + d).toDouble()).toFloat() * 7f
+                canvas.drawCircle(dx, dy, 2.2f, fillPaint)
+            }
+            strokePaint.color = Color.argb(55, 255, 232, 185)
+            strokePaint.strokeWidth = 1.6f
+            for (r in 0..2) {
+                val rx = ((r * 380f - worldTime * 140f) % (viewWorldW + 160f) + (viewWorldW + 160f)) % (viewWorldW + 160f) - 80f
+                val ry = 135f + r * 85f
+                canvas.drawLine(rx, ry, rx + 62f, ry + sin((worldTime * 4f + r).toDouble()).toFloat() * 5f, strokePaint)
+            }
+        } else {
+            // Subtle sunlit motes for non-desert scenes
+            fillPaint.color = Color.argb(46, 255, 248, 220)
+            for (i in 0..6) {
+                val px = ((i * 170f + worldTime * 18f) % (viewWorldW + 80f)) - 40f
+                val py = 80f + (i * 53f) % (worldH - 140f) + sin((worldTime * 1.8f + i).toDouble()).toFloat() * 7f
+                canvas.drawCircle(px, py, 2.1f, fillPaint)
+            }
+        }
+    }
+
+    // --- ISFAHAN LANDMARKS ---
+
+    private fun drawIsfahanNaqshEJahan(canvas: Canvas, x: Float, worldH: Float, accentColor: Int) {
+        val baseY = worldH - 22f
+        // Two-tier Naghsh-e Jahan Bazaar Arcades + Ali Qapu Veranda
+        fillPaint.color = Color.argb(180, 14, 52, 70)
+        canvas.drawRect(x + 18f, baseY - 118f, x + 210f, baseY, fillPaint)
+        // Ali Qapu wooden columned talar
+        fillPaint.color = Color.argb(195, 110, 68, 36)
+        canvas.drawRect(x + 42f, baseY - 142f, x + 186f, baseY - 128f, fillPaint)
+        for (c in 0..4) {
+            canvas.drawRect(x + 54f + c * 28f, baseY - 128f, x + 60f + c * 28f, baseY - 76f, fillPaint)
+        }
+        // Imam Mosque Turquoise Onion Dome + Twin Minarets
         fillPaint.color = Color.argb(190, 14, 52, 70)
-        canvas.drawRect(x + 336f, baseY - 122f, x + 436f, baseY - 6f, fillPaint)
-        // Turquoise dome
+        canvas.drawRect(x + 295f, baseY - 126f, x + 415f, baseY, fillPaint)
         fillPaint.color = accentColor
-        fillPaint.alpha = 165
-        canvas.drawCircle(x + 386f, baseY - 134f, 44f, fillPaint)
-        // Dome gold spire
+        fillPaint.alpha = 185
+        canvas.drawCircle(x + 355f, baseY - 142f, 46f, fillPaint)
         fillPaint.alpha = 255
         fillPaint.color = 0xFFFFCA3A.toInt()
-        canvas.drawRect(x + 384f, baseY - 194f, x + 388f, baseY - 175f, fillPaint)
-        // Twin minarets with balconies
+        canvas.drawRect(x + 353f, baseY - 204f, x + 357f, baseY - 185f, fillPaint)
         fillPaint.color = Color.argb(190, 14, 52, 70)
-        canvas.drawRect(x + 312f, baseY - 182f, x + 328f, baseY - 6f, fillPaint)
-        canvas.drawRect(x + 444f, baseY - 182f, x + 460f, baseY - 6f, fillPaint)
+        canvas.drawRect(x + 270f, baseY - 190f, x + 286f, baseY, fillPaint)
+        canvas.drawRect(x + 424f, baseY - 190f, x + 440f, baseY, fillPaint)
         fillPaint.color = accentColor
-        fillPaint.alpha = 180
-        canvas.drawRect(x + 308f, baseY - 166f, x + 332f, baseY - 158f, fillPaint)
-        canvas.drawRect(x + 440f, baseY - 166f, x + 464f, baseY - 158f, fillPaint)
-        fillPaint.alpha = 255
+        canvas.drawRect(x + 266f, baseY - 172f, x + 290f, baseY - 164f, fillPaint)
+        canvas.drawRect(x + 420f, baseY - 172f, x + 444f, baseY - 164f, fillPaint)
     }
 
-    private fun drawYazdSilhouette(canvas: Canvas, x: Float, worldH: Float, accentColor: Int) {
+    private fun drawIsfahanBridgeRiver(canvas: Canvas, x: Float, worldH: Float, worldTime: Float, ambient: Boolean) {
         val baseY = worldH - 22f
-        // Adobe mud-brick skyline
-        fillPaint.color = Color.argb(185, 102, 48, 28)
-        canvas.drawRect(x + 20f, baseY - 82f, x + 225f, baseY, fillPaint)
-        canvas.drawRect(x + 245f, baseY - 102f, x + 475f, baseY, fillPaint)
-        // Mud-brick domes (Ab Anbar / rooftops)
-        canvas.drawCircle(x + 175f, baseY - 82f, 34f, fillPaint)
-        canvas.drawCircle(x + 415f, baseY - 102f, 38f, fillPaint)
-
-        // Authentic Tall Yazd Badgirs (Windcatchers) with vertical air-vent louvers
-        canvas.drawRect(x + 62f, baseY - 188f, x + 126f, baseY - 82f, fillPaint)
-        canvas.drawRect(x + 295f, baseY - 210f, x + 365f, baseY - 102f, fillPaint)
-        // Crown eaves
-        canvas.drawRect(x + 56f, baseY - 194f, x + 132f, baseY - 184f, fillPaint)
-        canvas.drawRect(x + 288f, baseY - 216f, x + 372f, baseY - 206f, fillPaint)
-
-        fillPaint.color = accentColor
-        fillPaint.alpha = 135
-        for (slot in 0..3) {
-            canvas.drawRect(x + 69f + slot * 14f, baseY - 178f, x + 76f + slot * 14f, baseY - 105f, fillPaint)
-            canvas.drawRect(x + 303f + slot * 15f, baseY - 200f, x + 311f + slot * 15f, baseY - 122f, fillPaint)
+        // Zayandeh Rud river with gentle ripple highlights
+        fillPaint.color = Color.argb(135, 0, 148, 168)
+        canvas.drawRect(x, baseY - 22f, x + 540f, baseY + 24f, fillPaint)
+        if (ambient) {
+            strokePaint.color = Color.argb(110, 180, 248, 255)
+            strokePaint.strokeWidth = 2f
+            for (r in 0..4) {
+                val rx = x + 30f + r * 102f + sin((worldTime * 2f + r).toDouble()).toFloat() * 12f
+                canvas.drawLine(rx, baseY - 10f + (r % 2) * 8f, rx + 36f, baseY - 10f + (r % 2) * 8f, strokePaint)
+            }
         }
+        // Full-span Si-o-se-pol / Khaju Bridge with double-tier arches & central pavilion
+        fillPaint.color = Color.argb(195, 22, 66, 86)
+        canvas.drawRect(x + 10f, baseY - 118f, x + 520f, baseY - 12f, fillPaint)
+        fillPaint.color = Color.argb(145, 58, 152, 174)
+        for (a in 0..7) {
+            val ax = x + 26f + a * 62f
+            rect.set(ax, baseY - 68f, ax + 38f, baseY - 12f)
+            canvas.drawRoundRect(rect, 19f, 19f, fillPaint)
+            rect.set(ax + 7f, baseY - 104f, ax + 31f, baseY - 76f)
+            canvas.drawRoundRect(rect, 12f, 12f, fillPaint)
+        }
+        // Central Khaju octagonal bridge pavilion
+        fillPaint.color = 0xFFF4A261.toInt()
+        fillPaint.alpha = 155
+        canvas.drawRect(x + 235f, baseY - 144f, x + 295f, baseY - 118f, fillPaint)
         fillPaint.alpha = 255
     }
 
-    private fun drawShirazSilhouette(canvas: Canvas, x: Float, worldH: Float, accentColor: Int) {
-        val baseY = worldH - 24f
-        // Persepolis Limestone Terrace & Fluted Columns with Double-Bull Capitals
-        fillPaint.color = Color.argb(175, 58, 34, 72)
-        canvas.drawRect(x + 25f, baseY - 36f, x + 260f, baseY, fillPaint)
-        for (c in 0..2) {
-            val cx = x + 52f + c * 68f
-            canvas.drawRect(cx, baseY - 176f, cx + 24f, baseY - 36f, fillPaint)
-            // Capital & base
-            canvas.drawRect(cx - 10f, baseY - 190f, cx + 34f, baseY - 174f, fillPaint)
-            canvas.drawRect(cx - 6f, baseY - 46f, cx + 30f, baseY - 36f, fillPaint)
+    private fun drawIsfahanBazaar(canvas: Canvas, x: Float, worldH: Float, accentColor: Int, worldTime: Float, ambient: Boolean) {
+        val baseY = worldH - 20f
+        fillPaint.color = Color.argb(185, 76, 52, 42)
+        canvas.drawRect(x + 12f, baseY - 125f, x + 520f, baseY, fillPaint)
+        // Row of Bazaar brick vaults & sunlit oculus shafts
+        for (i in 0..3) {
+            val bx = x + 78f + i * 124f
+            fillPaint.color = Color.argb(195, 96, 66, 50)
+            canvas.drawCircle(bx, baseY - 125f, 44f, fillPaint)
+            // Skylight sunbeam
+            if (ambient) {
+                val beamAlpha = (28 + sin((worldTime * 1.3f + i).toDouble()).toFloat() * 10f).toInt().coerceIn(14, 42)
+                fillPaint.color = Color.argb(beamAlpha, 255, 230, 170)
+                path.reset()
+                path.moveTo(bx - 8f, baseY - 165f)
+                path.lineTo(bx + 8f, baseY - 165f)
+                path.lineTo(bx + 42f, baseY)
+                path.lineTo(bx - 42f, baseY)
+                path.close()
+                canvas.drawPath(path, fillPaint)
+            }
+            // Recessed arched shop iwan
+            fillPaint.color = accentColor
+            fillPaint.alpha = 95
+            rect.set(bx - 28f, baseY - 82f, bx + 28f, baseY - 6f)
+            canvas.drawRoundRect(rect, 28f, 28f, fillPaint)
+            fillPaint.alpha = 255
         }
-        // Bagh-e Eram Cypresses (Sarv) & Hafezieh octagonal pavilion silhouette
-        fillPaint.color = accentColor
-        fillPaint.alpha = 145
-        for (t in 0..1) {
-            val tx = x + 325f + t * 92f
+    }
+
+    // --- YAZD LANDMARKS ---
+
+    private fun drawYazdMudAlleys(canvas: Canvas, x: Float, worldH: Float, worldTime: Float, ambient: Boolean) {
+        val baseY = worldH - 20f
+        // Adobe mud-brick alley houses + overhead Sabat arch bridge
+        fillPaint.color = Color.argb(190, 118, 62, 34)
+        canvas.drawRect(x + 16f, baseY - 135f, x + 185f, baseY, fillPaint)
+        canvas.drawRect(x + 285f, baseY - 148f, x + 495f, baseY, fillPaint)
+        // Overhead Sabat arched alley tunnel
+        canvas.drawRect(x + 175f, baseY - 122f, x + 295f, baseY - 72f, fillPaint)
+        fillPaint.color = Color.argb(135, 224, 132, 74)
+        rect.set(x + 195f, baseY - 78f, x + 275f, baseY)
+        canvas.drawRoundRect(rect, 38f, 38f, fillPaint)
+        // Mud-brick domes & recessed wooden doorway
+        fillPaint.color = Color.argb(190, 118, 62, 34)
+        canvas.drawCircle(x + 100f, baseY - 135f, 36f, fillPaint)
+        canvas.drawCircle(x + 410f, baseY - 148f, 40f, fillPaint)
+        // Swaying alley lantern / cloth banner
+        if (ambient) {
+            val sway = sin((worldTime * 3.2f).toDouble()).toFloat() * 8f
+            fillPaint.color = 0xFFE63946.toInt()
+            fillPaint.alpha = 180
             path.reset()
-            path.moveTo(tx, baseY - 172f)
-            path.quadTo(tx + 28f, baseY - 92f, tx + 18f, baseY)
-            path.lineTo(tx - 18f, baseY)
-            path.quadTo(tx - 28f, baseY - 92f, tx, baseY - 172f)
+            path.moveTo(x + 235f, baseY - 72f)
+            path.lineTo(x + 247f, baseY - 72f)
+            path.lineTo(x + 245f + sway, baseY - 46f)
+            path.lineTo(x + 237f + sway, baseY - 46f)
+            path.close()
+            canvas.drawPath(path, fillPaint)
+            fillPaint.alpha = 255
+        }
+    }
+
+    private fun drawYazdBadgirs(canvas: Canvas, x: Float, worldH: Float, accentColor: Int, worldTime: Float, ambient: Boolean) {
+        val baseY = worldH - 22f
+        fillPaint.color = Color.argb(190, 102, 48, 28)
+        canvas.drawRect(x + 20f, baseY - 86f, x + 225f, baseY, fillPaint)
+        canvas.drawRect(x + 245f, baseY - 104f, x + 495f, baseY, fillPaint)
+        canvas.drawCircle(x + 175f, baseY - 86f, 34f, fillPaint)
+        canvas.drawCircle(x + 435f, baseY - 104f, 38f, fillPaint)
+
+        // Tall Yazd Badgirs (Windcatchers) with louvers & timber crossbars
+        canvas.drawRect(x + 58f, baseY - 196f, x + 128f, baseY - 86f, fillPaint)
+        canvas.drawRect(x + 295f, baseY - 220f, x + 372f, baseY - 104f, fillPaint)
+        canvas.drawRect(x + 52f, baseY - 202f, x + 134f, baseY - 192f, fillPaint)
+        canvas.drawRect(x + 288f, baseY - 226f, x + 379f, baseY - 216f, fillPaint)
+
+        fillPaint.color = accentColor
+        fillPaint.alpha = 140
+        for (slot in 0..3) {
+            canvas.drawRect(x + 66f + slot * 15f, baseY - 186f, x + 74f + slot * 15f, baseY - 108f, fillPaint)
+            canvas.drawRect(x + 304f + slot * 16f, baseY - 210f, x + 313f + slot * 16f, baseY - 124f, fillPaint)
+        }
+        fillPaint.alpha = 255
+
+        // Gentle wind banners fluttering off Badgir crown
+        if (ambient) {
+            val flutter = sin((worldTime * 6.5f).toDouble()).toFloat() * 7f
+            fillPaint.color = 0xFFFFCA3A.toInt()
+            path.reset()
+            path.moveTo(x + 288f, baseY - 220f)
+            path.lineTo(x + 260f, baseY - 216f + flutter)
+            path.lineTo(x + 264f, baseY - 208f + flutter)
+            path.lineTo(x + 288f, baseY - 212f)
             path.close()
             canvas.drawPath(path, fillPaint)
         }
-        fillPaint.alpha = 255
     }
 
-    private fun drawPlatform(canvas: Canvas, p: PlatformRuntime, region: RegionInfo) {
+    private fun drawYazdDesertMirage(canvas: Canvas, x: Float, worldH: Float, worldTime: Float, ambient: Boolean) {
+        val baseY = worldH - 18f
+        // Ab Anbar water reservoir dome flanked by twin Badgirs
+        fillPaint.color = Color.argb(185, 118, 56, 30)
+        canvas.drawCircle(x + 245f, baseY - 62f, 64f, fillPaint)
+        canvas.drawRect(x + 175f, baseY - 64f, x + 315f, baseY, fillPaint)
+        // Twin Badgirs
+        canvas.drawRect(x + 115f, baseY - 168f, x + 158f, baseY, fillPaint)
+        canvas.drawRect(x + 332f, baseY - 168f, x + 375f, baseY, fillPaint)
+        fillPaint.color = 0xFFF4A261.toInt()
+        fillPaint.alpha = 140
+        for (s in 0..2) {
+            canvas.drawRect(x + 121f + s * 12f, baseY - 158f, x + 127f + s * 12f, baseY - 82f, fillPaint)
+            canvas.drawRect(x + 338f + s * 12f, baseY - 158f, x + 344f + s * 12f, baseY - 82f, fillPaint)
+        }
+        fillPaint.alpha = 255
+        // Heat mirage shimmer band near horizon
+        if (ambient) {
+            val shimmer = (sin((worldTime * 3.5f).toDouble()).toFloat() * 14f + 38f).toInt()
+            fillPaint.color = Color.argb(shimmer, 255, 245, 200)
+            canvas.drawRect(x, baseY - 26f, x + 540f, baseY - 10f, fillPaint)
+        }
+    }
+
+    // --- SHIRAZ LANDMARKS (ALL 4 COMPLETELY DISTINCT!) ---
+
+    private fun drawShirazBaghEram(canvas: Canvas, x: Float, worldH: Float, worldTime: Float, ambient: Boolean) {
+        val baseY = worldH - 22f
+        // Reflecting Garden Pond (Howz) with gentle water ripples
+        fillPaint.color = Color.argb(150, 28, 138, 148)
+        canvas.drawRect(x + 20f, baseY - 16f, x + 510f, baseY + 20f, fillPaint)
+        if (ambient) {
+            strokePaint.color = Color.argb(115, 195, 250, 240)
+            strokePaint.strokeWidth = 1.8f
+            for (r in 0..3) {
+                val rx = x + 75f + r * 115f + sin((worldTime * 2.2f + r).toDouble()).toFloat() * 9f
+                canvas.drawLine(rx, baseY - 8f, rx + 34f, baseY - 8f, strokePaint)
+            }
+        }
+
+        // Eram Garden 3-Tier Qajar Pavilion (Emarat) with arched balcony & central pediment
+        fillPaint.color = Color.argb(200, 214, 186, 146)
+        canvas.drawRect(x + 150f, baseY - 122f, x + 370f, baseY - 16f, fillPaint)
+        // Turquoise/floral tiled pediment crown
+        fillPaint.color = 0xFF2A9D8F.toInt()
+        path.reset()
+        path.moveTo(x + 195f, baseY - 122f)
+        path.quadTo(x + 260f, baseY - 164f, x + 325f, baseY - 122f)
+        path.close()
+        canvas.drawPath(path, fillPaint)
+        // Arched gallery columns
+        fillPaint.color = Color.argb(185, 36, 58, 72)
+        for (a in 0..4) {
+            val ax = x + 168f + a * 39f
+            rect.set(ax, baseY - 102f, ax + 24f, baseY - 62f)
+            canvas.drawRoundRect(rect, 12f, 12f, fillPaint)
+            rect.set(ax, baseY - 54f, ax + 24f, baseY - 16f)
+            canvas.drawRoundRect(rect, 12f, 12f, fillPaint)
+        }
+
+        // Tall Swaying Shiraz Cypress Trees (Sarv-e Naz) flanking the pavilion
+        val sway = if (ambient) sin((worldTime * 1.9f).toDouble()).toFloat() * 6f else 0f
+        fillPaint.color = 0xFF1F6E58.toInt()
+        for (t in 0..3) {
+            val tx = if (t < 2) x + 48f + t * 52f else x + 412f + (t - 2) * 58f
+            path.reset()
+            path.moveTo(tx + sway, baseY - 188f)
+            path.quadTo(tx + 24f, baseY - 96f, tx + 15f, baseY - 16f)
+            path.lineTo(tx - 15f, baseY - 16f)
+            path.quadTo(tx - 24f, baseY - 96f, tx + sway, baseY - 188f)
+            path.close()
+            canvas.drawPath(path, fillPaint)
+        }
+    }
+
+    private fun drawShirazDarvazehQuran(canvas: Canvas, x: Float, worldH: Float) {
+        val baseY = worldH - 22f
+        // Iconic Monumental Darvazeh Quran (Quran Gate) stone & brick silhouette
+        fillPaint.color = Color.argb(205, 194, 152, 112)
+        // Left & Right heavy piers + overhead chamber
+        canvas.drawRect(x + 125f, baseY - 162f, x + 415f, baseY - 108f, fillPaint)
+        canvas.drawRect(x + 125f, baseY - 108f, x + 195f, baseY, fillPaint)
+        canvas.drawRect(x + 345f, baseY - 108f, x + 415f, baseY, fillPaint)
+        // Central elevated Quran chamber turret
+        canvas.drawRect(x + 215f, baseY - 196f, x + 325f, baseY - 162f, fillPaint)
+        // Parapet crenellations (merlons)
+        for (m in 0..5) {
+            canvas.drawRect(x + 130f + m * 48f, baseY - 172f, x + 155f + m * 48f, baseY - 162f, fillPaint)
+        }
+        // Central grand pointed roadway arch cutout
+        fillPaint.color = Color.argb(160, 48, 62, 92)
+        path.reset()
+        path.moveTo(x + 205f, baseY)
+        path.lineTo(x + 205f, baseY - 72f)
+        path.quadTo(x + 270f, baseY - 142f, x + 335f, baseY - 72f)
+        path.lineTo(x + 335f, baseY)
+        path.close()
+        canvas.drawPath(path, fillPaint)
+        // Side pedestrian arches + upper Quran window
+        rect.set(x + 146f, baseY - 78f, x + 174f, baseY)
+        canvas.drawRoundRect(rect, 14f, 14f, fillPaint)
+        rect.set(x + 366f, baseY - 78f, x + 394f, baseY)
+        canvas.drawRoundRect(rect, 14f, 14f, fillPaint)
+        fillPaint.color = 0xFF2A9D8F.toInt()
+        rect.set(x + 245f, baseY - 186f, x + 295f, baseY - 166f)
+        canvas.drawRoundRect(rect, 8f, 8f, fillPaint)
+    }
+
+    private fun drawShirazPersepolis(canvas: Canvas, x: Float, worldH: Float, worldTime: Float, ambient: Boolean) {
+        val baseY = worldH - 22f
+        // Grand Apadana Limestone Terrace & Double Ceremonial Staircase
+        fillPaint.color = Color.argb(190, 96, 68, 64)
+        canvas.drawRect(x + 30f, baseY - 46f, x + 505f, baseY, fillPaint)
+        // Stepped balustrade
+        for (s in 0..4) {
+            canvas.drawRect(x + 185f + s * 12f, baseY - 12f - s * 7f, x + 355f - s * 12f, baseY - 5f - s * 7f, fillPaint)
+        }
+        // Tall Fluted Achaemenid Columns with Double-Bull Capitals
+        for (c in 0..3) {
+            val cx = x + 78f + c * 118f
+            fillPaint.color = Color.argb(195, 134, 98, 86)
+            canvas.drawRect(cx, baseY - 186f, cx + 26f, baseY - 46f, fillPaint)
+            // Vertical flutes
+            strokePaint.color = Color.argb(90, 58, 36, 32)
+            strokePaint.strokeWidth = 1.4f
+            canvas.drawLine(cx + 8f, baseY - 182f, cx + 8f, baseY - 50f, strokePaint)
+            canvas.drawLine(cx + 18f, baseY - 182f, cx + 18f, baseY - 50f, strokePaint)
+            // Double-bull capital & bell base
+            fillPaint.color = Color.argb(205, 162, 122, 100)
+            canvas.drawRect(cx - 14f, baseY - 204f, cx + 40f, baseY - 184f, fillPaint)
+            canvas.drawRect(cx - 8f, baseY - 56f, cx + 34f, baseY - 46f, fillPaint)
+        }
+        // Subtle sunlit golden light beam
+        if (ambient) {
+            val beamAlpha = (24 + sin((worldTime * 1.4f).toDouble()).toFloat() * 8f).toInt().coerceIn(12, 36)
+            fillPaint.color = Color.argb(beamAlpha, 255, 224, 155)
+            path.reset()
+            path.moveTo(x + 210f, 35f)
+            path.lineTo(x + 290f, 35f)
+            path.lineTo(x + 390f, baseY)
+            path.lineTo(x + 155f, baseY)
+            path.close()
+            canvas.drawPath(path, fillPaint)
+        }
+    }
+
+    private fun drawShirazHafezieh(canvas: Canvas, x: Float, worldH: Float, worldTime: Float, ambient: Boolean) {
+        val baseY = worldH - 22f
+        // Hafezieh Stone Colonnade & Garden Terrace
+        fillPaint.color = Color.argb(185, 92, 54, 78)
+        canvas.drawRect(x + 40f, baseY - 32f, x + 500f, baseY, fillPaint)
+        // Iconic Octagonal Copper-Turbaned Hafezieh Pavilion Dome on Slender Columns
+        val px = x + 270f
+        fillPaint.color = Color.argb(200, 198, 174, 162)
+        for (c in -2..2) {
+            val colX = px + c * 22f
+            canvas.drawRect(colX - 3f, baseY - 134f, colX + 3f, baseY - 32f, fillPaint)
+        }
+        // Pavilion cornice
+        canvas.drawRect(px - 62f, baseY - 144f, px + 62f, baseY - 132f, fillPaint)
+        // Iconic scalloped copper-turquoise Hafez dome
+        fillPaint.color = 0xFF2A9D8F.toInt()
+        path.reset()
+        path.moveTo(px - 58f, baseY - 144f)
+        path.quadTo(px - 42f, baseY - 196f, px, baseY - 210f)
+        path.quadTo(px + 42f, baseY - 196f, px + 58f, baseY - 144f)
+        path.close()
+        canvas.drawPath(path, fillPaint)
+        fillPaint.color = 0xFFFFCA3A.toInt()
+        canvas.drawCircle(px, baseY - 214f, 5f, fillPaint)
+
+        // Poetic garden archways & swaying cypresses flanking Hafez tomb
+        val sway = if (ambient) sin((worldTime * 1.7f).toDouble()).toFloat() * 5f else 0f
+        fillPaint.color = 0xFF22574C.toInt()
+        for (s in listOf(-175f, 175f)) {
+            val tx = px + s
+            path.reset()
+            path.moveTo(tx + sway, baseY - 168f)
+            path.quadTo(tx + 22f, baseY - 88f, tx + 14f, baseY - 28f)
+            path.lineTo(tx - 14f, baseY - 28f)
+            path.quadTo(tx - 22f, baseY - 88f, tx + sway, baseY - 168f)
+            path.close()
+            canvas.drawPath(path, fillPaint)
+        }
+    }
+
+    // --- PLATFORMS, CHECKPOINTS, TRAPS & STAGE-AUTHENTIC PORTALS ---
+
+    private fun drawPlatform(canvas: Canvas, p: PlatformRuntime, region: RegionInfo, theme: StageVisualTheme) {
         rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
         val bodyColor = when (p.style) {
             PlatformStyle.BRIDGE_WOOD -> 0xFF8D5B34.toInt()
             PlatformStyle.MUD_SLOW -> 0xFF5A4230.toInt()
-            PlatformStyle.STONE_PILLAR -> 0xFF7D7466.toInt()
+            PlatformStyle.STONE_PILLAR -> when (theme) {
+                StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> 0xFF847568.toInt()
+                StageVisualTheme.SHIRAZ_HAFEZIEH -> 0xFF7B697A.toInt()
+                else -> 0xFF7D7466.toInt()
+            }
             else -> region.palette.platformBodyColor
         }
         val topColor = when (p.style) {
@@ -350,7 +745,6 @@ class GameRenderer {
         fillPaint.color = bodyColor
         canvas.drawRoundRect(rect, 7f, 7f, fillPaint)
 
-        // Regional surface texture (bricks / tiles / stone blocks)
         strokePaint.color = Color.argb(55, 20, 20, 20)
         strokePaint.strokeWidth = 1.4f
         var bx = p.x + 28f
@@ -359,12 +753,10 @@ class GameRenderer {
             bx += 32f
         }
 
-        // Top tilework / cap
         rect.set(p.x, p.y, p.x + p.width, p.y + minOf(12f, p.height))
         fillPaint.color = topColor
         canvas.drawRoundRect(rect, 6f, 6f, fillPaint)
 
-        // Persian diamond tile inlays
         fillPaint.color = region.palette.platformTrimColor
         var tx = p.x + 14f
         while (tx < p.x + p.width - 12f) {
@@ -384,13 +776,11 @@ class GameRenderer {
         canvas.drawRoundRect(rect, 7f, 7f, strokePaint)
     }
 
-    private fun drawCheckpointLantern(canvas: Canvas, cp: CheckpointRuntime, worldTime: Float) {
+    private fun drawCheckpointLantern(canvas: Canvas, cp: CheckpointRuntime) {
         val x = cp.def.x
         val y = cp.def.y
-        // Brass post
         fillPaint.color = 0xFF6C584C.toInt()
         canvas.drawRect(x - 3f, y - 54f, x + 3f, y, fillPaint)
-        // Lantern cage
         val glow = if (cp.activated) 1f + sin(cp.pulsePhase.toDouble()).toFloat() * 0.14f else 0.7f
         if (cp.activated) {
             fillPaint.color = Color.argb(85, 255, 202, 58)
@@ -402,28 +792,43 @@ class GameRenderer {
         strokePaint.color = 0xFF111D24.toInt()
         strokePaint.strokeWidth = 2f
         canvas.drawRoundRect(rect, 6f, 6f, strokePaint)
-        // Dome top
         fillPaint.color = if (cp.activated) 0xFF00A8B5.toInt() else 0xFF37474F.toInt()
         canvas.drawCircle(x, y - 74f, 6f, fillPaint)
     }
 
-    private fun drawTrap(canvas: Canvas, t: TrapRuntime, region: RegionInfo, worldTime: Float) {
-        // Draw subtle metallic glint on hidden spike BEFORE activation
-        if (t.def.type == TrapType.HIDDEN_SPIKE && !t.triggered && t.proximityShimmer > 0.05f) {
-            fillPaint.color = Color.argb((t.proximityShimmer * 140).toInt().coerceIn(0, 200), 255, 230, 140)
-            canvas.drawRect(t.x + 4f, t.y + t.height - 4f, t.x + t.width - 4f, t.y + t.height, fillPaint)
+    private fun drawTrap(canvas: Canvas, t: TrapRuntime, region: RegionInfo, theme: StageVisualTheme, worldTime: Float) {
+        // Multi-stage warning BEFORE spikes shoot out:
+        // Stage 0 (proximityShimmer) -> ground seam glint
+        // Stage 1 (telegraphProgress > 0) -> ground cracks + amber glow + tremor
+        if (t.def.type == TrapType.HIDDEN_SPIKE) {
+            val clueStrength = maxOf(t.proximityShimmer * 0.6f, t.telegraphProgress)
+            if (clueStrength > 0.04f && !t.isDeadly) {
+                val baseY = t.y + t.height
+                // Amber warning strip + ground crack zigzags
+                fillPaint.color = Color.argb((clueStrength * 190).toInt().coerceIn(0, 220), 255, 190, 60)
+                canvas.drawRect(t.x + 2f + t.shakeOffset, baseY - 5f, t.x + t.width - 2f + t.shakeOffset, baseY, fillPaint)
+                strokePaint.color = Color.argb((clueStrength * 230).toInt().coerceIn(0, 240), 230, 57, 70)
+                strokePaint.strokeWidth = 2f
+                val step = t.width / 3f
+                for (k in 0..2) {
+                    val kx = t.x + k * step + step * 0.5f + t.shakeOffset
+                    canvas.drawLine(kx - 5f, baseY - 1f, kx, baseY - 7f * clueStrength, strokePaint)
+                    canvas.drawLine(kx, baseY - 7f * clueStrength, kx + 5f, baseY - 1f, strokePaint)
+                }
+            }
         }
 
-        // Draw growing floor drop-shadow under Falling Ceiling so player has a fair visual cue
-        if (t.def.type == TrapType.FALLING_CEILING && t.isVisible) {
-            val shadowY = t.def.y + (if (t.def.moveDy != 0f) t.def.moveDy else 220f) + t.height - 4f
-            val progress = ((t.y - t.def.y) / (if (t.def.moveDy != 0f) t.def.moveDy else 220f)).coerceIn(0f, 1f)
+        // Floor drop-shadow under Falling Ceiling so player has a fair visual cue
+        if (t.def.type == TrapType.FALLING_CEILING && t.isVisible && !t.hasLanded) {
+            val dropDist = if (t.def.moveDy != 0f) t.def.moveDy else 220f
+            val shadowY = t.def.y + dropDist + t.height - 4f
+            val progress = ((t.y - t.def.y) / dropDist).coerceIn(0f, 1f)
             val shadowAlpha = (65 + t.telegraphProgress * 100 + progress * 70).toInt().coerceIn(0, 210)
             fillPaint.color = Color.argb(shadowAlpha, 10, 12, 16)
             canvas.drawOval(t.x + 4f, shadowY - 4f, t.x + t.width - 4f, shadowY + 6f, fillPaint)
         }
 
-        // Subtle turquoise shimmer outline for nearby Invisible Platforms
+        // Turquoise shimmer outline for nearby Invisible Platforms
         if (t.def.type == TrapType.INVISIBLE_PLATFORM && !t.isVisible && t.proximityShimmer > 0.05f) {
             strokePaint.color = Color.argb((t.proximityShimmer * 145).toInt().coerceIn(0, 160), 77, 208, 225)
             strokePaint.strokeWidth = 2f
@@ -445,7 +850,6 @@ class GameRenderer {
                 fillPaint.color = if (t.telegraphProgress > 0.1f) 0xFFE76F51.toInt() else region.palette.platformTopColor
                 canvas.drawRoundRect(rect, 5f, 5f, fillPaint)
 
-                // Progressive fracture cracks during telegraph warning
                 if (t.triggered || t.telegraphProgress > 0.05f) {
                     strokePaint.color = 0xFFFFF8EE.toInt()
                     strokePaint.strokeWidth = 2.0f
@@ -481,31 +885,7 @@ class GameRenderer {
             TrapType.MOVING_WALL,
             TrapType.FALLING_CEILING,
             TrapType.DYNAMIC_ENVIRONMENT -> {
-                rect.set(drawX, t.y, drawX + t.width, t.y + t.height)
-                // Architectural styling per region (Carved stone pillar / mud-brick wall / Safavid masonry)
-                fillPaint.color = when {
-                    t.def.type == TrapType.DYNAMIC_ENVIRONMENT -> region.palette.platformBodyColor
-                    region.id == RegionId.YAZD -> 0xFF9C5230.toInt()
-                    region.id == RegionId.SHIRAZ -> 0xFF6E6558.toInt()
-                    else -> 0xFF16425B.toInt()
-                }
-                canvas.drawRoundRect(rect, 6f, 6f, fillPaint)
-
-                // Architectural flutes / brick lines
-                strokePaint.color = Color.argb(80, 255, 224, 170)
-                strokePaint.strokeWidth = 1.6f
-                if (t.height > 60f) {
-                    canvas.drawLine(drawX + t.width * 0.33f, t.y + 8f, drawX + t.width * 0.33f, t.y + t.height - 12f, strokePaint)
-                    canvas.drawLine(drawX + t.width * 0.66f, t.y + 8f, drawX + t.width * 0.66f, t.y + t.height - 12f, strokePaint)
-                }
-
-                strokePaint.color = if (t.telegraphProgress > 0.1f) 0xFFFFCA3A.toInt() else 0xFF18252D.toInt()
-                strokePaint.strokeWidth = 2.2f
-                canvas.drawRoundRect(rect, 6f, 6f, strokePaint)
-
-                if (t.isDeadly) {
-                    drawPersianSpikes(canvas, drawX + 2f, t.y + t.height - 10f, t.width - 4f, 10f, 0xFFE63946.toInt())
-                }
+                drawLandmarkArchitecturalBlock(canvas, t, drawX, region, theme)
             }
 
             TrapType.MOVING_OBSTACLE -> {
@@ -546,7 +926,8 @@ class GameRenderer {
                     pulsePhase = worldTime * 4f,
                     isFake = t.triggered,
                     shimmer = t.proximityShimmer,
-                    region = region
+                    region = region,
+                    theme = theme
                 )
                 if (t.messageTimer > 0f && t.messageFa.isNotEmpty()) {
                     textPaint.color = 0xFFFFCA3A.toInt()
@@ -555,6 +936,77 @@ class GameRenderer {
             }
 
             TrapType.MOVING_EXIT -> Unit
+        }
+    }
+
+    private fun drawLandmarkArchitecturalBlock(
+        canvas: Canvas,
+        t: TrapRuntime,
+        drawX: Float,
+        region: RegionInfo,
+        theme: StageVisualTheme
+    ) {
+        rect.set(drawX, t.y, drawX + t.width, t.y + t.height)
+        when (theme) {
+            StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> {
+                // Fluted Persepolis Limestone Column + Bull-Head Capital
+                fillPaint.color = 0xFF7D7062.toInt()
+                canvas.drawRoundRect(rect, 5f, 5f, fillPaint)
+                // Capital & base bands
+                fillPaint.color = 0xFFB8A389.toInt()
+                canvas.drawRect(drawX - 3f, t.y, drawX + t.width + 3f, t.y + 11f, fillPaint)
+                canvas.drawRect(drawX - 2f, t.y + t.height - 10f, drawX + t.width + 2f, t.y + t.height, fillPaint)
+                // Vertical flutes
+                strokePaint.color = Color.argb(110, 42, 34, 28)
+                strokePaint.strokeWidth = 1.6f
+                var fx = drawX + 10f
+                while (fx < drawX + t.width - 8f) {
+                    canvas.drawLine(fx, t.y + 12f, fx, t.y + t.height - 12f, strokePaint)
+                    fx += 10f
+                }
+            }
+            StageVisualTheme.YAZD_MUD_ALLEYS,
+            StageVisualTheme.YAZD_BADGIR_SKYLINE,
+            StageVisualTheme.YAZD_DESERT_MIRAGE -> {
+                // Yazd Windcatcher (Badgir) or Mud-brick Block with air-vent louvers & timber poles
+                fillPaint.color = 0xFFA65A36.toInt()
+                canvas.drawRoundRect(rect, 5f, 5f, fillPaint)
+                fillPaint.color = 0xFFD99559.toInt()
+                canvas.drawRect(drawX + 2f, t.y + 2f, drawX + t.width - 2f, t.y + 9f, fillPaint)
+                // Badgir vertical slots if tall
+                if (t.height > 56f) {
+                    fillPaint.color = 0xFF4A2511.toInt()
+                    val slots = 3
+                    val sw = (t.width - 16f) / slots
+                    for (s in 0 until slots) {
+                        val sx = drawX + 8f + s * sw
+                        canvas.drawRect(sx, t.y + 14f, sx + sw * 0.55f, t.y + t.height - 14f, fillPaint)
+                    }
+                }
+            }
+            StageVisualTheme.SHIRAZ_HAFEZIEH,
+            StageVisualTheme.SHIRAZ_BAGH_ERAM -> {
+                // Carved garden stone column with turquoise diamond medallion
+                fillPaint.color = 0xFF726478.toInt()
+                canvas.drawRoundRect(rect, 6f, 6f, fillPaint)
+                fillPaint.color = 0xFF2A9D8F.toInt()
+                canvas.drawCircle(drawX + t.width * 0.5f, t.y + t.height * 0.5f, minOf(t.width, t.height) * 0.22f, fillPaint)
+            }
+            else -> {
+                // Isfahan / Quran Gate glazed masonry block
+                fillPaint.color = if (t.def.type == TrapType.DYNAMIC_ENVIRONMENT) region.palette.platformBodyColor else 0xFF16425B.toInt()
+                canvas.drawRoundRect(rect, 6f, 6f, fillPaint)
+                fillPaint.color = 0xFF00A8B5.toInt()
+                canvas.drawRect(drawX + 4f, t.y + 6f, drawX + t.width - 4f, t.y + 12f, fillPaint)
+            }
+        }
+
+        strokePaint.color = if (t.telegraphProgress > 0.1f) 0xFFFFCA3A.toInt() else 0xFF18252D.toInt()
+        strokePaint.strokeWidth = 2.2f
+        canvas.drawRoundRect(rect, 6f, 6f, strokePaint)
+
+        if (t.isDeadly) {
+            drawPersianSpikes(canvas, drawX + 2f, t.y + t.height - 10f, t.width - 4f, 10f, 0xFFE63946.toInt())
         }
     }
 
@@ -572,7 +1024,6 @@ class GameRenderer {
             path.close()
             fillPaint.color = color
             canvas.drawPath(path, fillPaint)
-            // Metallic edge highlight
             fillPaint.color = 0x55FFFFFF
             path.reset()
             path.moveTo(sx + spikeW * 0.5f, y)
@@ -593,26 +1044,57 @@ class GameRenderer {
         pulsePhase: Float,
         isFake: Boolean,
         shimmer: Float,
-        region: RegionInfo
+        region: RegionInfo,
+        theme: StageVisualTheme
     ) {
         val pulse = 1f + sin(pulsePhase.toDouble()).toFloat() * 0.06f
         val cx = x + width * 0.5f
         val cy = y + height * 0.5f
 
-        // Persian Pointed Iwan Arch Frame
-        fillPaint.color = when {
+        val frameColor = when {
             isFake -> 0xFFE63946.toInt()
             shimmer > 0.25f && sin((pulsePhase * 5f).toDouble()) > 0.4 -> 0xFFE63946.toInt()
+            theme == StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> 0xFFB89F7A.toInt()
+            theme == StageVisualTheme.SHIRAZ_DARVAZEH_QURAN -> 0xFFD4A373.toInt()
+            theme == StageVisualTheme.SHIRAZ_HAFEZIEH -> 0xFF2A9D8F.toInt()
             else -> 0xFFF4A261.toInt()
         }
-        path.reset()
-        path.moveTo(x - 5f, y + height)
-        path.lineTo(x - 5f, y + height * 0.40f)
-        path.quadTo(x - 2f, y + 4f, cx, y - 6f)
-        path.quadTo(x + width + 2f, y + 4f, x + width + 5f, y + height * 0.40f)
-        path.lineTo(x + width + 5f, y + height)
-        path.close()
-        canvas.drawPath(path, fillPaint)
+
+        fillPaint.color = frameColor
+        when (theme) {
+            StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> {
+                // Persepolis monumental square jamb & winged cornice lintel
+                canvas.drawRect(x - 6f, y - 4f, x + width + 6f, y + height, fillPaint)
+                canvas.drawRect(x - 11f, y - 12f, x + width + 11f, y - 2f, fillPaint)
+            }
+            StageVisualTheme.SHIRAZ_DARVAZEH_QURAN -> {
+                // Darvazeh Quran crenellated arch gate
+                canvas.drawRect(x - 6f, y - 6f, x + width + 6f, y + height, fillPaint)
+                for (m in 0..3) {
+                    canvas.drawRect(x - 5f + m * 15f, y - 13f, x + 5f + m * 15f, y - 6f, fillPaint)
+                }
+            }
+            StageVisualTheme.SHIRAZ_HAFEZIEH -> {
+                // Hafezieh pavilion dome top over slender doorway
+                canvas.drawRect(x - 5f, y + 6f, x + width + 5f, y + height, fillPaint)
+                path.reset()
+                path.moveTo(x - 10f, y + 8f)
+                path.quadTo(cx, y - 18f, x + width + 10f, y + 8f)
+                path.close()
+                canvas.drawPath(path, fillPaint)
+            }
+            else -> {
+                // Classic Persian Pointed Iwan Arch Frame
+                path.reset()
+                path.moveTo(x - 5f, y + height)
+                path.lineTo(x - 5f, y + height * 0.40f)
+                path.quadTo(x - 2f, y + 4f, cx, y - 6f)
+                path.quadTo(x + width + 2f, y + 4f, x + width + 5f, y + height * 0.40f)
+                path.lineTo(x + width + 5f, y + height)
+                path.close()
+                canvas.drawPath(path, fillPaint)
+            }
+        }
 
         // Glowing portal core
         fillPaint.color = if (isFake) 0xFF590D22.toInt() else region.palette.nearAccentColor
@@ -628,8 +1110,9 @@ class GameRenderer {
         canvas.drawCircle(cx, cy - 2f, 8.5f * pulse, fillPaint)
 
         strokePaint.color = 0xFF111D24.toInt()
-        strokePaint.strokeWidth = 2.4f
-        canvas.drawPath(path, strokePaint)
+        strokePaint.strokeWidth = 2.2f
+        rect.set(x - 5f, y, x + width + 5f, y + height)
+        canvas.drawRoundRect(rect, 6f, 6f, strokePaint)
     }
 
     private fun drawGem(canvas: Canvas, cx: Float, cy: Float, worldTime: Float) {

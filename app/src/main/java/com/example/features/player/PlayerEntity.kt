@@ -184,7 +184,14 @@ data class PlayerEntity(
     var animTime: Float = 0f,
     var ridingPlatformVx: Float = 0f,
     var ridingPlatformVy: Float = 0f,
-    var inSlowMud: Boolean = false
+    var inSlowMud: Boolean = false,
+    var canAirBoost: Boolean = true,
+    var airBoostUsed: Boolean = false,
+    var airTime: Float = 0f,
+    var isBackflipping: Boolean = false,
+    var backflipTimer: Float = 0f,
+    var backflipAngleDeg: Float = 0f,
+    var backflipDoneThisJump: Boolean = false
 ) {
     fun resetTo(spawnX: Float, spawnY: Float) {
         x = spawnX
@@ -204,5 +211,12 @@ data class PlayerEntity(
         ridingPlatformVx = 0f
         ridingPlatformVy = 0f
         inSlowMud = false
+        canAirBoost = true
+        airBoostUsed = false
+        airTime = 0f
+        isBackflipping = false
+        backflipTimer = 0f
+        backflipAngleDeg = 0f
+        backflipDoneThisJump = false
     }
 }

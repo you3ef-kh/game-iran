@@ -69,6 +69,16 @@ class SoundEngine {
         scope.launch { playSweep(startFreq = 260.0, endFreq = 560.0, durationMs = 110, volume = 0.22f) }
     }
 
+    fun playAirBoost() {
+        if (!sfxEnabled) return
+        scope.launch { playSweep(startFreq = 380.0, endFreq = 780.0, durationMs = 115, volume = 0.20f) }
+    }
+
+    fun playStoneImpact() {
+        if (!sfxEnabled) return
+        scope.launch { playSweep(startFreq = 135.0, endFreq = 55.0, durationMs = 125, volume = 0.24f) }
+    }
+
     fun playLanding() {
         if (!sfxEnabled) return
         scope.launch { playSweep(startFreq = 150.0, endFreq = 75.0, durationMs = 65, volume = 0.18f) }

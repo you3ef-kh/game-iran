@@ -2,17 +2,61 @@ package com.example.features.levels
 
 import com.example.features.regions.RegionId
 
-enum class LevelDifficulty(val titleFa: String, val colorHex: Long, val defaultChances: Int) {
-    EASY("آسان", 0xFF2A9D8F, 4),
-    NORMAL("متوسط", 0xFFF4A261, 3),
-    HARD("دشوار", 0xFFE63946, 2),
-    EXPERT("دشوار", 0xFFE63946, 2);
+enum class LevelDifficulty(
+    val titleFa: String,
+    val colorHex: Long,
+    val defaultChances: Int,
+    val airBoostImpulse: Float
+) {
+    EASY("آسان", 0xFF2A9D8F, 4, -485f),
+    NORMAL("متوسط", 0xFFF4A261, 3, -455f),
+    HARD("دشوار", 0xFFE63946, 2, -430f),
+    EXPERT("دشوار", 0xFFE63946, 2, -430f);
 
     companion object {
         fun fromString(value: String): LevelDifficulty = when (value.uppercase()) {
             "MEDIUM", "NORMAL" -> NORMAL
             "HARD", "EXPERT" -> HARD
             else -> EASY
+        }
+    }
+}
+
+enum class StageVisualTheme {
+    ISFAHAN_NAQSH_E_JAHAN,
+    ISFAHAN_BRIDGE_RIVER,
+    ISFAHAN_BAZAAR_ARCHES,
+    YAZD_MUD_ALLEYS,
+    YAZD_BADGIR_SKYLINE,
+    YAZD_DESERT_MIRAGE,
+    SHIRAZ_BAGH_ERAM,
+    SHIRAZ_DARVAZEH_QURAN,
+    SHIRAZ_TAKHT_E_JAMSHID,
+    SHIRAZ_HAFEZIEH;
+
+    companion object {
+        fun resolve(rawTheme: String?, levelId: String, regionId: RegionId): StageVisualTheme {
+            val explicit = rawTheme?.trim()?.uppercase()
+            if (!explicit.isNullOrEmpty()) {
+                entries.find { it.name == explicit }?.let { return it }
+            }
+            return when (levelId) {
+                "isfahan_01", "isfahan_03", "isfahan_07" -> ISFAHAN_NAQSH_E_JAHAN
+                "isfahan_02", "isfahan_04", "isfahan_06" -> ISFAHAN_BRIDGE_RIVER
+                "isfahan_05" -> ISFAHAN_BAZAAR_ARCHES
+                "yazd_01", "yazd_06" -> YAZD_MUD_ALLEYS
+                "yazd_02", "yazd_05", "yazd_07" -> YAZD_BADGIR_SKYLINE
+                "yazd_03", "yazd_04" -> YAZD_DESERT_MIRAGE
+                "shiraz_01", "shiraz_02" -> SHIRAZ_BAGH_ERAM
+                "shiraz_03" -> SHIRAZ_DARVAZEH_QURAN
+                "shiraz_05" -> SHIRAZ_HAFEZIEH
+                "shiraz_04", "shiraz_06", "shiraz_07" -> SHIRAZ_TAKHT_E_JAMSHID
+                else -> when (regionId) {
+                    RegionId.YAZD -> YAZD_BADGIR_SKYLINE
+                    RegionId.SHIRAZ -> SHIRAZ_TAKHT_E_JAMSHID
+                    else -> ISFAHAN_NAQSH_E_JAHAN
+                }
+            }
         }
     }
 }
@@ -114,6 +158,7 @@ data class LevelDefinition(
     val levelName: String,
     val difficulty: LevelDifficulty,
     val background: String,
+    val visualTheme: StageVisualTheme = StageVisualTheme.resolve(background, levelId, regionId),
     val worldWidth: Float,
     val worldHeight: Float,
     val spawnX: Float,

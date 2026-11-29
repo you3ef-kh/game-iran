@@ -144,13 +144,23 @@ class AssetLoader(private val context: Context) {
             )
         }
 
+        val levelId = obj.getString("levelId")
+        val regionId = RegionId.fromId(obj.getString("regionId"))
+        val background = obj.optString("background", regionId.id)
+        val visualTheme = com.example.features.levels.StageVisualTheme.resolve(
+            rawTheme = obj.optString("visualTheme", ""),
+            levelId = levelId,
+            regionId = regionId
+        )
+
         return LevelDefinition(
-            levelId = obj.getString("levelId"),
-            regionId = RegionId.fromId(obj.getString("regionId")),
+            levelId = levelId,
+            regionId = regionId,
             orderInRegion = obj.getInt("orderInRegion"),
             levelName = obj.getString("levelName"),
             difficulty = LevelDifficulty.fromString(obj.optString("difficulty", "EASY")),
-            background = obj.optString("background", obj.getString("regionId")),
+            background = background,
+            visualTheme = visualTheme,
             worldWidth = obj.optDouble("worldWidth", 960.0).toFloat(),
             worldHeight = obj.optDouble("worldHeight", 540.0).toFloat(),
             spawnX = obj.getDouble("spawnX").toFloat(),

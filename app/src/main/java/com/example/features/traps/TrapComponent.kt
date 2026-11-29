@@ -25,26 +25,42 @@ class TrapRuntime(
     var triggered: Boolean = false
     var stateTimer: Float = 0f
     var animProgress: Float = 0f
-    var telegraphProgress: Float = 0f // 0..1 warning cue before full activation
-    var proximityShimmer: Float = 0f  // 0..1 subtle clue for hidden/invisible elements
+    var telegraphProgress: Float = 0f // 0..1 multi-stage warning cue before full activation
+    var proximityShimmer: Float = 0f  // 0..1 subtle stage-0 clue on ground / portal / invisible platform
     var shakeOffset: Float = 0f
     var vx: Float = 0f
     var vy: Float = 0f
     var messageFa: String = ""
     var messageTimer: Float = 0f
 
+    // Strict one-shot event guards so sound & camera shake NEVER loop repeatedly
+    private var telegraphFired: Boolean = false
+    private var activationFired: Boolean = false
+    private var impactFired: Boolean = false
+    var hasLanded: Boolean = false
+
     init {
         reset()
     }
 
     private fun effectiveDelaySec(): Float {
-        // Ensure fair reaction window based on difficulty
         val minFairDelay = when (levelDifficulty) {
-            LevelDifficulty.EASY -> 0.28f
-            LevelDifficulty.NORMAL -> 0.18f
-            LevelDifficulty.HARD, LevelDifficulty.EXPERT -> 0.12f
+            LevelDifficulty.EASY -> 0.46f
+            LevelDifficulty.NORMAL -> 0.34f
+            LevelDifficulty.HARD, LevelDifficulty.EXPERT -> 0.24f
         }
         return maxOf(def.delaySec, minFairDelay)
+    }
+
+    private fun effectiveTriggerRadius(player: PlayerEntity): Float {
+        // Scale warning distance gently with player speed so sprinting players still get fair reaction time
+        val speedBonus = (abs(player.vx) * 0.14f).coerceAtMost(45f)
+        val diffBonus = when (levelDifficulty) {
+            LevelDifficulty.EASY -> 24f
+            LevelDifficulty.NORMAL -> 14f
+            LevelDifficulty.HARD, LevelDifficulty.EXPERT -> 6f
+        }
+        return def.triggerRadius + diffBonus + speedBonus
     }
 
     fun reset() {
@@ -62,6 +78,10 @@ class TrapRuntime(
         vy = 0f
         messageFa = ""
         messageTimer = 0f
+        telegraphFired = false
+        activationFired = false
+        impactFired = false
+        hasLanded = false
         isVisible = when (def.type) {
             TrapType.INVISIBLE_PLATFORM -> false
             TrapType.HIDDEN_SPIKE -> false
@@ -106,7 +126,8 @@ class TrapRuntime(
         player: PlayerEntity,
         playerStoodOn: Boolean,
         onTelegraph: () -> Unit = {},
-        onTrapActivated: () -> Unit
+        onTrapActivated: () -> Unit,
+        onImpact: () -> Unit = {}
     ) {
         if (messageTimer > 0f) {
             messageTimer = (messageTimer - dt).coerceAtLeast(0f)
@@ -127,7 +148,7 @@ class TrapRuntime(
                     stateTimer += dt
                     val phase = stateTimer % def.cycleSec
                     val warnStart = def.cycleSec * 0.45f
-                    val hideAt = def.cycleSec * 0.62f
+                    val hideAt = def.cycleSec * 0.65f
                     val visibleNow = phase < hideAt
                     isVisible = visibleNow
                     isSolid = visibleNow
@@ -142,7 +163,7 @@ class TrapRuntime(
                     if (playerStoodOn && !triggered) {
                         triggered = true
                         stateTimer = 0f
-                        onTelegraph()
+                        fireTelegraphOnce(onTelegraph)
                     }
                     if (triggered) {
                         stateTimer += dt
@@ -150,7 +171,7 @@ class TrapRuntime(
                             telegraphProgress = (stateTimer / delay).coerceIn(0f, 1f)
                             shakeOffset = sin((stateTimer * 58f).toDouble()).toFloat() * 3.8f
                         } else {
-                            if (isSolid) onTrapActivated()
+                            fireActivatedOnce(onTrapActivated)
                             shakeOffset = 0f
                             isSolid = false
                             isVisible = false
@@ -163,7 +184,7 @@ class TrapRuntime(
                 if (playerStoodOn && !triggered) {
                     triggered = true
                     stateTimer = 0f
-                    onTelegraph()
+                    fireTelegraphOnce(onTelegraph)
                 }
                 if (triggered) {
                     stateTimer += dt
@@ -171,7 +192,7 @@ class TrapRuntime(
                         telegraphProgress = (stateTimer / delay).coerceIn(0f, 1f)
                         shakeOffset = sin((stateTimer * 62f).toDouble()).toFloat() * 4.2f
                     } else {
-                        if (vy == 0f) onTrapActivated()
+                        fireActivatedOnce(onTrapActivated)
                         shakeOffset = 0f
                         val prevY = y
                         vy = (vy + 980f * dt).coerceAtMost(650f)
@@ -186,32 +207,42 @@ class TrapRuntime(
             }
 
             TrapType.HIDDEN_SPIKE -> {
-                // Subtle glint clue when getting closer in Easy/Normal
+                // Stage 0: Subtle seam glint / ground crack clue before trigger range
+                val triggerRange = effectiveTriggerRadius(player)
                 val hintRange = when (levelDifficulty) {
-                    LevelDifficulty.EASY -> def.triggerRadius + 55f
-                    LevelDifficulty.NORMAL -> def.triggerRadius + 30f
-                    else -> def.triggerRadius + 15f
+                    LevelDifficulty.EASY -> triggerRange + 95f
+                    LevelDifficulty.NORMAL -> triggerRange + 65f
+                    else -> triggerRange + 35f
                 }
                 proximityShimmer = if (!triggered && distToTrigger < hintRange) {
                     (1f - distToTrigger / hintRange).coerceIn(0f, 1f)
                 } else 0f
 
-                if (!triggered && distToTrigger <= def.triggerRadius) {
+                // Stage 1: Trigger multi-stage warning
+                if (!triggered && distToTrigger <= triggerRange) {
                     triggered = true
                     isVisible = true
                     stateTimer = 0f
-                    onTelegraph()
+                    fireTelegraphOnce(onTelegraph)
                 }
                 if (triggered) {
                     stateTimer += dt
                     if (stateTimer < delay) {
-                        // Subtle tip peek before full spike snap!
+                        // Stage 1 (0..0.55): Ground crack & vibration -> Stage 2 (0.55..1.0): Tip peek (non-deadly!)
                         telegraphProgress = (stateTimer / delay).coerceIn(0f, 1f)
-                        animProgress = 0.22f * telegraphProgress
+                        shakeOffset = sin((stateTimer * 56f).toDouble()).toFloat() * (if (telegraphProgress > 0.35f) 2.2f else 1.2f)
+                        animProgress = if (telegraphProgress > 0.55f) {
+                            ((telegraphProgress - 0.55f) / 0.45f) * 0.24f
+                        } else {
+                            0f
+                        }
+                        isDeadly = false
                     } else {
-                        if (animProgress < 0.35f) onTrapActivated()
-                        animProgress = (animProgress + dt * 10f).coerceAtMost(1f)
-                        isDeadly = animProgress > 0.38f
+                        // Stage 3: Full spike extension
+                        shakeOffset = 0f
+                        fireActivatedOnce(onTrapActivated)
+                        animProgress = (animProgress + dt * 11f).coerceAtMost(1f)
+                        isDeadly = animProgress > 0.42f
                     }
                 }
             }
@@ -228,10 +259,10 @@ class TrapRuntime(
                     vy = (y - prevY) / dt.coerceAtLeast(0.001f)
                     telegraphProgress = if (factor < 0.08f || factor > 0.92f) 0.7f else 0f
                 } else {
-                    if (!triggered && distToTrigger <= def.triggerRadius) {
+                    if (!triggered && distToTrigger <= effectiveTriggerRadius(player)) {
                         triggered = true
                         stateTimer = 0f
-                        onTelegraph()
+                        fireTelegraphOnce(onTelegraph)
                     }
                     if (triggered) {
                         stateTimer += dt
@@ -239,7 +270,7 @@ class TrapRuntime(
                             telegraphProgress = (stateTimer / delay).coerceIn(0f, 1f)
                             shakeOffset = sin((stateTimer * 50f).toDouble()).toFloat() * 3f
                         } else {
-                            if (shakeOffset != 0f) onTrapActivated()
+                            fireActivatedOnce(onTrapActivated)
                             shakeOffset = 0f
                             val targetX = def.x + def.moveDx
                             val targetY = def.y + def.moveDy
@@ -255,6 +286,7 @@ class TrapRuntime(
                             } else {
                                 vx = 0f
                                 vy = 0f
+                                hasLanded = true
                             }
                         }
                     }
@@ -266,7 +298,6 @@ class TrapRuntime(
                     player.x < x + width &&
                     player.y + player.height > y &&
                     player.y < y + height
-                // Subtle flicker clue on fake portal when close
                 val cx = x + width * 0.5f
                 val cy = y + height * 0.5f
                 val d = hypot((playerCenterX - cx).toDouble(), (playerCenterY - cy).toDouble()).toFloat()
@@ -278,7 +309,7 @@ class TrapRuntime(
                     isDeadly = true
                     messageFa = if (def.labelFa.isNotEmpty()) def.labelFa else "درب قلابی بود!"
                     messageTimer = 1.6f
-                    onTrapActivated()
+                    fireActivatedOnce(onTrapActivated)
                 }
                 if (triggered) {
                     animProgress = (animProgress + dt * 5f).coerceAtMost(1f)
@@ -286,37 +317,44 @@ class TrapRuntime(
             }
 
             TrapType.FALLING_CEILING -> {
-                val horizontallyAligned = abs(playerCenterX - (x + width * 0.5f)) < (width * 0.72f + def.triggerRadius * 0.55f)
-                if (!triggered && (horizontallyAligned && playerCenterY > y || distToTrigger <= def.triggerRadius)) {
-                    triggered = true
-                    stateTimer = 0f
-                    onTelegraph()
-                }
-                if (triggered) {
-                    stateTimer += dt
-                    if (stateTimer < delay) {
-                        telegraphProgress = (stateTimer / delay).coerceIn(0f, 1f)
-                        shakeOffset = sin((stateTimer * 54f).toDouble()).toFloat() * 3.5f
-                    } else {
-                        if (vy == 0f) onTrapActivated()
-                        shakeOffset = 0f
-                        val targetY = def.y + (if (def.moveDy != 0f) def.moveDy else 220f)
-                        if (y < targetY) {
-                            vy = (vy + 1400f * dt).coerceAtMost(760f)
-                            y = (y + vy * dt).coerceAtMost(targetY)
+                if (!hasLanded) {
+                    val horizontallyAligned = abs(playerCenterX - (x + width * 0.5f)) < (width * 0.72f + def.triggerRadius * 0.55f)
+                    if (!triggered && ((horizontallyAligned && playerCenterY > y) || distToTrigger <= def.triggerRadius)) {
+                        triggered = true
+                        stateTimer = 0f
+                        fireTelegraphOnce(onTelegraph)
+                    }
+                    if (triggered) {
+                        stateTimer += dt
+                        if (stateTimer < delay) {
+                            telegraphProgress = (stateTimer / delay).coerceIn(0f, 1f)
+                            shakeOffset = sin((stateTimer * 54f).toDouble()).toFloat() * 3.5f
                         } else {
-                            vy = 0f
-                            isDeadly = false
+                            fireActivatedOnce(onTrapActivated)
+                            shakeOffset = 0f
+                            val targetY = def.y + (if (def.moveDy != 0f) def.moveDy else 220f)
+                            if (y < targetY) {
+                                vy = (vy + 1400f * dt).coerceAtMost(760f)
+                                y = (y + vy * dt).coerceAtMost(targetY)
+                            }
+                            if (y >= targetY) {
+                                y = targetY
+                                vy = 0f
+                                isDeadly = false
+                                hasLanded = true
+                                telegraphProgress = 0f
+                                fireImpactOnce(onImpact)
+                            }
                         }
                     }
                 }
             }
 
             TrapType.SUDDEN_PIT -> {
-                if (!triggered && distToTrigger <= def.triggerRadius) {
+                if (!triggered && distToTrigger <= effectiveTriggerRadius(player)) {
                     triggered = true
                     stateTimer = 0f
-                    onTelegraph()
+                    fireTelegraphOnce(onTelegraph)
                 }
                 if (triggered) {
                     stateTimer += dt
@@ -324,7 +362,7 @@ class TrapRuntime(
                         telegraphProgress = (stateTimer / delay).coerceIn(0f, 1f)
                         shakeOffset = sin((stateTimer * 54f).toDouble()).toFloat() * 3f
                     } else {
-                        if (isSolid) onTrapActivated()
+                        fireActivatedOnce(onTrapActivated)
                         shakeOffset = 0f
                         animProgress = (animProgress + dt * 8f).coerceAtMost(1f)
                         if (animProgress > 0.35f) {
@@ -347,10 +385,15 @@ class TrapRuntime(
             }
 
             TrapType.TRIGGERED_TRAP -> {
-                if (!triggered && distToTrigger <= def.triggerRadius) {
+                val triggerRange = effectiveTriggerRadius(player)
+                proximityShimmer = if (!triggered && distToTrigger < triggerRange + 60f) {
+                    (1f - distToTrigger / (triggerRange + 60f)).coerceIn(0f, 1f)
+                } else 0f
+
+                if (!triggered && distToTrigger <= triggerRange) {
                     triggered = true
                     stateTimer = 0f
-                    onTelegraph()
+                    fireTelegraphOnce(onTelegraph)
                 }
                 if (triggered) {
                     stateTimer += dt
@@ -358,7 +401,7 @@ class TrapRuntime(
                         telegraphProgress = (stateTimer / delay).coerceIn(0f, 1f)
                         shakeOffset = sin((stateTimer * 50f).toDouble()).toFloat() * 2.5f
                     } else {
-                        if (shakeOffset != 0f) onTrapActivated()
+                        fireActivatedOnce(onTrapActivated)
                         shakeOffset = 0f
                         val targetX = def.x + def.moveDx
                         val targetY = def.y + def.moveDy
@@ -385,7 +428,7 @@ class TrapRuntime(
                     isVisible = true
                     if (playerStoodOn && !triggered) {
                         triggered = true
-                        onTrapActivated()
+                        fireActivatedOnce(onTrapActivated)
                     }
                 }
             }
@@ -393,7 +436,7 @@ class TrapRuntime(
             TrapType.MOVING_EXIT -> {
                 if (!triggered && distToTrigger <= def.triggerRadius) {
                     triggered = true
-                    onTrapActivated()
+                    fireActivatedOnce(onTrapActivated)
                 }
                 if (triggered) {
                     val targetX = def.x + def.moveDx
@@ -427,6 +470,27 @@ class TrapRuntime(
                     isDeadly = false
                 }
             }
+        }
+    }
+
+    private fun fireTelegraphOnce(cb: () -> Unit) {
+        if (!telegraphFired) {
+            telegraphFired = true
+            cb()
+        }
+    }
+
+    private fun fireActivatedOnce(cb: () -> Unit) {
+        if (!activationFired) {
+            activationFired = true
+            cb()
+        }
+    }
+
+    private fun fireImpactOnce(cb: () -> Unit) {
+        if (!impactFired) {
+            impactFired = true
+            cb()
         }
     }
 }

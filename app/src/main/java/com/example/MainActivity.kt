@@ -151,6 +151,7 @@ class MainActivity : ComponentActivity() {
                                 onMusicChange = { viewModel.updateMusicEnabled(it) },
                                 onSfxChange = { viewModel.updateSfxEnabled(it) },
                                 onHapticsChange = { viewModel.updateHapticsEnabled(it) },
+                                onAmbientEffectsChange = { viewModel.updateAmbientEffectsEnabled(it) },
                                 onControlScaleChange = { viewModel.updateControlScale(it) },
                                 onClaimBonusGems = { viewModel.claimBonusGemsViaRewardedAd() },
                                 onPurchaseRemoveAds = { viewModel.purchaseRemoveAds() },

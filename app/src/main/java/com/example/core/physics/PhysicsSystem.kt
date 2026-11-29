@@ -1,12 +1,16 @@
 package com.example.core.physics
 
 import com.example.core.input.GameInputState
+import com.example.features.levels.LevelDifficulty
 import com.example.features.player.PlayerAnimState
 import com.example.features.player.PlayerEntity
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 
 data class PhysicsEvents(
     val jumped: Boolean = false,
+    val airBoosted: Boolean = false,
     val dashed: Boolean = false,
     val landed: Boolean = false
 )
@@ -14,20 +18,21 @@ data class PhysicsEvents(
 class PhysicsSystem {
     companion object {
         const val GRAVITY = 1560f
-        const val EARLY_RELEASE_GRAVITY_MULT = 2.15f
+        const val EARLY_RELEASE_GRAVITY_MULT = 2.05f
         const val MAX_FALL_SPEED = 860f
-        const val JUMP_FORCE = -595f
-        const val MOVE_SPEED = 278f
-        const val MUD_MOVE_SPEED = 158f
-        const val GROUND_ACCEL = 2350f
-        const val AIR_ACCEL = 1650f
-        const val GROUND_DECEL = 2500f
+        const val JUMP_FORCE = -620f
+        const val MOVE_SPEED = 282f
+        const val MUD_MOVE_SPEED = 160f
+        const val GROUND_ACCEL = 2400f
+        const val AIR_ACCEL = 1720f
+        const val GROUND_DECEL = 2550f
         const val AIR_DECEL = 980f
         const val COYOTE_TIME = 0.14f
         const val JUMP_BUFFER_TIME = 0.16f
-        const val DASH_SPEED = 630f
+        const val DASH_SPEED = 635f
         const val DASH_DURATION = 0.15f
         const val DASH_COOLDOWN = 0.85f
+        const val BACKFLIP_DURATION = 0.42f
     }
 
     fun stepPreCollision(
@@ -35,21 +40,33 @@ class PhysicsSystem {
         input: GameInputState,
         dt: Float,
         allowDash: Boolean,
-        windForceX: Float
+        windForceX: Float,
+        difficulty: LevelDifficulty = LevelDifficulty.NORMAL,
+        allowAirBoost: Boolean = true
     ): PhysicsEvents {
         var jumped = false
+        var airBoosted = false
         var dashed = false
 
         player.wasGrounded = player.isGrounded
 
-        // Coyote Time & Jump Buffer
+        // Recharge single-use air boost & clear backflip when grounded
         if (player.isGrounded) {
             player.coyoteTimer = COYOTE_TIME
+            player.canAirBoost = true
+            player.airBoostUsed = false
+            player.airTime = 0f
+            player.isBackflipping = false
+            player.backflipTimer = 0f
+            player.backflipAngleDeg = 0f
+            player.backflipDoneThisJump = false
         } else {
             player.coyoteTimer = (player.coyoteTimer - dt).coerceAtLeast(0f)
+            player.airTime += dt
         }
 
-        if (input.consumeJumpJustPressed()) {
+        val jumpJustPressed = input.consumeJumpJustPressed()
+        if (jumpJustPressed) {
             player.jumpBufferTimer = JUMP_BUFFER_TIME
         } else {
             player.jumpBufferTimer = (player.jumpBufferTimer - dt).coerceAtLeast(0f)
@@ -82,7 +99,7 @@ class PhysicsSystem {
             player.dashTimer = (player.dashTimer - dt).coerceAtLeast(0f)
             player.x += player.vx * dt
             player.y += player.vy * dt
-            return PhysicsEvents(jumped = false, dashed = dashed, landed = false)
+            return PhysicsEvents(jumped = false, airBoosted = false, dashed = dashed, landed = false)
         }
 
         // Horizontal movement
@@ -123,16 +140,62 @@ class PhysicsSystem {
             }
         }
 
-        // Jump execution (supports coyote time + jump buffer, prevents accidental mid-air jump)
+        // Primary Jump execution (ground or coyote time)
         if (player.jumpBufferTimer > 0f && player.coyoteTimer > 0f) {
             player.vy = JUMP_FORCE
             player.isGrounded = false
             player.coyoteTimer = 0f
             player.jumpBufferTimer = 0f
+            player.canAirBoost = true
+            player.airBoostUsed = false
+            player.airTime = 0f
             jumped = true
+        } else if (
+            allowAirBoost &&
+            jumpJustPressed &&
+            !player.isGrounded &&
+            player.coyoteTimer <= 0f &&
+            player.canAirBoost &&
+            !player.airBoostUsed
+        ) {
+            // Single-use Air Jump Boost: capped upward lift + horizontal momentum preservation
+            val boostImpulse = difficulty.airBoostImpulse
+            player.vy = if (player.vy < boostImpulse * 0.65f) {
+                // Already ascending quickly -> add bounded boost without unlimited skyrocket
+                (player.vy - 180f).coerceAtLeast(-665f)
+            } else {
+                boostImpulse
+            }
+            if (moveDir != 0f) {
+                player.vx = moveDir * maxSpeed * 1.08f
+            }
+            player.canAirBoost = false
+            player.airBoostUsed = true
+            player.jumpBufferTimer = 0f
+            startBackflip(player)
+            airBoosted = true
         }
 
-        // Smooth variable jump height via early-release gravity multiplier (prevents choppy velocity cut on quick taps)
+        // Automatic acrobatic backflip on long high jumps (even without air boost)
+        if (!player.isGrounded && !player.isBackflipping && !player.backflipDoneThisJump &&
+            player.airTime > 0.34f && player.vy < 180f && abs(player.vx) > 155f
+        ) {
+            startBackflip(player)
+        }
+
+        // Update backflip rotation smoothly (purely visual; hitbox never rotates)
+        if (player.isBackflipping) {
+            player.backflipTimer += dt
+            val progress = (player.backflipTimer / BACKFLIP_DURATION).coerceIn(0f, 1f)
+            val eased = 0.5f - 0.5f * cos(progress * PI.toFloat())
+            player.backflipAngleDeg = -360f * eased
+            if (progress >= 1f) {
+                player.isBackflipping = false
+                player.backflipAngleDeg = 0f
+            }
+        }
+
+        // Smooth variable jump height via early-release gravity multiplier
         val effectiveGravity = if (!input.jumpHeld && player.vy < -60f) {
             GRAVITY * EARLY_RELEASE_GRAVITY_MULT
         } else {
@@ -145,7 +208,14 @@ class PhysicsSystem {
         player.x += player.vx * dt
         player.y += player.vy * dt
 
-        return PhysicsEvents(jumped = jumped, dashed = dashed, landed = false)
+        return PhysicsEvents(jumped = jumped, airBoosted = airBoosted, dashed = dashed, landed = false)
+    }
+
+    private fun startBackflip(player: PlayerEntity) {
+        player.isBackflipping = true
+        player.backflipTimer = 0f
+        player.backflipAngleDeg = 0f
+        player.backflipDoneThisJump = true
     }
 
     fun updateAnimationPostCollision(player: PlayerEntity, dt: Float): Boolean {
@@ -153,6 +223,9 @@ class PhysicsSystem {
         val landedNow = !player.wasGrounded && player.isGrounded
         if (landedNow) {
             player.landingTimer = 0.12f
+            player.isBackflipping = false
+            player.backflipTimer = 0f
+            player.backflipAngleDeg = 0f
         }
 
         player.animState = when {

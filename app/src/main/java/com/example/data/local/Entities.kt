@@ -37,5 +37,6 @@ data class SettingsEntity(
     val musicEnabled: Boolean = true,
     val sfxEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
-    val controlScale: Float = 1.0f
+    val controlScale: Float = 1.0f,
+    val ambientEffectsEnabled: Boolean = true
 )

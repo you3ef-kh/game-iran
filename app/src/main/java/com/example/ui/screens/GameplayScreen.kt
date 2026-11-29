@@ -52,6 +52,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -111,6 +113,13 @@ fun GameplayScreen(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     var surfaceRef by remember { mutableStateOf<GameSurfaceView?>(null) }
+
+    DisposableEffect(hud.phase) {
+        if (hud.phase != EnginePhase.PLAYING) {
+            input.clearAll()
+        }
+        onDispose { }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -286,10 +295,11 @@ fun GameplayScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    // Unified slideable Left / Right directional pad with generous touch zone
+                    // Unified slideable Left / Right directional pad with fresh-touch respawn guard
                     DirectionalPadControl(
                         scale = scaleClamped,
                         hapticsEnabled = hapticsEnabled,
+                        respawnEpoch = hud.respawnEpoch,
                         onDirectionChange = { left, right ->
                             input.setMoveDirection(left, right)
                         }
@@ -305,6 +315,7 @@ fun GameplayScreen(
                                 icon = Icons.Default.Bolt,
                                 contentDescription = "شتاب سریع",
                                 hapticsEnabled = hapticsEnabled,
+                                respawnEpoch = hud.respawnEpoch,
                                 visualSizeDp = (64 * scaleClamped).toInt(),
                                 touchPaddingDp = 12,
                                 accentColor = if (hud.dashReadyFraction >= 1f) SaffronGold else MutedSlate,
@@ -317,9 +328,10 @@ fun GameplayScreen(
                             icon = Icons.Default.VerticalAlignTop,
                             contentDescription = "پرش",
                             hapticsEnabled = hapticsEnabled,
+                            respawnEpoch = hud.respawnEpoch,
                             visualSizeDp = (78 * scaleClamped).toInt(),
                             touchPaddingDp = 14,
-                            accentColor = TurquoisePrimary,
+                            accentColor = if (hud.airBoostReady) TurquoisePrimary else SaffronGold,
                             onDown = { input.onJumpDown() },
                             onUp = { input.onJumpUp() },
                             testTag = "ctrl_jump"
@@ -542,19 +554,21 @@ private fun HudIconButton(
 private fun DirectionalPadControl(
     scale: Float,
     hapticsEnabled: Boolean,
+    respawnEpoch: Int,
     onDirectionChange: (left: Boolean, right: Boolean) -> Unit
 ) {
-    var leftActive by remember { mutableStateOf(false) }
-    var rightActive by remember { mutableStateOf(false) }
+    var leftActive by remember(respawnEpoch) { mutableStateOf(false) }
+    var rightActive by remember(respawnEpoch) { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     val btnSizeDp = (72 * scale).toInt()
     val gapDp = (16 * scale).toInt()
 
-    // Generous outer touch container allows sliding thumb smoothly between Left and Right
+    // Generous outer touch container; tracks ONLY fresh pointer downs after respawnEpoch
     Box(
         modifier = Modifier
             .padding(4.dp)
-            .pointerInput(hapticsEnabled) {
+            .pointerInput(hapticsEnabled, respawnEpoch) {
+                val trackedPointers = mutableSetOf<PointerId>()
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent()
@@ -564,11 +578,16 @@ private fun DirectionalPadControl(
                         var nextRight = false
                         val margin = 28f
                         for (change in event.changes) {
-                            if (change.pressed) {
-                                val x = change.position.x
-                                val y = change.position.y
-                                if (x in -margin..(w + margin) && y in -margin..(h + margin)) {
-                                    if (x < w * 0.5f) {
+                            val inBounds = change.position.x in -margin..(w + margin) &&
+                                change.position.y in -margin..(h + margin)
+                            if (change.changedToDown() && inBounds) {
+                                trackedPointers.add(change.id)
+                            }
+                            if (!change.pressed) {
+                                trackedPointers.remove(change.id)
+                            } else if (trackedPointers.contains(change.id)) {
+                                if (inBounds) {
+                                    if (change.position.x < w * 0.5f) {
                                         nextLeft = true
                                     } else {
                                         nextRight = true
@@ -651,6 +670,7 @@ private fun HoldActionButton(
     icon: ImageVector,
     contentDescription: String,
     hapticsEnabled: Boolean,
+    respawnEpoch: Int,
     visualSizeDp: Int = 72,
     touchPaddingDp: Int = 14,
     accentColor: Color = TurquoisePrimary,
@@ -658,29 +678,41 @@ private fun HoldActionButton(
     onUp: () -> Unit,
     testTag: String
 ) {
-    var pressed by remember { mutableStateOf(false) }
+    var pressed by remember(respawnEpoch) { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
 
-    // Larger invisible touch hitbox around the visible button prevents missed edge taps
+    // Larger invisible touch hitbox + fresh-touch requirement across respawns
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .padding(2.dp)
             .size((visualSizeDp + touchPaddingDp * 2).dp)
             .testTag(testTag)
-            .pointerInput(hapticsEnabled) {
+            .pointerInput(hapticsEnabled, respawnEpoch) {
+                val trackedPointers = mutableSetOf<PointerId>()
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent()
                         val w = size.width.toFloat()
                         val h = size.height.toFloat()
                         val margin = 24f
-                        val anyInsidePressed = event.changes.any { c ->
-                            c.pressed && c.position.x in -margin..(w + margin) && c.position.y in -margin..(h + margin)
+                        var anyTrackedInside = false
+                        for (c in event.changes) {
+                            val inBounds = c.position.x in -margin..(w + margin) &&
+                                c.position.y in -margin..(h + margin)
+                            if (c.changedToDown() && inBounds) {
+                                trackedPointers.add(c.id)
+                            }
+                            if (!c.pressed) {
+                                trackedPointers.remove(c.id)
+                            } else if (trackedPointers.contains(c.id) && inBounds) {
+                                anyTrackedInside = true
+                                c.consume()
+                            }
                         }
-                        if (anyInsidePressed != pressed) {
-                            pressed = anyInsidePressed
-                            if (anyInsidePressed) {
+                        if (anyTrackedInside != pressed) {
+                            pressed = anyTrackedInside
+                            if (anyTrackedInside) {
                                 if (hapticsEnabled) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 }
@@ -688,9 +720,6 @@ private fun HoldActionButton(
                             } else {
                                 onUp()
                             }
-                        }
-                        if (anyInsidePressed) {
-                            event.changes.forEach { if (it.pressed) it.consume() }
                         }
                     }
                 }
