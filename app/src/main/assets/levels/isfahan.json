@@ -6,27 +6,27 @@
     "levelName": "میدان نقش جهان",
     "difficulty": "EASY",
     "background": "isfahan",
-    "worldWidth": 1020,
+    "worldWidth": 1000,
     "worldHeight": 540,
     "spawnX": 56,
     "spawnY": 370,
     "hasDash": false,
-    "parTimeSec": 18,
-    "specialMechanicFa": "تیغ‌های مخفی ناگهانی",
-    "hintFa": "همه چیز آرام به نظر می‌رسد، اما نزدیک دروازه خروج مراقب زمین زیر پایت باش!",
+    "parTimeSec": 20,
+    "specialMechanicFa": "معرفی پرش و تیغ مخفی با نشانه",
+    "hintFa": "همه چیز آرام به نظر می‌رسد؛ قبل از دروازه، مراقب برق زدن زمین زیر پایت باش!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 340, "height": 110, "style": "SOLID_TILE" },
-      { "id": "p2", "x": 430, "y": 400, "width": 210, "height": 140, "style": "SOLID_TILE" },
-      { "id": "p3", "x": 725, "y": 430, "width": 295, "height": 110, "style": "SOLID_TILE" }
+      { "id": "p1", "x": 0, "y": 430, "width": 350, "height": 110, "style": "SOLID_TILE" },
+      { "id": "p2", "x": 425, "y": 405, "width": 225, "height": 135, "style": "SOLID_TILE" },
+      { "id": "p3", "x": 720, "y": 430, "width": 280, "height": 110, "style": "SOLID_TILE" }
     ],
     "traps": [
-      { "id": "t1", "type": "HIDDEN_SPIKE", "x": 790, "y": 402, "width": 48, "height": 28, "triggerX": 775, "triggerY": 415, "triggerRadius": 85, "delaySec": 0.08 }
+      { "id": "t1", "type": "HIDDEN_SPIKE", "x": 795, "y": 402, "width": 44, "height": 28, "triggerX": 780, "triggerY": 415, "triggerRadius": 95, "delaySec": 0.30 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 385, "y": 335 },
-      { "id": "c2", "x": 540, "y": 350 }
+      { "id": "c1", "x": 388, "y": 345 },
+      { "id": "c2", "x": 540, "y": 355 }
     ],
-    "exit": { "x": 915, "y": 358, "width": 48, "height": 72 }
+    "exit": { "x": 910, "y": 358, "width": 48, "height": 72 }
   },
   {
     "levelId": "isfahan_02",
@@ -35,98 +35,102 @@
     "levelName": "پل خواجو",
     "difficulty": "EASY",
     "background": "isfahan",
-    "worldWidth": 1120,
+    "worldWidth": 1060,
     "worldHeight": 540,
     "spawnX": 52,
     "spawnY": 370,
     "hasDash": false,
-    "parTimeSec": 20,
-    "specialMechanicFa": "سکوهای ناپدیدشونده و پل متحرک",
-    "hintFa": "روی کاشی وسط پل زیاد مکث نکن!",
+    "parTimeSec": 22,
+    "specialMechanicFa": "سکوی ترک‌خورنده و پل متحرک",
+    "hintFa": "کاشی میانی بعد از لرزش ناپدید می‌شود؛ آرام روی پل چوبی بپر!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 250, "height": 110, "style": "SOLID_TILE" },
-      { "id": "p2", "x": 450, "y": 385, "width": 160, "height": 26, "style": "BRIDGE_WOOD", "moveDx": 110, "moveDy": 0, "moveSpeed": 1.6 },
-      { "id": "p3", "x": 830, "y": 415, "width": 290, "height": 125, "style": "SOLID_TILE" }
+      { "id": "p1", "x": 0, "y": 430, "width": 265, "height": 110, "style": "SOLID_TILE" },
+      { "id": "p2", "x": 495, "y": 395, "width": 165, "height": 26, "style": "BRIDGE_WOOD", "moveDx": 85, "moveDy": 0, "moveSpeed": 1.35 },
+      { "id": "p3", "x": 805, "y": 415, "width": 255, "height": 125, "style": "SOLID_TILE" }
     ],
     "traps": [
-      { "id": "t1", "type": "DISAPPEARING_GROUND", "x": 295, "y": 415, "width": 105, "height": 26, "delaySec": 0.25 }
+      { "id": "t1", "type": "DISAPPEARING_GROUND", "x": 330, "y": 415, "width": 115, "height": 26, "delaySec": 0.42 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 345, "y": 360 },
-      { "id": "c2", "x": 580, "y": 325 }
+      { "id": "c1", "x": 385, "y": 360 },
+      { "id": "c2", "x": 600, "y": 335 }
     ],
-    "exit": { "x": 1005, "y": 343, "width": 48, "height": 72 }
+    "exit": { "x": 965, "y": 343, "width": 48, "height": 72 }
   },
   {
     "levelId": "isfahan_03",
     "regionId": "isfahan",
     "orderInRegion": 3,
     "levelName": "کاشی فیروزه",
-    "difficulty": "NORMAL",
+    "difficulty": "EASY",
     "background": "isfahan",
-    "worldWidth": 1180,
+    "worldWidth": 1120,
     "worldHeight": 540,
     "spawnX": 50,
     "spawnY": 370,
     "hasDash": false,
-    "parTimeSec": 22,
-    "specialMechanicFa": "حفره ناگهانی و سکوی سقوط‌کننده",
-    "hintFa": "به محض نزدیک‌شدن به وسط مسیر، زمین زیر پایت باز می‌شود!",
+    "parTimeSec": 23,
+    "specialMechanicFa": "حفره ناگهانی با ترک زمین",
+    "hintFa": "به محض ترک خوردن کاشی دوم، به سرعت بپر!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 230, "height": 110, "style": "SOLID_TILE" },
-      { "id": "p2", "x": 335, "y": 430, "width": 170, "height": 110, "style": "SOLID_TILE" },
-      { "id": "p3", "x": 880, "y": 395, "width": 300, "height": 145, "style": "SOLID_TILE" }
+      { "id": "p1", "x": 0, "y": 430, "width": 235, "height": 110, "style": "SOLID_TILE" },
+      { "id": "p2", "x": 330, "y": 430, "width": 215, "height": 110, "style": "SOLID_TILE" },
+      { "id": "p3", "x": 790, "y": 400, "width": 330, "height": 140, "style": "SOLID_TILE" }
     ],
     "traps": [
-      { "id": "t1", "type": "SUDDEN_PIT", "x": 230, "y": 430, "width": 105, "height": 110, "triggerX": 265, "triggerY": 405, "triggerRadius": 85, "delaySec": 0.08 },
-      { "id": "t2", "type": "FALLING_PLATFORM", "x": 585, "y": 385, "width": 105, "height": 26, "delaySec": 0.22 },
-      { "id": "t3", "type": "FALLING_PLATFORM", "x": 740, "y": 360, "width": 95, "height": 26, "delaySec": 0.22 }
+      { "id": "t1", "type": "SUDDEN_PIT", "x": 235, "y": 430, "width": 95, "height": 110, "triggerX": 260, "triggerY": 405, "triggerRadius": 90, "delaySec": 0.30 },
+      { "id": "t2", "type": "FALLING_PLATFORM", "x": 610, "y": 390, "width": 115, "height": 26, "delaySec": 0.38 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 495, "y": 430 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 282, "y": 350 },
-      { "id": "c2", "x": 635, "y": 330 },
-      { "id": "c3", "x": 785, "y": 305 }
+      { "id": "c1", "x": 282, "y": 355 },
+      { "id": "c2", "x": 668, "y": 335 }
     ],
-    "exit": { "x": 1065, "y": 323, "width": 48, "height": 72 }
+    "exit": { "x": 1005, "y": 328, "width": 48, "height": 72 }
   },
   {
     "levelId": "isfahan_04",
     "regionId": "isfahan",
     "orderInRegion": 4,
     "levelName": "سی‌وسه‌پل",
-    "difficulty": "NORMAL",
+    "difficulty": "MEDIUM",
     "background": "isfahan",
     "worldWidth": 1220,
     "worldHeight": 540,
     "spawnX": 50,
     "spawnY": 370,
     "hasDash": false,
-    "parTimeSec": 24,
-    "specialMechanicFa": "خروجی قلابی و سکوی نامرئی",
-    "hintFa": "دروازه طبقه پایین فریبنده است؛ مسیر واقعی از سکوی مخفی بالا می‌گذرد!",
+    "parTimeSec": 25,
+    "specialMechanicFa": "دروازه قلابی و سکوی پنهان",
+    "hintFa": "دروازه پایین وقتی نزدیک شوی چشمک قرمز می‌زند؛ مسیر واقعی از سکوهای بالا می‌گذرد!",
     "platforms": [
       { "id": "p1", "x": 0, "y": 430, "width": 320, "height": 110, "style": "SOLID_TILE" },
-      { "id": "p2", "x": 405, "y": 365, "width": 140, "height": 24, "style": "BRIDGE_WOOD" },
-      { "id": "p3", "x": 620, "y": 430, "width": 260, "height": 110, "style": "SOLID_TILE" },
-      { "id": "p4", "x": 910, "y": 245, "width": 240, "height": 26, "style": "SOLID_TILE" }
+      { "id": "p2", "x": 405, "y": 365, "width": 145, "height": 24, "style": "BRIDGE_WOOD" },
+      { "id": "p3", "x": 615, "y": 430, "width": 265, "height": 110, "style": "SOLID_TILE" },
+      { "id": "p4", "x": 910, "y": 250, "width": 240, "height": 26, "style": "SOLID_TILE" }
     ],
     "traps": [
       { "id": "t1", "type": "FAKE_EXIT", "x": 790, "y": 358, "width": 48, "height": 72, "labelFa": "فریب خوردی!" },
-      { "id": "t2", "type": "INVISIBLE_PLATFORM", "x": 610, "y": 295, "width": 110, "height": 22 },
-      { "id": "t3", "type": "INVISIBLE_PLATFORM", "x": 765, "y": 260, "width": 105, "height": 22 }
+      { "id": "t2", "type": "INVISIBLE_PLATFORM", "x": 615, "y": 300, "width": 115, "height": 22 },
+      { "id": "t3", "type": "INVISIBLE_PLATFORM", "x": 770, "y": 265, "width": 105, "height": 22 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 655, "y": 430 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 665, "y": 245 },
-      { "id": "c2", "x": 815, "y": 210 }
+      { "id": "c1", "x": 665, "y": 248 },
+      { "id": "c2", "x": 815, "y": 212 }
     ],
-    "exit": { "x": 1055, "y": 173, "width": 48, "height": 72 }
+    "exit": { "x": 1055, "y": 178, "width": 48, "height": 72 }
   },
   {
     "levelId": "isfahan_05",
     "regionId": "isfahan",
     "orderInRegion": 5,
     "levelName": "زیرگذر صفوی",
-    "difficulty": "HARD",
+    "difficulty": "MEDIUM",
     "background": "isfahan",
     "worldWidth": 1260,
     "worldHeight": 540,
@@ -134,17 +138,20 @@
     "spawnY": 370,
     "hasDash": false,
     "parTimeSec": 26,
-    "specialMechanicFa": "سقف‌های سقوط‌کننده و تیغه چرخان",
-    "hintFa": "با نزدیک شدن به ستون‌های معلق، لحظه‌ای مکث کن تا سقوط کنند و سپس عبور کن.",
+    "specialMechanicFa": "ستون سقوط‌کننده با سایه هشدار و تیغه شمسه",
+    "hintFa": "به سایه تیره روی زمین دقت کن؛ قبل از عبور اجازه بده ستون سقوط کند!",
     "platforms": [
       { "id": "p1", "x": 0, "y": 430, "width": 480, "height": 110, "style": "SOLID_TILE" },
-      { "id": "p2", "x": 575, "y": 395, "width": 250, "height": 145, "style": "SOLID_TILE" },
+      { "id": "p2", "x": 570, "y": 395, "width": 255, "height": 145, "style": "SOLID_TILE" },
       { "id": "p3", "x": 910, "y": 430, "width": 350, "height": 110, "style": "SOLID_TILE" }
     ],
     "traps": [
-      { "id": "t1", "type": "FALLING_CEILING", "x": 270, "y": 165, "width": 75, "height": 68, "triggerX": 295, "triggerY": 390, "triggerRadius": 95, "moveDy": 195, "delaySec": 0.14 },
-      { "id": "t2", "type": "MOVING_OBSTACLE", "x": 620, "y": 345, "width": 38, "height": 38, "moveDx": 145, "moveDy": 0, "cycleSec": 2.2 },
-      { "id": "t3", "type": "HIDDEN_SPIKE", "x": 985, "y": 402, "width": 52, "height": 28, "triggerX": 960, "triggerY": 405, "triggerRadius": 95, "delaySec": 0.08 }
+      { "id": "t1", "type": "FALLING_CEILING", "x": 270, "y": 165, "width": 75, "height": 68, "triggerX": 295, "triggerY": 390, "triggerRadius": 95, "moveDy": 195, "delaySec": 0.22 },
+      { "id": "t2", "type": "MOVING_OBSTACLE", "x": 625, "y": 348, "width": 36, "height": 36, "moveDx": 135, "moveDy": 0, "cycleSec": 2.4 },
+      { "id": "t3", "type": "HIDDEN_SPIKE", "x": 985, "y": 402, "width": 50, "height": 28, "triggerX": 960, "triggerY": 405, "triggerRadius": 95, "delaySec": 0.20 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 595, "y": 395 }
     ],
     "collectibles": [
       { "id": "c1", "x": 308, "y": 375 },
@@ -165,31 +172,34 @@
     "spawnX": 52,
     "spawnY": 370,
     "hasDash": true,
-    "parTimeSec": 26,
-    "specialMechanicFa": "پرش سریع (Dash) و خروجی فراری",
-    "hintFa": "از دکمه شتاب (Dash) برای عبور از فاصله‌های طولانی و گرفتن دروازه فراری استفاده کن!",
+    "parTimeSec": 27,
+    "specialMechanicFa": "معرفی پرش بلند و شتاب (Dash) + خروجی فراری",
+    "hintFa": "از دکمه شتاب (Dash) برای عبور از شکاف‌های عریض و گرفتن دروازه فراری استفاده کن!",
     "platforms": [
       { "id": "p1", "x": 0, "y": 430, "width": 260, "height": 110, "style": "SOLID_TILE" },
-      { "id": "p2", "x": 450, "y": 400, "width": 170, "height": 140, "style": "BRIDGE_WOOD" },
+      { "id": "p2", "x": 445, "y": 400, "width": 175, "height": 140, "style": "BRIDGE_WOOD" },
       { "id": "p3", "x": 815, "y": 400, "width": 525, "height": 140, "style": "SOLID_TILE" }
     ],
     "traps": [
       { "id": "t1", "type": "DISAPPEARING_GROUND", "x": 510, "y": 330, "width": 95, "height": 22, "cycleSec": 3.0 },
-      { "id": "t2", "type": "HIDDEN_SPIKE", "x": 960, "y": 372, "width": 64, "height": 28, "triggerX": 935, "triggerY": 385, "triggerRadius": 95, "delaySec": 0.08 }
+      { "id": "t2", "type": "HIDDEN_SPIKE", "x": 960, "y": 372, "width": 60, "height": 28, "triggerX": 935, "triggerY": 385, "triggerRadius": 95, "delaySec": 0.16 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 850, "y": 400 }
     ],
     "collectibles": [
       { "id": "c1", "x": 355, "y": 340 },
       { "id": "c2", "x": 715, "y": 330 },
       { "id": "c3", "x": 1110, "y": 340 }
     ],
-    "exit": { "x": 1030, "y": 328, "width": 48, "height": 72, "moveDx": 185, "moveDy": 0, "triggerDistance": 110, "speed": 260 }
+    "exit": { "x": 1030, "y": 328, "width": 48, "height": 72, "moveDx": 185, "moveDy": 0, "triggerDistance": 110, "speed": 255 }
   },
   {
     "levelId": "isfahan_07",
     "regionId": "isfahan",
     "orderInRegion": 7,
     "levelName": "آزمون نصف جهان",
-    "difficulty": "EXPERT",
+    "difficulty": "HARD",
     "background": "isfahan",
     "worldWidth": 1440,
     "worldHeight": 540,
@@ -197,24 +207,27 @@
     "spawnY": 370,
     "hasDash": true,
     "parTimeSec": 30,
-    "specialMechanicFa": "ترکیب دیوار متحرک، سکوی ریزشی و خروجی متحرک",
-    "hintFa": "با ریتم حرکت دیوار لاجوردی هم‌گام شو و فریب سرعت خروجی را نخور!",
+    "specialMechanicFa": "ترکیب دیوار لاجوردی، سکوی ریزشی و خروجی متحرک",
+    "hintFa": "فانوس میانی مسیر را ذخیره می‌کند؛ با ریتم دیوار متحرک جلو برو!",
     "platforms": [
       { "id": "p1", "x": 0, "y": 430, "width": 230, "height": 110, "style": "SOLID_TILE" },
-      { "id": "p2", "x": 495, "y": 380, "width": 165, "height": 160, "style": "SOLID_TILE" },
+      { "id": "p2", "x": 495, "y": 380, "width": 175, "height": 160, "style": "SOLID_TILE" },
       { "id": "p3", "x": 850, "y": 380, "width": 590, "height": 160, "style": "SOLID_TILE" }
     ],
     "traps": [
-      { "id": "t1", "type": "FALLING_PLATFORM", "x": 290, "y": 405, "width": 105, "height": 24, "delaySec": 0.18 },
-      { "id": "t2", "type": "MOVING_WALL", "x": 550, "y": 245, "width": 42, "height": 135, "moveDx": 0, "moveDy": -90, "cycleSec": 2.4 },
-      { "id": "t3", "type": "SUDDEN_PIT", "x": 945, "y": 380, "width": 105, "height": 160, "triggerX": 980, "triggerY": 355, "triggerRadius": 85, "delaySec": 0.08 },
-      { "id": "t4", "type": "MOVING_OBSTACLE", "x": 1100, "y": 335, "width": 36, "height": 36, "moveDx": 150, "moveDy": 0, "cycleSec": 2.0 }
+      { "id": "t1", "type": "FALLING_PLATFORM", "x": 295, "y": 405, "width": 110, "height": 24, "delaySec": 0.24 },
+      { "id": "t2", "type": "MOVING_WALL", "x": 555, "y": 245, "width": 42, "height": 135, "moveDx": 0, "moveDy": -90, "cycleSec": 2.4 },
+      { "id": "t3", "type": "SUDDEN_PIT", "x": 945, "y": 380, "width": 100, "height": 160, "triggerX": 980, "triggerY": 355, "triggerRadius": 85, "delaySec": 0.16 },
+      { "id": "t4", "type": "MOVING_OBSTACLE", "x": 1105, "y": 335, "width": 36, "height": 36, "moveDx": 145, "moveDy": 0, "cycleSec": 2.1 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 885, "y": 380 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 342, "y": 345 },
+      { "id": "c1", "x": 348, "y": 345 },
       { "id": "c2", "x": 755, "y": 315 },
       { "id": "c3", "x": 1220, "y": 310 }
     ],
-    "exit": { "x": 1240, "y": 308, "width": 48, "height": 72, "moveDx": 115, "moveDy": -55, "triggerDistance": 95, "speed": 250 }
+    "exit": { "x": 1245, "y": 308, "width": 48, "height": 72, "moveDx": 110, "moveDy": -55, "triggerDistance": 95, "speed": 245 }
   }
 ]

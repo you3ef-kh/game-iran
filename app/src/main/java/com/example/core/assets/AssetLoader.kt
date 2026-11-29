@@ -131,6 +131,19 @@ class AssetLoader(private val context: Context) {
             )
         }
 
+        val cpArr = obj.optJSONArray("checkpoints") ?: JSONArray()
+        val checkpoints = ArrayList<com.example.features.levels.CheckpointDef>(cpArr.length())
+        for (i in 0 until cpArr.length()) {
+            val cp = cpArr.getJSONObject(i)
+            checkpoints.add(
+                com.example.features.levels.CheckpointDef(
+                    id = cp.optString("id", "cp_$i"),
+                    x = cp.getDouble("x").toFloat(),
+                    y = cp.getDouble("y").toFloat()
+                )
+            )
+        }
+
         return LevelDefinition(
             levelId = obj.getString("levelId"),
             regionId = RegionId.fromId(obj.getString("regionId")),
@@ -150,7 +163,8 @@ class AssetLoader(private val context: Context) {
             traps = traps,
             collectibles = collectibles,
             exit = exit,
-            environmentEvents = envEvents
+            environmentEvents = envEvents,
+            checkpoints = checkpoints
         )
     }
 }

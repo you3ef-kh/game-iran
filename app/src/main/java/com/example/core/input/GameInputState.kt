@@ -10,6 +10,11 @@ class GameInputState {
     private val jumpJustPressedFlag = AtomicBoolean(false)
     private val dashJustPressedFlag = AtomicBoolean(false)
 
+    fun setMoveDirection(left: Boolean, right: Boolean) {
+        leftHeld = left
+        rightHeld = right
+    }
+
     fun setMoveLeft(held: Boolean) {
         leftHeld = held
     }
@@ -35,6 +40,11 @@ class GameInputState {
 
     fun consumeJumpJustPressed(): Boolean = jumpJustPressedFlag.getAndSet(false)
     fun consumeDashJustPressed(): Boolean = dashJustPressedFlag.getAndSet(false)
+
+    fun clearPendingPresses() {
+        jumpJustPressedFlag.set(false)
+        dashJustPressedFlag.set(false)
+    }
 
     fun clearAll() {
         leftHeld = false

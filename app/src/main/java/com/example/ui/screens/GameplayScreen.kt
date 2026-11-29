@@ -5,9 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,6 +89,7 @@ fun GameplayScreen(
     input: GameInputState,
     hud: HudSnapshot,
     hapticsEnabled: Boolean,
+    controlScale: Float = 1.0f,
     completionSummary: CompletionSummary?,
     showGameOverModal: Boolean,
     revealedHint: String?,
@@ -118,6 +116,7 @@ fun GameplayScreen(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> {
+                    input.clearAll()
                     engine.setPaused(true)
                     surfaceRef?.pauseLoop()
                 }
@@ -129,6 +128,7 @@ fun GameplayScreen(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
+            input.clearAll()
             lifecycleOwner.lifecycle.removeObserver(observer)
             surfaceRef?.pauseLoop()
         }
@@ -180,14 +180,13 @@ fun GameplayScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Level Info & Live Stats
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = MidnightBlue.copy(alpha = 0.78f),
+                    color = MidnightBlue.copy(alpha = 0.80f),
                     border = BorderStroke(1.dp, TurquoisePrimary.copy(alpha = 0.5f))
                 ) {
                     Text(
@@ -213,6 +212,13 @@ fun GameplayScreen(
                     text = "${hud.gemsCollected}/${hud.totalGems}",
                     tint = SaffronGold
                 )
+                if (hud.checkpointActivated) {
+                    HudPill(
+                        icon = Icons.Default.Star,
+                        text = "فرصت: ${hud.remainingChances}",
+                        tint = EmeraldGarden
+                    )
+                }
                 if (hud.windActive) {
                     HudPill(
                         icon = Icons.Default.Air,
@@ -222,7 +228,6 @@ fun GameplayScreen(
                 }
             }
 
-            // Quick Actions: Hint, Quick Restart, Pause
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HudIconButton(
                     icon = Icons.Default.Lightbulb,
@@ -268,41 +273,31 @@ fun GameplayScreen(
             }
         }
 
-        // Physical LTR Bottom Touch Controls (Left/Right on left thumb, Dash/Jump on right thumb)
+        // Ergonomic Multi-Touch Landscape Controls (LTR layout for directional muscle memory)
         if (hud.phase == EnginePhase.PLAYING) {
+            val scaleClamped = controlScale.coerceIn(0.85f, 1.30f)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .align(Alignment.BottomCenter)
                         .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    // Left thumb: Left & Right movement pads
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        HoldActionButton(
-                            icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = "حرکت به چپ",
-                            hapticsEnabled = hapticsEnabled,
-                            onDown = { input.setMoveLeft(true) },
-                            onUp = { input.setMoveLeft(false) },
-                            testTag = "ctrl_left"
-                        )
-                        HoldActionButton(
-                            icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "حرکت به راست",
-                            hapticsEnabled = hapticsEnabled,
-                            onDown = { input.setMoveRight(true) },
-                            onUp = { input.setMoveRight(false) },
-                            testTag = "ctrl_right"
-                        )
-                    }
+                    // Unified slideable Left / Right directional pad with generous touch zone
+                    DirectionalPadControl(
+                        scale = scaleClamped,
+                        hapticsEnabled = hapticsEnabled,
+                        onDirectionChange = { left, right ->
+                            input.setMoveDirection(left, right)
+                        }
+                    )
 
-                    // Right thumb: Dash (if level enables it) & Jump
+                    // Right thumb: Dash + Jump with expanded invisible hit boxes
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (level.hasDash) {
@@ -310,7 +305,8 @@ fun GameplayScreen(
                                 icon = Icons.Default.Bolt,
                                 contentDescription = "شتاب سریع",
                                 hapticsEnabled = hapticsEnabled,
-                                sizeDp = 62,
+                                visualSizeDp = (64 * scaleClamped).toInt(),
+                                touchPaddingDp = 12,
                                 accentColor = if (hud.dashReadyFraction >= 1f) SaffronGold else MutedSlate,
                                 onDown = { input.onDashPress() },
                                 onUp = {},
@@ -321,7 +317,8 @@ fun GameplayScreen(
                             icon = Icons.Default.VerticalAlignTop,
                             contentDescription = "پرش",
                             hapticsEnabled = hapticsEnabled,
-                            sizeDp = 76,
+                            visualSizeDp = (78 * scaleClamped).toInt(),
+                            touchPaddingDp = 14,
                             accentColor = TurquoisePrimary,
                             onDown = { input.onJumpDown() },
                             onUp = { input.onJumpUp() },
@@ -387,7 +384,7 @@ fun GameplayScreen(
             }
         }
 
-        // Game Over / Trial-and-Error Helper Modal (triggered every 5 deaths)
+        // Game Over / Trial-and-Error Helper Modal
         if (showGameOverModal && completionSummary == null && hud.phase != EnginePhase.PAUSED) {
             Box(
                 modifier = Modifier
@@ -504,7 +501,7 @@ fun GameplayScreen(
 private fun HudPill(icon: ImageVector, text: String, tint: Color) {
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = MidnightBlue.copy(alpha = 0.78f)
+        color = MidnightBlue.copy(alpha = 0.80f)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -527,8 +524,8 @@ private fun HudIconButton(
 ) {
     Surface(
         shape = CircleShape,
-        color = MidnightBlue.copy(alpha = 0.80f),
-        border = BorderStroke(1.dp, TurquoisePrimary.copy(alpha = 0.5f)),
+        color = MidnightBlue.copy(alpha = 0.82f),
+        border = BorderStroke(1.dp, TurquoisePrimary.copy(alpha = 0.55f)),
         modifier = Modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .size(48.dp)
@@ -542,11 +539,120 @@ private fun HudIconButton(
 }
 
 @Composable
+private fun DirectionalPadControl(
+    scale: Float,
+    hapticsEnabled: Boolean,
+    onDirectionChange: (left: Boolean, right: Boolean) -> Unit
+) {
+    var leftActive by remember { mutableStateOf(false) }
+    var rightActive by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    val btnSizeDp = (72 * scale).toInt()
+    val gapDp = (16 * scale).toInt()
+
+    // Generous outer touch container allows sliding thumb smoothly between Left and Right
+    Box(
+        modifier = Modifier
+            .padding(4.dp)
+            .pointerInput(hapticsEnabled) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val w = size.width.toFloat()
+                        val h = size.height.toFloat()
+                        var nextLeft = false
+                        var nextRight = false
+                        val margin = 28f
+                        for (change in event.changes) {
+                            if (change.pressed) {
+                                val x = change.position.x
+                                val y = change.position.y
+                                if (x in -margin..(w + margin) && y in -margin..(h + margin)) {
+                                    if (x < w * 0.5f) {
+                                        nextLeft = true
+                                    } else {
+                                        nextRight = true
+                                    }
+                                    change.consume()
+                                }
+                            }
+                        }
+                        if (nextLeft != leftActive || nextRight != rightActive) {
+                            if ((nextLeft || nextRight) && hapticsEnabled) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            leftActive = nextLeft
+                            rightActive = nextRight
+                            onDirectionChange(nextLeft, nextRight)
+                        }
+                    }
+                }
+            }
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(gapDp.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(10.dp)
+        ) {
+            VisualPadButton(
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = "حرکت به چپ",
+                pressed = leftActive,
+                visualSizeDp = btnSizeDp,
+                accentColor = TurquoisePrimary,
+                testTag = "ctrl_left"
+            )
+            VisualPadButton(
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = "حرکت به راست",
+                pressed = rightActive,
+                visualSizeDp = btnSizeDp,
+                accentColor = TurquoisePrimary,
+                testTag = "ctrl_right"
+            )
+        }
+    }
+}
+
+@Composable
+private fun VisualPadButton(
+    icon: ImageVector,
+    contentDescription: String,
+    pressed: Boolean,
+    visualSizeDp: Int,
+    accentColor: Color,
+    testTag: String
+) {
+    Surface(
+        shape = CircleShape,
+        color = if (pressed) accentColor.copy(alpha = 0.88f) else DeepLapis.copy(alpha = 0.78f),
+        border = BorderStroke(
+            width = if (pressed) 3.dp else 2.dp,
+            color = if (pressed) SandCream else accentColor.copy(alpha = 0.95f)
+        ),
+        shadowElevation = if (pressed) 2.dp else 6.dp,
+        modifier = Modifier
+            .size(visualSizeDp.dp)
+            .testTag(testTag)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (pressed) MidnightBlue else SandCream,
+                modifier = Modifier.size((visualSizeDp * 0.54f).dp)
+            )
+        }
+    }
+}
+
+@Composable
 private fun HoldActionButton(
     icon: ImageVector,
     contentDescription: String,
     hapticsEnabled: Boolean,
-    sizeDp: Int = 68,
+    visualSizeDp: Int = 72,
+    touchPaddingDp: Int = 14,
     accentColor: Color = TurquoisePrimary,
     onDown: () -> Unit,
     onUp: () -> Unit,
@@ -555,34 +661,48 @@ private fun HoldActionButton(
     var pressed by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
 
-    Surface(
-        shape = CircleShape,
-        color = if (pressed) accentColor.copy(alpha = 0.78f) else DeepLapis.copy(alpha = 0.68f),
-        border = BorderStroke(2.dp, accentColor.copy(alpha = 0.9f)),
+    // Larger invisible touch hitbox around the visible button prevents missed edge taps
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(sizeDp.dp)
+            .padding(2.dp)
+            .size((visualSizeDp + touchPaddingDp * 2).dp)
             .testTag(testTag)
             .pointerInput(hapticsEnabled) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    pressed = true
-                    if (hapticsEnabled) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val w = size.width.toFloat()
+                        val h = size.height.toFloat()
+                        val margin = 24f
+                        val anyInsidePressed = event.changes.any { c ->
+                            c.pressed && c.position.x in -margin..(w + margin) && c.position.y in -margin..(h + margin)
+                        }
+                        if (anyInsidePressed != pressed) {
+                            pressed = anyInsidePressed
+                            if (anyInsidePressed) {
+                                if (hapticsEnabled) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                onDown()
+                            } else {
+                                onUp()
+                            }
+                        }
+                        if (anyInsidePressed) {
+                            event.changes.forEach { if (it.pressed) it.consume() }
+                        }
                     }
-                    onDown()
-                    waitForUpOrCancellation()
-                    pressed = false
-                    onUp()
                 }
             }
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = SandCream,
-                modifier = Modifier.size((sizeDp * 0.48f).dp)
-            )
-        }
+        VisualPadButton(
+            icon = icon,
+            contentDescription = contentDescription,
+            pressed = pressed,
+            visualSizeDp = visualSizeDp,
+            accentColor = accentColor,
+            testTag = "${testTag}_visual"
+        )
     }
 }

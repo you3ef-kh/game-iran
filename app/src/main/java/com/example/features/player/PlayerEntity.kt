@@ -11,11 +11,26 @@ enum class PlayerAnimState(val titleFa: String) {
     VICTORY("پیروزی")
 }
 
+enum class OutfitMotif {
+    CLASSIC_MODERN,
+    ISFAHAN_ROSETTE,
+    YAZD_DESERT_WRAP,
+    SHIRAZ_CYPRESS,
+    KHUZESTAN_KEFFIYEH,
+    GILAN_FLORAL_VEST,
+    MAZANDARAN_HIGHLAND,
+    AZERBAIJAN_EMBROIDERED,
+    HORMOZGAN_BANDARI
+}
+
 data class PlayerSkin(
     val id: String,
     val nameFa: String,
+    val regionNameFa: String,
     val descriptionFa: String,
     val costGems: Int,
+    val requiredRegionId: String? = null,
+    val motif: OutfitMotif = OutfitMotif.CLASSIC_MODERN,
     val jacketColor: Int,
     val scarfColor: Int,
     val pantsColor: Int,
@@ -28,8 +43,10 @@ object PlayerSkinCatalog {
         PlayerSkin(
             id = "arash_classic",
             nameFa = "آرش کلاسیک",
-            descriptionFa = "هودی فیروزه‌ای مدرن با شال زعفرانی و حاشیه هندسی ایرانی",
+            regionNameFa = "پوشش پایه",
+            descriptionFa = "هودی فیروزه‌ای مدرن با شال زعفرانی و نقوش هندسی ایرانی",
             costGems = 0,
+            motif = OutfitMotif.CLASSIC_MODERN,
             jacketColor = 0xFF00A8B5.toInt(),
             scarfColor = 0xFFF4A261.toInt(),
             pantsColor = 0xFF1D3557.toInt(),
@@ -38,21 +55,27 @@ object PlayerSkinCatalog {
         ),
         PlayerSkin(
             id = "isfahan_lapis",
-            nameFa = "لاجورد اصفهان",
-            descriptionFa = "الهام‌گرفته از کاشی‌کاری‌های میدان نقش جهان",
-            costGems = 8,
+            nameFa = "فیروزه‌پوش اصفهان",
+            regionNameFa = "اصفهان",
+            descriptionFa = "پوشش شهری مدرن با نشان شمسه فیروزه‌ای و حاشیه لاجوردی نقش جهان",
+            costGems = 6,
+            requiredRegionId = "isfahan",
+            motif = OutfitMotif.ISFAHAN_ROSETTE,
             jacketColor = 0xFF1B4965.toInt(),
-            scarfColor = 0xFF5FA8D3.toInt(),
+            scarfColor = 0xFF48CAE4.toInt(),
             pantsColor = 0xFF0E2F3D.toInt(),
             trimColor = 0xFFFFD166.toInt(),
             shoeColor = 0xFFF4A261.toInt()
         ),
         PlayerSkin(
             id = "yazd_saffron",
-            nameFa = "زعفران کویر",
-            descriptionFa = "رنگ‌های گرم خشت و آفتاب یزد برای ماجراجویی در طوفان شن",
-            costGems = 15,
-            jacketColor = 0xFFE76F51.toInt(),
+            nameFa = "کویرنورد یزد",
+            regionNameFa = "یزد",
+            descriptionFa = "الهام‌گرفته از اقلیم کویری یزد با شال محافظ باد و رنگ کاهگل و زعفران",
+            costGems = 12,
+            requiredRegionId = "yazd",
+            motif = OutfitMotif.YAZD_DESERT_WRAP,
+            jacketColor = 0xFFD97742.toInt(),
             scarfColor = 0xFFFFCA3A.toInt(),
             pantsColor = 0xFF4A3728.toInt(),
             trimColor = 0xFFFFF8EE.toInt(),
@@ -60,9 +83,12 @@ object PlayerSkinCatalog {
         ),
         PlayerSkin(
             id = "shiraz_emerald",
-            nameFa = "زمرد باغ ارم",
-            descriptionFa = "پوشش سبز سرو شیراز با شال ارغوانی",
-            costGems = 22,
+            nameFa = "سروستان شیراز",
+            regionNameFa = "شیراز",
+            descriptionFa = "الهام‌گرفته از باغ ارم و نقش سرو شیرازی با رنگ زمردی و ارغوانی",
+            costGems = 18,
+            requiredRegionId = "shiraz",
+            motif = OutfitMotif.SHIRAZ_CYPRESS,
             jacketColor = 0xFF2A9D8F.toInt(),
             scarfColor = 0xFFB56576.toInt(),
             pantsColor = 0xFF1F2D3D.toInt(),
@@ -70,15 +96,69 @@ object PlayerSkinCatalog {
             shoeColor = 0xFFE76F51.toInt()
         ),
         PlayerSkin(
-            id = "cyrus_gold",
-            nameFa = "تندیس طلایی",
-            descriptionFa = "لباس ویژه قهرمانان سه منطقه با رگه‌های زرین تخت جمشید",
-            costGems = 30,
-            jacketColor = 0xFFD4A373.toInt(),
+            id = "khuzestan_noble",
+            nameFa = "نجابت کارون",
+            regionNameFa = "خوزستان",
+            descriptionFa = "پوشش محترمانه الهام‌گرفته از چفیه و عقال عربی خوزستان با حاشیه طلایی",
+            costGems = 24,
+            motif = OutfitMotif.KHUZESTAN_KEFFIYEH,
+            jacketColor = 0xFFF4F1DE.toInt(),
+            scarfColor = 0xFFE07A5F.toInt(),
+            pantsColor = 0xFF3D405B.toInt(),
+            trimColor = 0xFFF2CC8F.toInt(),
+            shoeColor = 0xFF6D4C3D.toInt()
+        ),
+        PlayerSkin(
+            id = "gilan_forest",
+            nameFa = "سبزپوش گیلان",
+            regionNameFa = "گیلان",
+            descriptionFa = "الهام‌گرفته از جلیقه سنتی و چادرشب رنگارنگ جنگل‌های هیرکانی گیلان",
+            costGems = 28,
+            motif = OutfitMotif.GILAN_FLORAL_VEST,
+            jacketColor = 0xFF2D6A4F.toInt(),
             scarfColor = 0xFFE63946.toInt(),
+            pantsColor = 0xFF1B4332.toInt(),
+            trimColor = 0xFFFFD166.toInt(),
+            shoeColor = 0xFF8D5B34.toInt()
+        ),
+        PlayerSkin(
+            id = "mazandaran_highland",
+            nameFa = "کوهسار مازندران",
+            regionNameFa = "مازندران",
+            descriptionFa = "پوشش پشمی کوهستانی الهام‌گرفته از لباس محلی البرز و مازندران",
+            costGems = 32,
+            motif = OutfitMotif.MAZANDARAN_HIGHLAND,
+            jacketColor = 0xFF5C4033.toInt(),
+            scarfColor = 0xFF52B788.toInt(),
             pantsColor = 0xFF2B2D42.toInt(),
-            trimColor = 0xFFFFD700.toInt(),
-            shoeColor = 0xFF8D99AE.toInt()
+            trimColor = 0xFFF4A261.toInt(),
+            shoeColor = 0xFF3D2B1F.toInt()
+        ),
+        PlayerSkin(
+            id = "azerbaijan_heritage",
+            nameFa = "آذربایجان اصیل",
+            regionNameFa = "آذربایجان",
+            descriptionFa = "لباس سنتی گلدوزی‌شده با نقوش اصیل آذری و شال سرخ",
+            costGems = 36,
+            motif = OutfitMotif.AZERBAIJAN_EMBROIDERED,
+            jacketColor = 0xFF1D3557.toInt(),
+            scarfColor = 0xFFD90429.toInt(),
+            pantsColor = 0xFF111D24.toInt(),
+            trimColor = 0xFFFFCA3A.toInt(),
+            shoeColor = 0xFF4A3728.toInt()
+        ),
+        PlayerSkin(
+            id = "hormozgan_bandari",
+            nameFa = "ساحل‌نشین هرمزگان",
+            regionNameFa = "هرمزگان",
+            descriptionFa = "پوشش رنگارنگ بندری با حاشیه گلابتون‌دوزی الهام‌گرفته از جزیره هرمز",
+            costGems = 40,
+            motif = OutfitMotif.HORMOZGAN_BANDARI,
+            jacketColor = 0xFFEE9B00.toInt(),
+            scarfColor = 0xFF0A9396.toInt(),
+            pantsColor = 0xFF005F73.toInt(),
+            trimColor = 0xFFAE2012.toInt(),
+            shoeColor = 0xFFE9D8A6.toInt()
         )
     )
 

@@ -129,6 +129,7 @@ class MainActivity : ComponentActivity() {
                                     input = viewModel.inputState,
                                     hud = hud,
                                     hapticsEnabled = settings.hapticsEnabled,
+                                    controlScale = settings.controlScale,
                                     completionSummary = completionSummary,
                                     showGameOverModal = showGameOverModal,
                                     revealedHint = revealedHint,
@@ -150,6 +151,7 @@ class MainActivity : ComponentActivity() {
                                 onMusicChange = { viewModel.updateMusicEnabled(it) },
                                 onSfxChange = { viewModel.updateSfxEnabled(it) },
                                 onHapticsChange = { viewModel.updateHapticsEnabled(it) },
+                                onControlScaleChange = { viewModel.updateControlScale(it) },
                                 onClaimBonusGems = { viewModel.claimBonusGemsViaRewardedAd() },
                                 onPurchaseRemoveAds = { viewModel.purchaseRemoveAds() },
                                 onResetProgress = { viewModel.resetProgress() },
@@ -163,6 +165,7 @@ class MainActivity : ComponentActivity() {
                             is AppScreen.CharacterCustomization -> CharacterCustomizationScreen(
                                 profile = profile,
                                 onSelectOrUnlockSkin = { skinId -> viewModel.selectOrUnlockSkin(skinId) },
+                                onClaimBonusGems = { viewModel.claimBonusGemsViaRewardedAd() },
                                 onBack = { viewModel.navigateTo(AppScreen.MainMenu) }
                             )
                         }

@@ -79,6 +79,20 @@ class SoundEngine {
         scope.launch { playSweep(startFreq = 520.0, endFreq = 220.0, durationMs = 95, volume = 0.20f) }
     }
 
+    fun playTrapTelegraph() {
+        if (!sfxEnabled) return
+        scope.launch { playSweep(startFreq = 210.0, endFreq = 310.0, durationMs = 55, volume = 0.12f) }
+    }
+
+    fun playCheckpoint() {
+        if (!sfxEnabled) return
+        scope.launch {
+            playPluckedTone(523.25, 95, 0.20f)
+            delay(60)
+            playPluckedTone(783.99, 130, 0.20f)
+        }
+    }
+
     fun playTrapActivate() {
         if (!sfxEnabled) return
         scope.launch { playSweep(startFreq = 420.0, endFreq = 690.0, durationMs = 80, volume = 0.20f) }

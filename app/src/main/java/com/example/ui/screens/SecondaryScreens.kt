@@ -35,6 +35,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -78,6 +80,7 @@ fun SettingsScreen(
     onMusicChange: (Boolean) -> Unit,
     onSfxChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
+    onControlScaleChange: (Float) -> Unit,
     onClaimBonusGems: () -> Unit,
     onPurchaseRemoveAds: () -> Unit,
     onResetProgress: () -> Unit,
@@ -111,6 +114,24 @@ fun SettingsScreen(
                 SettingToggleRow("موسیقی مناطق ایران", settings.musicEnabled, onMusicChange, "switch_music")
                 SettingToggleRow("افکت‌های صوتی بازی", settings.sfxEnabled, onSfxChange, "switch_sfx")
                 SettingToggleRow("لرزش دکمه‌های لمسی", settings.hapticsEnabled, onHapticsChange, "switch_haptics")
+
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("اندازه دکمه‌های کنترل", style = MaterialTheme.typography.bodyMedium, color = SandCream)
+                    Text("${(settings.controlScale * 100).toInt()}٪", style = MaterialTheme.typography.labelLarge, color = SaffronGold)
+                }
+                Slider(
+                    value = settings.controlScale,
+                    onValueChange = onControlScaleChange,
+                    valueRange = 0.85f..1.30f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = SaffronGold,
+                        activeTrackColor = TurquoisePrimary
+                    )
+                )
 
                 Spacer(modifier = Modifier.weight(1f))
                 PrimaryGameButton(
@@ -275,14 +296,20 @@ fun HelpScreen(onBack: () -> Unit) {
 fun CharacterCustomizationScreen(
     profile: PlayerProfileEntity,
     onSelectOrUnlockSkin: (String) -> Unit,
+    onClaimBonusGems: () -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
 
-    val equippedSkin = PlayerSkinCatalog.getById(profile.selectedSkinId)
     val unlockedSet = remember(profile.unlockedSkinsCsv) {
         profile.unlockedSkinsCsv.split(",").filter { it.isNotBlank() }.toSet()
     }
+    var inspectedSkinId by remember(profile.selectedSkinId) { mutableStateOf(profile.selectedSkinId) }
+    val inspectedSkin = PlayerSkinCatalog.getById(inspectedSkinId)
+    val isInspectedUnlocked = unlockedSet.contains(inspectedSkin.id) || inspectedSkin.costGems == 0
+    val isInspectedEquipped = profile.selectedSkinId == inspectedSkin.id
+    val missingGems = (inspectedSkin.costGems - profile.totalGems).coerceAtLeast(0)
+
     var previewState by remember { mutableStateOf(PlayerAnimState.IDLE) }
 
     Column(
@@ -292,12 +319,12 @@ fun CharacterCustomizationScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         TopBarHeader(
-            title = "برگه شخصیت و لباس‌های آرش",
-            subtitle = "مشاهده تمام ۸ حالت انیمیشن و انتخاب پوشش ایرانی مدرن",
+            title = "شخصی‌سازی و لباس‌های مناطق ایران",
+            subtitle = "پیش‌نمایش زنده همه لباس‌ها حتی پیش از خرید",
             onBack = onBack,
             trailingContent = {
                 StatBadge(
-                    label = "فیروزه",
+                    label = "زمرد فعلی",
                     value = "${profile.totalGems}",
                     icon = Icons.Default.Diamond,
                     tint = TurquoiseLight
@@ -311,10 +338,10 @@ fun CharacterCustomizationScreen(
                 .padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Left: Character Sheet Preview + 8 Animation States
+            // Left: Live Character Sheet Preview for ANY selected skin (locked or unlocked!)
             GlassPanel(
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(1.05f)
                     .fillMaxHeight()
             ) {
                 Row(
@@ -322,29 +349,47 @@ fun CharacterCustomizationScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = equippedSkin.nameFa,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = SaffronGold
-                    )
-                    Text(
-                        text = "حالت: ${previewState.titleFa}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = TurquoiseLight
-                    )
+                    Column {
+                        Text(
+                            text = inspectedSkin.nameFa,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = SaffronGold
+                        )
+                        Text(
+                            text = "منطقه: ${inspectedSkin.regionNameFa}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = TurquoiseLight
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isInspectedUnlocked) EmeraldGarden.copy(alpha = 0.22f) else DeepLapisLight
+                    ) {
+                        Text(
+                            text = when {
+                                isInspectedEquipped -> "پوشیده شده"
+                                isInspectedUnlocked -> "آزاد شده"
+                                else -> "قیمت: ${inspectedSkin.costGems} زمرد"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (isInspectedUnlocked) EmeraldGarden else SaffronGold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+
+                Spacer(modifier = Modifier.height(6.dp))
                 ArashLivePreview(
-                    skin = equippedSkin,
+                    skin = inspectedSkin,
                     animState = previewState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                Spacer(modifier = Modifier.height(6.dp))
+
+                // 8 Animation States Selector
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(PlayerAnimState.entries) { state ->
                         val active = previewState == state
                         Surface(
@@ -358,34 +403,102 @@ fun CharacterCustomizationScreen(
                                 text = state.titleFa,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (active) MidnightBlue else SandCream,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Smart UX Action Bar (handles equipped, unlocked, buyable, or missing gems)
+                when {
+                    isInspectedEquipped -> {
+                        PrimaryGameButton(
+                            text = "این لباس هم‌اکنون فعال است",
+                            icon = Icons.Default.Check,
+                            onClick = {},
+                            containerColor = EmeraldGarden.copy(alpha = 0.35f),
+                            contentColor = SandCream,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    isInspectedUnlocked -> {
+                        PrimaryGameButton(
+                            text = "انتخاب و پوشیدن لباس",
+                            icon = Icons.Default.Check,
+                            onClick = { onSelectOrUnlockSkin(inspectedSkin.id) },
+                            containerColor = TurquoisePrimary,
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "equip_skin_button"
+                        )
+                    }
+                    missingGems == 0 -> {
+                        PrimaryGameButton(
+                            text = "خرید و پوشیدن (${inspectedSkin.costGems} زمرد)",
+                            icon = Icons.Default.ShoppingBag,
+                            onClick = { onSelectOrUnlockSkin(inspectedSkin.id) },
+                            containerColor = SaffronGold,
+                            contentColor = MidnightBlue,
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "buy_skin_button"
+                        )
+                    }
+                    else -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = CrimsonTrap.copy(alpha = 0.16f),
+                                border = BorderStroke(1.dp, SaffronGold.copy(alpha = 0.55f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "برای آزاد کردن این لباس به ${inspectedSkin.costGems} زمرد نیاز داری ($missingGems زمرد کم است). در مراحل یا با تبلیغ تشویقی زمرد جمع کن!",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SandCream,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                )
+                            }
+                            PrimaryGameButton(
+                                text = "کسب ۵ زمرد رایگان (تبلیغ تشویقی)",
+                                icon = Icons.Default.VideoLibrary,
+                                onClick = onClaimBonusGems,
+                                containerColor = SaffronGold,
+                                contentColor = MidnightBlue,
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "skin_earn_gems_button"
                             )
                         }
                     }
                 }
             }
 
-            // Right: Outfit Skins Selector
+            // Right: All 9 Regional Skins List (All selectable for live preview!)
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(0.95f)
                     .fillMaxHeight()
             ) {
                 items(PlayerSkinCatalog.skins, key = { it.id }) { skin ->
                     val isUnlocked = unlockedSet.contains(skin.id) || skin.costGems == 0
                     val isEquipped = profile.selectedSkinId == skin.id
+                    val isInspected = inspectedSkinId == skin.id
 
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isEquipped) DeepLapisLight else DeepLapis.copy(alpha = 0.85f),
+                        color = if (isInspected) DeepLapisLight else DeepLapis.copy(alpha = 0.85f),
                         border = BorderStroke(
-                            width = if (isEquipped) 2.dp else 1.dp,
-                            color = if (isEquipped) SaffronGold else TurquoisePrimary.copy(alpha = 0.4f)
+                            width = if (isInspected) 2.2.dp else 1.dp,
+                            color = when {
+                                isInspected -> SaffronGold
+                                isEquipped -> EmeraldGarden
+                                else -> TurquoisePrimary.copy(alpha = 0.4f)
+                            }
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSelectOrUnlockSkin(skin.id) }
+                            .clickable { inspectedSkinId = skin.id }
                             .testTag("skin_item_${skin.id}")
                     ) {
                         Row(
@@ -399,31 +512,45 @@ fun CharacterCustomizationScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(34.dp)
+                                        .size(36.dp)
                                         .background(Color(skin.jacketColor), RoundedCornerShape(10.dp))
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
-                                    Text(
-                                        text = skin.nameFa,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = SandCream
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(
+                                            text = skin.nameFa,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = SandCream
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = MidnightBlue.copy(alpha = 0.7f)
+                                        ) {
+                                            Text(
+                                                text = skin.regionNameFa,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = TurquoiseLight,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
                                     Text(
                                         text = skin.descriptionFa,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MutedSlate
+                                        color = MutedSlate,
+                                        maxLines = 2
                                     )
                                 }
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             when {
                                 isEquipped -> Icon(Icons.Default.Check, contentDescription = "فعال", tint = EmeraldGarden)
-                                isUnlocked -> Text("انتخاب", style = MaterialTheme.typography.labelLarge, color = TurquoiseLight)
+                                isUnlocked -> Text("آزاد", style = MaterialTheme.typography.labelLarge, color = TurquoiseLight)
                                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Lock, contentDescription = null, tint = SaffronGold, modifier = Modifier.size(15.dp))
+                                    Icon(Icons.Default.Lock, contentDescription = "قفل", tint = SaffronGold, modifier = Modifier.size(15.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("${skin.costGems} فیروزه", style = MaterialTheme.typography.labelLarge, color = SaffronGold)
+                                    Text("${skin.costGems}", style = MaterialTheme.typography.labelLarge, color = SaffronGold)
                                 }
                             }
                         }

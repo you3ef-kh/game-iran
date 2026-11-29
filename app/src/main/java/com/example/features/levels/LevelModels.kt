@@ -2,15 +2,18 @@ package com.example.features.levels
 
 import com.example.features.regions.RegionId
 
-enum class LevelDifficulty(val titleFa: String, val colorHex: Long) {
-    EASY("آسان", 0xFF2A9D8F),
-    NORMAL("معمولی", 0xFFF4A261),
-    HARD("سخت", 0xFFE76F51),
-    EXPERT("حرفه‌ای", 0xFFE63946);
+enum class LevelDifficulty(val titleFa: String, val colorHex: Long, val defaultChances: Int) {
+    EASY("آسان", 0xFF2A9D8F, 4),
+    NORMAL("متوسط", 0xFFF4A261, 3),
+    HARD("دشوار", 0xFFE63946, 2),
+    EXPERT("دشوار", 0xFFE63946, 2);
 
     companion object {
-        fun fromString(value: String): LevelDifficulty =
-            entries.find { it.name.equals(value, ignoreCase = true) } ?: EASY
+        fun fromString(value: String): LevelDifficulty = when (value.uppercase()) {
+            "MEDIUM", "NORMAL" -> NORMAL
+            "HARD", "EXPERT" -> HARD
+            else -> EASY
+        }
     }
 }
 
@@ -80,6 +83,12 @@ data class CollectibleDef(
     val y: Float
 )
 
+data class CheckpointDef(
+    val id: String,
+    val x: Float,
+    val y: Float
+)
+
 data class ExitDef(
     val x: Float,
     val y: Float,
@@ -117,5 +126,6 @@ data class LevelDefinition(
     val traps: List<TrapDef>,
     val collectibles: List<CollectibleDef>,
     val exit: ExitDef,
-    val environmentEvents: List<EnvironmentEventDef> = emptyList()
+    val environmentEvents: List<EnvironmentEventDef> = emptyList(),
+    val checkpoints: List<CheckpointDef> = emptyList()
 )

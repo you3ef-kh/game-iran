@@ -13,17 +13,18 @@ data class PhysicsEvents(
 
 class PhysicsSystem {
     companion object {
-        const val GRAVITY = 1580f
+        const val GRAVITY = 1560f
+        const val EARLY_RELEASE_GRAVITY_MULT = 2.15f
         const val MAX_FALL_SPEED = 860f
-        const val JUMP_FORCE = -590f
-        const val MOVE_SPEED = 275f
-        const val MUD_MOVE_SPEED = 155f
-        const val GROUND_ACCEL = 2200f
-        const val AIR_ACCEL = 1550f
-        const val GROUND_DECEL = 2400f
-        const val AIR_DECEL = 950f
-        const val COYOTE_TIME = 0.11f
-        const val JUMP_BUFFER_TIME = 0.12f
+        const val JUMP_FORCE = -595f
+        const val MOVE_SPEED = 278f
+        const val MUD_MOVE_SPEED = 158f
+        const val GROUND_ACCEL = 2350f
+        const val AIR_ACCEL = 1650f
+        const val GROUND_DECEL = 2500f
+        const val AIR_DECEL = 980f
+        const val COYOTE_TIME = 0.14f
+        const val JUMP_BUFFER_TIME = 0.16f
         const val DASH_SPEED = 630f
         const val DASH_DURATION = 0.15f
         const val DASH_COOLDOWN = 0.85f
@@ -41,7 +42,7 @@ class PhysicsSystem {
 
         player.wasGrounded = player.isGrounded
 
-        // Timers
+        // Coyote Time & Jump Buffer
         if (player.isGrounded) {
             player.coyoteTimer = COYOTE_TIME
         } else {
@@ -106,18 +107,23 @@ class PhysicsSystem {
             player.vx = moveToward(player.vx, 0f, decel * dt)
         }
 
-        // Apply environmental wind gust
+        // Environmental wind gust
         if (windForceX != 0f) {
             player.vx += windForceX * dt
             player.vx = player.vx.coerceIn(-maxSpeed * 1.45f, maxSpeed * 1.45f)
         }
 
-        // Carry player with moving platform
-        if (player.isGrounded && player.ridingPlatformVx != 0f) {
-            player.x += player.ridingPlatformVx * dt
+        // Carry player cleanly with moving platforms on BOTH X and Y axes
+        if (player.isGrounded) {
+            if (player.ridingPlatformVx != 0f) {
+                player.x += player.ridingPlatformVx * dt
+            }
+            if (player.ridingPlatformVy > 0f) {
+                player.y += player.ridingPlatformVy * dt
+            }
         }
 
-        // Jump execution (supports coyote time + jump buffer)
+        // Jump execution (supports coyote time + jump buffer, prevents accidental mid-air jump)
         if (player.jumpBufferTimer > 0f && player.coyoteTimer > 0f) {
             player.vy = JUMP_FORCE
             player.isGrounded = false
@@ -126,13 +132,14 @@ class PhysicsSystem {
             jumped = true
         }
 
-        // Variable jump height (short hop when jump released early)
-        if (!input.jumpHeld && player.vy < -180f) {
-            player.vy *= 0.62f
+        // Smooth variable jump height via early-release gravity multiplier (prevents choppy velocity cut on quick taps)
+        val effectiveGravity = if (!input.jumpHeld && player.vy < -60f) {
+            GRAVITY * EARLY_RELEASE_GRAVITY_MULT
+        } else {
+            GRAVITY
         }
 
-        // Gravity
-        player.vy = (player.vy + GRAVITY * dt).coerceAtMost(MAX_FALL_SPEED)
+        player.vy = (player.vy + effectiveGravity * dt).coerceAtMost(MAX_FALL_SPEED)
 
         // Integrate position
         player.x += player.vx * dt
@@ -152,7 +159,7 @@ class PhysicsSystem {
             !player.isGrounded && player.vy < -20f -> PlayerAnimState.JUMPING
             !player.isGrounded && player.vy >= -20f -> PlayerAnimState.FALLING
             player.landingTimer > 0f -> PlayerAnimState.LANDING
-            abs(player.vx) > 200f -> PlayerAnimState.RUNNING
+            abs(player.vx) > 205f -> PlayerAnimState.RUNNING
             abs(player.vx) > 18f -> PlayerAnimState.WALKING
             else -> PlayerAnimState.IDLE
         }

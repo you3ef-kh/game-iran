@@ -279,6 +279,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
         }
     }
 
+    fun updateControlScale(scale: Float) {
+        viewModelScope.launch {
+            repository.updateSettings { it.copy(controlScale = scale.coerceIn(0.85f, 1.30f)) }
+        }
+    }
+
     fun resetProgress() {
         viewModelScope.launch {
             repository.resetAllProgress(allLevels)

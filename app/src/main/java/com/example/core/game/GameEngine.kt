@@ -1,7 +1,6 @@
 package com.example.core.game
 
 import android.graphics.Canvas
-import android.graphics.Color
 import com.example.core.audio.SoundEngine
 import com.example.core.collision.CollisionSystem
 import com.example.core.input.GameInputState
@@ -14,6 +13,7 @@ import com.example.features.obstacles.PlatformRuntime
 import com.example.features.player.PlayerEntity
 import com.example.features.player.PlayerSkin
 import com.example.features.player.PlayerSkinCatalog
+import com.example.features.traps.CheckpointRuntime
 import com.example.features.traps.ExitRuntime
 import com.example.features.traps.TrapRuntime
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +37,10 @@ data class HudSnapshot(
     val totalGems: Int = 0,
     val phase: EnginePhase = EnginePhase.PLAYING,
     val dashReadyFraction: Float = 1f,
-    val windActive: Boolean = false
+    val windActive: Boolean = false,
+    val checkpointActivated: Boolean = false,
+    val remainingChances: Int = 3,
+    val maxChances: Int = 3
 )
 
 interface GameSessionListener {
@@ -63,8 +66,16 @@ class GameEngine(
     private var platforms = emptyList<PlatformRuntime>()
     private var traps = emptyList<TrapRuntime>()
     private var collectibles = emptyList<CollectibleRuntime>()
+    private var checkpoints = emptyList<CheckpointRuntime>()
     private var exit: ExitRuntime? = null
     private val particles = ArrayList<Particle>(64)
+
+    // Hybrid Checkpoint + Chances state
+    private var activeCheckpointX: Float? = null
+    private var activeCheckpointY: Float? = null
+    private var checkpointCollectedGemIds: Set<String> = emptySet()
+    private var remainingChances: Int = 3
+    private var maxChances: Int = 3
 
     private var phase: EnginePhase = EnginePhase.PLAYING
     private var worldTime: Float = 0f
@@ -84,12 +95,19 @@ class GameEngine(
             currentLevel = level
             currentSkin = skin
             platforms = level.platforms.map { PlatformRuntime(it) }
-            traps = level.traps.map { TrapRuntime(it) }
+            traps = level.traps.map { TrapRuntime(it, level.difficulty) }
             collectibles = level.collectibles.map { CollectibleRuntime(it) }
+            checkpoints = level.checkpoints.map { CheckpointRuntime(it) }
             exit = ExitRuntime(level.exit)
             deathsInRun = 0
             elapsedPlayTimeSec = 0f
-            resetWorldStateLocked()
+            maxChances = level.difficulty.defaultChances
+            remainingChances = maxChances
+            activeCheckpointX = null
+            activeCheckpointY = null
+            checkpointCollectedGemIds = emptySet()
+            resetWorldStateLocked(fromCheckpoint = false)
+            input.clearAll()
             emitHudLocked()
         }
     }
@@ -102,16 +120,25 @@ class GameEngine(
 
     fun restartFullRun() {
         synchronized(lock) {
+            val lvl = currentLevel ?: return
             deathsInRun = 0
             elapsedPlayTimeSec = 0f
-            resetWorldStateLocked()
+            maxChances = lvl.difficulty.defaultChances
+            remainingChances = maxChances
+            activeCheckpointX = null
+            activeCheckpointY = null
+            checkpointCollectedGemIds = emptySet()
+            checkpoints.forEach { it.reset() }
+            resetWorldStateLocked(fromCheckpoint = false)
+            input.clearAll()
             emitHudLocked()
         }
     }
 
     fun quickRespawn() {
         synchronized(lock) {
-            resetWorldStateLocked()
+            val useCheckpoint = activeCheckpointX != null && remainingChances > 0
+            resetWorldStateLocked(fromCheckpoint = useCheckpoint)
             emitHudLocked()
         }
     }
@@ -129,21 +156,42 @@ class GameEngine(
         }
     }
 
-    private fun resetWorldStateLocked() {
+    private fun resetWorldStateLocked(fromCheckpoint: Boolean) {
         val lvl = currentLevel ?: return
-        player.resetTo(lvl.spawnX, lvl.spawnY)
+        val spawnX = if (fromCheckpoint) (activeCheckpointX ?: lvl.spawnX) else lvl.spawnX
+        val spawnY = if (fromCheckpoint) (activeCheckpointY ?: lvl.spawnY) else lvl.spawnY
+        player.resetTo(spawnX, spawnY)
+
         platforms.forEach { it.reset() }
         traps.forEach { it.reset() }
-        collectibles.forEach { it.reset() }
         exit?.reset()
         particles.clear()
-        gemsCollected = 0
+
+        if (fromCheckpoint) {
+            var restored = 0
+            collectibles.forEach { c ->
+                val alreadySaved = checkpointCollectedGemIds.contains(c.def.id)
+                c.reset()
+                c.collected = alreadySaved
+                if (alreadySaved) restored++
+            }
+            gemsCollected = restored
+        } else {
+            collectibles.forEach { it.reset() }
+            checkpoints.forEach { it.reset() }
+            gemsCollected = 0
+            activeCheckpointX = null
+            activeCheckpointY = null
+            checkpointCollectedGemIds = emptySet()
+            remainingChances = maxChances
+        }
+
         deathAnimTimer = 0f
         cameraShake = 0f
-        cameraX = 0f
+        cameraX = (spawnX - 240f).coerceAtLeast(0f)
         activeWindForceX = 0f
         phase = EnginePhase.PLAYING
-        input.clearAll()
+        input.clearPendingPresses()
     }
 
     fun update(dt: Float, viewWidth: Int, viewHeight: Int) {
@@ -168,7 +216,14 @@ class GameEngine(
                     deathAnimTimer -= clampedDt
                     player.animTime += clampedDt
                     if (deathAnimTimer <= 0f) {
-                        resetWorldStateLocked()
+                        val hasCheckpointChance = activeCheckpointX != null && remainingChances > 0
+                        if (hasCheckpointChance) {
+                            remainingChances--
+                            resetWorldStateLocked(fromCheckpoint = true)
+                        } else {
+                            // Out of checkpoint chances -> restart cleanly from start of THIS level
+                            resetWorldStateLocked(fromCheckpoint = false)
+                        }
                         emitHudLocked()
                     }
                     return
@@ -225,15 +280,30 @@ class GameEngine(
                 worldWidth = lvl.worldWidth
             )
 
-            // 5. Update traps & exit reactions
+            // 5. Checkpoints
+            for (cp in checkpoints) {
+                if (cp.update(clampedDt, player)) {
+                    activeCheckpointX = (cp.def.x - player.width * 0.5f).coerceIn(0f, lvl.worldWidth - player.width)
+                    activeCheckpointY = (cp.def.y - player.height - 6f)
+                    checkpointCollectedGemIds = collectibles.filter { it.collected }.map { it.def.id }.toSet()
+                    remainingChances = maxChances
+                    soundEngine.playCheckpoint()
+                    spawnDustBurst(cp.def.x, cp.def.y - 26f, 16, 0xFFFFCA3A.toInt())
+                }
+            }
+
+            // 6. Update traps & exit reactions
             for (t in traps) {
                 t.update(
                     dt = clampedDt,
                     player = player,
                     playerStoodOn = outcome.stoodOnTraps.contains(t),
+                    onTelegraph = {
+                        soundEngine.playTrapTelegraph()
+                    },
                     onTrapActivated = {
                         soundEngine.playTrapActivate()
-                        cameraShake = 4.5f
+                        cameraShake = 4.0f
                     }
                 )
             }
@@ -241,14 +311,14 @@ class GameEngine(
                 soundEngine.playTrapActivate()
             }
 
-            // 6. Post-collision animation & landing sound
+            // 7. Post-collision animation & landing sound
             val landedNow = physics.updateAnimationPostCollision(player, clampedDt)
             if (landedNow) {
                 soundEngine.playLanding()
                 spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height, 5, 0xFFF4EAD5.toInt())
             }
 
-            // 7. Gem pickups
+            // 8. Gem pickups
             if (outcome.collectedGems.isNotEmpty()) {
                 gemsCollected += outcome.collectedGems.size
                 soundEngine.playCollectGem()
@@ -257,13 +327,13 @@ class GameEngine(
                 }
             }
 
-            // 8. Check death (pit fall or deadly trap)
+            // 9. Check death (pit fall or deadly trap)
             if (outcome.hitDeadlyTrap || player.y > lvl.worldHeight + 60f) {
                 triggerDeathLocked()
                 return
             }
 
-            // 9. Check victory
+            // 10. Check victory
             if (outcome.reachedExit) {
                 phase = EnginePhase.VICTORY
                 player.animTime = 0f
@@ -279,7 +349,7 @@ class GameEngine(
                 return
             }
 
-            // 10. Smooth camera horizontal follow
+            // 11. Smooth camera horizontal follow
             if (viewHeight > 0) {
                 val scale = viewHeight.toFloat() / lvl.worldHeight
                 val viewWorldW = viewWidth.toFloat() / scale
@@ -294,7 +364,7 @@ class GameEngine(
 
     private fun triggerDeathLocked() {
         phase = EnginePhase.DYING
-        deathAnimTimer = 0.36f // Super fast Level-Devil style respawn!
+        deathAnimTimer = 0.36f
         player.animTime = 0f
         deathsInRun++
         cameraShake = 9f
@@ -318,6 +388,7 @@ class GameEngine(
                 platforms = platforms,
                 traps = traps,
                 collectibles = collectibles,
+                checkpoints = checkpoints,
                 exit = activeExit,
                 particles = particles,
                 cameraX = cameraX,
@@ -375,7 +446,10 @@ class GameEngine(
             totalGems = collectibles.size,
             phase = phase,
             dashReadyFraction = dashReady,
-            windActive = kotlin.math.abs(activeWindForceX) > 20f
+            windActive = kotlin.math.abs(activeWindForceX) > 20f,
+            checkpointActivated = activeCheckpointX != null,
+            remainingChances = remainingChances,
+            maxChances = maxChances
         )
     }
 }
