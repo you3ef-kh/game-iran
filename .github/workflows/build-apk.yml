@@ -34,7 +34,7 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platforms;android-36" \
+          sdkmanager "platforms;android-36.1" \
             "build-tools;36.0.0" \
             "platform-tools"
 
@@ -42,8 +42,9 @@ jobs:
         run: |
           keytool -genkeypair -v \
             -keystore debug.keystore \
+            -storetype JKS \
             -storepass android \
-            -alias android \
+            -alias androiddebugkey \
             -keypass android \
             -keyalg RSA \
             -keysize 2048 \
