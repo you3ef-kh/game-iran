@@ -222,7 +222,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
                     totalGemsInLevel = totalGems
                 )
                 if (grantedNow) {
-                    _statusBanner.value = "چالش ویژه روز همسر تکمیل شد! +${SpouseDayChallenge.REWARD_GEMS} فیروزه هدیه"
+                    _statusBanner.value = "${SpouseDayChallenge.TITLE_FA} تکمیل شد! +${SpouseDayChallenge.REWARD_GEMS} فیروزه هدیه"
                 }
                 _completionSummary.value = CompletionSummary(
                     level = level,

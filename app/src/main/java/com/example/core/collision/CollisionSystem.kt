@@ -9,16 +9,16 @@ import com.example.features.traps.TrapRuntime
 import kotlin.math.hypot
 
 data class SolidCollider(
-    val x: Float,
-    val y: Float,
-    val width: Float,
-    val height: Float,
-    val vx: Float,
-    val vy: Float,
-    val oneWay: Boolean,
-    val isMud: Boolean = false,
-    val platformRef: PlatformRuntime? = null,
-    val trapRef: TrapRuntime? = null
+    var x: Float = 0f,
+    var y: Float = 0f,
+    var width: Float = 0f,
+    var height: Float = 0f,
+    var vx: Float = 0f,
+    var vy: Float = 0f,
+    var oneWay: Boolean = false,
+    var isMud: Boolean = false,
+    var platformRef: PlatformRuntime? = null,
+    var trapRef: TrapRuntime? = null
 )
 
 data class CollisionOutcome(
@@ -31,7 +31,21 @@ data class CollisionOutcome(
 )
 
 class CollisionSystem {
-    private val solids = ArrayList<SolidCollider>(64)
+    private val solidPool = ArrayList<SolidCollider>(64)
+    private var activeSolidCount = 0
+    private val stoodOnTrapsBuffer = HashSet<TrapRuntime>(16)
+    private val newlyCollectedBuffer = ArrayList<CollectibleRuntime>(8)
+    private val collectedRelicsBuffer = ArrayList<String>(4)
+
+    private fun obtainSolid(): SolidCollider {
+        val idx = activeSolidCount++
+        if (idx < solidPool.size) {
+            return solidPool[idx]
+        }
+        val created = SolidCollider()
+        solidPool.add(created)
+        return created
+    }
 
     fun resolveWorldCollisions(
         player: PlayerEntity,
@@ -43,47 +57,48 @@ class CollisionSystem {
         exit: ExitRuntime,
         worldWidth: Float
     ): CollisionOutcome {
-        solids.clear()
-        for (p in platforms) {
-            solids.add(
-                SolidCollider(
-                    x = p.x,
-                    y = p.y,
-                    width = p.width,
-                    height = p.height,
-                    vx = p.vx,
-                    vy = p.vy,
-                    oneWay = p.oneWay,
-                    isMud = (p.style == PlatformStyle.MUD_SLOW),
-                    platformRef = p
-                )
-            )
+        activeSolidCount = 0
+        for (i in platforms.indices) {
+            val p = platforms[i]
+            val slot = obtainSolid()
+            slot.x = p.x
+            slot.y = p.y
+            slot.width = p.width
+            slot.height = p.height
+            slot.vx = p.vx
+            slot.vy = p.vy
+            slot.oneWay = p.oneWay
+            slot.isMud = (p.style == PlatformStyle.MUD_SLOW)
+            slot.platformRef = p
+            slot.trapRef = null
         }
-        for (t in traps) {
+        for (i in traps.indices) {
+            val t = traps[i]
             if (t.isSolid) {
-                solids.add(
-                    SolidCollider(
-                        x = t.x,
-                        y = t.y,
-                        width = t.width,
-                        height = t.height,
-                        vx = t.vx,
-                        vy = t.vy,
-                        oneWay = false,
-                        trapRef = t
-                    )
-                )
+                val slot = obtainSolid()
+                slot.x = t.x
+                slot.y = t.y
+                slot.width = t.width
+                slot.height = t.height
+                slot.vx = t.vx
+                slot.vy = t.vy
+                slot.oneWay = false
+                slot.isMud = false
+                slot.platformRef = null
+                slot.trapRef = t
             }
         }
 
-        val stoodOnTraps = HashSet<TrapRuntime>()
+        stoodOnTrapsBuffer.clear()
         player.isGrounded = false
         player.ridingPlatformVx = 0f
         player.ridingPlatformVy = 0f
+        player.ridingPlatform = null
         player.inSlowMud = false
 
         // 1. Horizontal resolution
-        for (s in solids) {
+        for (i in 0 until activeSolidCount) {
+            val s = solidPool[i]
             if (s.oneWay) continue
             if (overlaps(player.x, player.y + 3f, player.width, player.height - 6f, s.x, s.y, s.width, s.height)) {
                 if (prevX + player.width <= s.x + 6f && player.vx >= 0f) {
@@ -106,7 +121,8 @@ class CollisionSystem {
         }
 
         // 2. Vertical resolution (floor & ceiling)
-        for (s in solids) {
+        for (i in 0 until activeSolidCount) {
+            val s = solidPool[i]
             if (!overlaps(player.x + 3f, player.y, player.width - 6f, player.height, s.x, s.y, s.width, s.height)) {
                 continue
             }
@@ -116,11 +132,18 @@ class CollisionSystem {
                 player.y = s.y - player.height
                 player.vy = 0f
                 player.isGrounded = true
-                player.ridingPlatformVx = s.vx
-                player.ridingPlatformVy = s.vy
+                if (s.platformRef != null) {
+                    player.ridingPlatform = s.platformRef
+                    player.ridingPlatformVx = 0f
+                    player.ridingPlatformVy = 0f
+                } else {
+                    player.ridingPlatform = null
+                    player.ridingPlatformVx = s.vx
+                    player.ridingPlatformVy = s.vy
+                }
                 if (s.isMud) player.inSlowMud = true
                 s.platformRef?.playerStanding = true
-                s.trapRef?.let { stoodOnTraps.add(it) }
+                s.trapRef?.let { stoodOnTrapsBuffer.add(it) }
             } else if (!s.oneWay && player.vy < 0f && prevY >= s.y + s.height - 12f) {
                 player.y = s.y + s.height
                 player.vy = 0f
@@ -134,7 +157,8 @@ class CollisionSystem {
         val hy = player.y + 4f
         val hw = (player.width - 8f).coerceAtLeast(8f)
         val hh = (player.height - 8f).coerceAtLeast(10f)
-        for (t in traps) {
+        for (i in traps.indices) {
+            val t = traps[i]
             if (t.isJetActive && overlaps(hx, hy, hw, hh, t.x + 4f, t.y - 80f * t.animProgress, t.width - 8f, t.height + 80f * t.animProgress)) {
                 launchedByFountain = true
             }
@@ -145,17 +169,18 @@ class CollisionSystem {
         }
 
         // 4. Collectibles & Special Relics check
-        val newlyCollected = mutableListOf<CollectibleRuntime>()
-        val collectedRelics = mutableListOf<String>()
+        newlyCollectedBuffer.clear()
+        collectedRelicsBuffer.clear()
         val px = player.x + player.width * 0.5f
         val py = player.y + player.height * 0.5f
-        for (c in collectibles) {
+        for (i in collectibles.indices) {
+            val c = collectibles[i]
             if (!c.collected) {
                 val dist = hypot((px - c.def.x).toDouble(), (py - c.currentY()).toDouble()).toFloat()
                 if (dist <= 30f) {
                     c.collected = true
-                    newlyCollected.add(c)
-                    c.def.relicId?.let { collectedRelics.add(it) }
+                    newlyCollectedBuffer.add(c)
+                    c.def.relicId?.let { collectedRelicsBuffer.add(it) }
                 }
             }
         }
@@ -173,12 +198,12 @@ class CollisionSystem {
         )
 
         return CollisionOutcome(
-            stoodOnTraps = stoodOnTraps,
+            stoodOnTraps = stoodOnTrapsBuffer,
             hitDeadlyTrap = hitDeadly,
             launchedByFountain = launchedByFountain,
             reachedExit = reachedExit,
-            collectedGems = newlyCollected,
-            collectedRelicIds = collectedRelics
+            collectedGems = newlyCollectedBuffer,
+            collectedRelicIds = collectedRelicsBuffer
         )
     }
 

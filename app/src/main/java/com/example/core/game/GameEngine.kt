@@ -239,7 +239,6 @@ class GameEngine(
                 EnginePhase.PAUSED -> return
                 EnginePhase.VICTORY -> {
                     player.animTime += clampedDt
-                    emitHudLocked()
                     return
                 }
                 EnginePhase.DYING -> {
@@ -295,9 +294,15 @@ class GameEngine(
                 }
             }
 
-            // 2. Update platforms and collectibles
+            // 2. Update platforms and collectibles, then apply exact frame delta carry to grounded rider
             for (p in platforms) p.update(clampedDt)
             for (c in collectibles) c.update(clampedDt)
+
+            val riding = player.ridingPlatform
+            if (player.isGrounded && riding != null) {
+                player.x += riding.deltaX
+                player.y += riding.deltaY
+            }
 
             // 3. Step player physics (supports Coyote Time, Jump Buffer, Air Jump Boost, Backflip)
             val prevX = player.x
@@ -498,6 +503,9 @@ class GameEngine(
 
     /** Test-friendly helper to inspect current camera shake intensity */
     internal fun cameraShakeForTest(): Float = cameraShake
+
+    /** Test-friendly helper to inspect runtime platform positions */
+    internal fun platformsForTest(): List<PlatformRuntime> = platforms.toList()
 
     private fun spawnDustBurst(cx: Float, cy: Float, count: Int, color: Int) {
         for (i in 0 until count) {

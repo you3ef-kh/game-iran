@@ -76,6 +76,7 @@ import com.example.features.levels.LevelDefinition
 import com.example.ui.CompletionSummary
 import com.example.ui.components.GlassPanel
 import com.example.ui.components.PrimaryGameButton
+import com.example.ui.components.SpouseChallengeCelebrationOverlay
 import com.example.ui.theme.CrimsonTrap
 import com.example.ui.theme.DeepLapis
 import com.example.ui.theme.DeepLapisLight
@@ -456,15 +457,22 @@ fun GameplayScreen(
             }
         }
 
-        // Level Completed Overlay — Top/Center Stats Card + Comfortable Bottom-Thumb Action Dock
+        // Level Completed Overlay — Dedicated 3-Stage Flower & Postcard Sequence for Spouse's Day Challenge
         if (completionSummary != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MidnightBlue.copy(alpha = 0.82f))
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(horizontal = 24.dp, vertical = 14.dp)
-            ) {
+            if (completionSummary.isChallenge) {
+                SpouseChallengeCelebrationOverlay(
+                    summary = completionSummary,
+                    onExitToMap = onExitToMap,
+                    onRestartLevel = onRestartLevel
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MidnightBlue.copy(alpha = 0.82f))
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(horizontal = 24.dp, vertical = 14.dp)
+                ) {
                 GlassPanel(
                     modifier = Modifier
                         .align(Alignment.Center)
@@ -562,6 +570,7 @@ fun GameplayScreen(
                         testTag = "victory_retry_button"
                     )
                 }
+            }
             }
         }
     }

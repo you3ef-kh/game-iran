@@ -8,6 +8,7 @@ import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.RectF
 import android.graphics.Shader
+import com.example.features.challenge.SpouseDayChallenge
 import com.example.features.levels.LevelDefinition
 import com.example.features.levels.PlatformStyle
 import com.example.features.levels.StageVisualTheme
@@ -140,17 +141,24 @@ class GameRenderer {
         val shakeY = if (cameraShake > 0.05f) cos((worldTime * 75f).toDouble()).toFloat() * cameraShake else 0f
         canvas.translate(-cameraX + shakeX, shakeY)
 
-        // 4. Platforms with regional brickwork & tilework
+        val minVisX = cameraX - 90f
+        val maxVisX = cameraX + visibleWorldWidth + 90f
+
+        // 4. Platforms with horizontal culling & regional brickwork/woodwork
         for (p in platforms) {
-            drawPlatform(canvas, p, region, theme)
+            if (p.x + p.width >= minVisX && p.x <= maxVisX) {
+                drawPlatform(canvas, p, region, theme)
+            }
         }
 
         // 5. Checkpoints (Persian Turquoise Lanterns)
         for (cp in checkpoints) {
-            drawCheckpointLantern(canvas, cp)
+            if (cp.def.x >= minVisX && cp.def.x <= maxVisX) {
+                drawCheckpointLantern(canvas, cp)
+            }
         }
 
-        // 6. Real Exit Portal (Stage-Authentic Monument Gate)
+        // 6. Real Exit Portal (Stage-Authentic Monument Gate + Challenge Final Flower)
         drawPortal(
             canvas = canvas,
             x = exit.x,
@@ -163,15 +171,25 @@ class GameRenderer {
             region = region,
             theme = theme
         )
+        if (SpouseDayChallenge.isChallengeLevel(level.levelId)) {
+            worldElementsRenderer.drawChallengeGoalFlower(
+                canvas = canvas,
+                cx = exit.x + exit.width * 0.5f,
+                cy = exit.y - 26f,
+                worldTime = worldTime
+            )
+        }
 
         // 7. Traps with Multi-Stage Fair Warnings & Landmark-Specific Architecture
         for (t in traps) {
-            drawTrap(canvas, t, region, theme, worldTime)
+            if (t.x + t.width >= minVisX && t.x <= maxVisX) {
+                drawTrap(canvas, t, region, theme, worldTime)
+            }
         }
 
-        // 8. Collectibles (Turquoise Gems, Dates, Narcissus, Arjan Ring, Pistachio, Shells, Pearls, Fish, Tea Leaves)
+        // 8. Collectibles (Regional Items + Spouse's Day Challenge Blossoms & Shells)
         for (c in collectibles) {
-            if (!c.collected) {
+            if (!c.collected && c.def.x >= minVisX && c.def.x <= maxVisX) {
                 worldElementsRenderer.drawCollectible(canvas, c, worldTime)
             }
         }

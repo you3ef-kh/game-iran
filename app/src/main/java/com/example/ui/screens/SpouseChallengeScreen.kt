@@ -241,7 +241,7 @@ fun SpouseChallengeScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
                     PrimaryGameButton(
-                        text = if (completed) "تکرار چالش ویژه روز همسر" else "شروع چالش روز همسر",
+                        text = if (completed) "تکرار چالش روز همسر" else "شروع چالش روز همسر",
                         icon = Icons.Default.PlayArrow,
                         onClick = onStartChallenge,
                         containerColor = if (completed) TurquoisePrimary else TerracottaAccent,

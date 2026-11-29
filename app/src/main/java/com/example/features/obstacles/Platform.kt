@@ -3,7 +3,7 @@ package com.example.features.obstacles
 import com.example.features.levels.CollectibleDef
 import com.example.features.levels.PlatformDef
 import com.example.features.levels.PlatformStyle
-import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 class PlatformRuntime(val def: PlatformDef) {
@@ -16,6 +16,8 @@ class PlatformRuntime(val def: PlatformDef) {
 
     var vx: Float = 0f
     var vy: Float = 0f
+    var deltaX: Float = 0f
+    var deltaY: Float = 0f
     var bendOffsetY: Float = 0f
     var playerStanding: Boolean = false
     private var phase: Float = 0f
@@ -29,7 +31,7 @@ class PlatformRuntime(val def: PlatformDef) {
 
         if ((def.moveDx != 0f || def.moveDy != 0f) && def.moveSpeed > 0f) {
             phase += dt * def.moveSpeed
-            val factor = (sin(phase.toDouble()).toFloat() + 1f) * 0.5f
+            val factor = (1f - cos(phase.toDouble()).toFloat()) * 0.5f
             nextX += def.moveDx * factor
             nextY += def.moveDy * factor
         }
@@ -48,9 +50,11 @@ class PlatformRuntime(val def: PlatformDef) {
 
         x = nextX
         y = nextY
+        deltaX = x - prevX
+        deltaY = y - prevY
         if (dt > 0f) {
-            vx = (x - prevX) / dt
-            vy = (y - prevY) / dt
+            vx = deltaX / dt
+            vy = deltaY / dt
         } else {
             vx = 0f
             vy = 0f
@@ -63,6 +67,8 @@ class PlatformRuntime(val def: PlatformDef) {
         y = def.y
         vx = 0f
         vy = 0f
+        deltaX = 0f
+        deltaY = 0f
         bendOffsetY = 0f
         playerStanding = false
         phase = 0f

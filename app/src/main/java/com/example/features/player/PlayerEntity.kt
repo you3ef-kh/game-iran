@@ -280,6 +280,7 @@ data class PlayerEntity(
     var animTime: Float = 0f,
     var ridingPlatformVx: Float = 0f,
     var ridingPlatformVy: Float = 0f,
+    var ridingPlatform: com.example.features.obstacles.PlatformRuntime? = null,
     var inSlowMud: Boolean = false,
     var canAirBoost: Boolean = true,
     var airBoostUsed: Boolean = false,
@@ -306,6 +307,7 @@ data class PlayerEntity(
         animTime = 0f
         ridingPlatformVx = 0f
         ridingPlatformVy = 0f
+        ridingPlatform = null
         inSlowMud = false
         canAirBoost = true
         airBoostUsed = false

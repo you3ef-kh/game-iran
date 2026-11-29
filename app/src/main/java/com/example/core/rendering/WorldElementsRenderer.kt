@@ -129,6 +129,48 @@ class WorldElementsRenderer {
                 return
             }
 
+            PlatformStyle.BRIDGE_WOOD -> {
+                // Dedicated lightweight timber bridge (zero Path allocation/tessellation per plank)
+                if (p.height <= 42f) {
+                    // Wooden bridge end posts & warm rope handrail for suspended garden spans
+                    fillPaint.color = 0xFF5A371E.toInt()
+                    canvas.drawRect(p.x + 6f, p.y - 12f, p.x + 13f, p.y + 2f, fillPaint)
+                    canvas.drawRect(p.x + p.width - 13f, p.y - 12f, p.x + p.width - 6f, p.y + 2f, fillPaint)
+                    strokePaint.color = 0xFFE9C46A.toInt()
+                    strokePaint.strokeWidth = 2f
+                    canvas.drawLine(p.x + 9.5f, p.y - 9f, p.x + p.width - 9.5f, p.y - 9f, strokePaint)
+                }
+
+                rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
+                fillPaint.color = 0xFF8D5B34.toInt()
+                canvas.drawRoundRect(rect, 6f, 6f, fillPaint)
+
+                // Dark walnut underside shadow beam
+                fillPaint.color = 0xFF53311A.toInt()
+                canvas.drawRect(p.x + 3f, p.y + p.height - minOf(7f, p.height * 0.35f), p.x + p.width - 3f, p.y + p.height, fillPaint)
+
+                // Warm golden-oak top deck planks
+                rect.set(p.x, p.y, p.x + p.width, p.y + minOf(10f, p.height))
+                fillPaint.color = 0xFFC98E5B.toInt()
+                canvas.drawRoundRect(rect, 5f, 5f, fillPaint)
+
+                // Crisp plank seam ticks (simple hardware-accelerated lines)
+                strokePaint.color = 0xFF4A2B16.toInt()
+                strokePaint.strokeWidth = 1.6f
+                var px = p.x + 24f
+                val seamBottom = p.y + minOf(22f, p.height - 2f)
+                while (px < p.x + p.width - 12f) {
+                    canvas.drawLine(px, p.y + 2f, px, seamBottom, strokePaint)
+                    px += 26f
+                }
+
+                rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
+                strokePaint.color = 0xFF18252D.toInt()
+                strokePaint.strokeWidth = 2f
+                canvas.drawRoundRect(rect, 6f, 6f, strokePaint)
+                return
+            }
+
             else -> {
                 rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
                 val bodyColor = when (p.style) {
@@ -400,7 +442,187 @@ class WorldElementsRenderer {
                 strokePaint.strokeWidth = 1.8f
                 canvas.drawPath(path, strokePaint)
             }
+
+            CollectibleKind.ROSE_FLOWER -> {
+                // Romantic layered crimson-rose blossom with emerald leaves & golden core
+                fillPaint.color = Color.argb(85, 255, 117, 143)
+                canvas.drawCircle(cx, cy, 17f * pulse, fillPaint)
+                fillPaint.color = 0xFF2D7A4E.toInt()
+                canvas.drawOval(cx - 12f, cy + 4f, cx - 2f, cy + 11f, fillPaint)
+                canvas.drawOval(cx + 2f, cy + 4f, cx + 12f, cy + 11f, fillPaint)
+                fillPaint.color = 0xFFE6396F.toInt()
+                for (i in 0..4) {
+                    val ang = i * 72.0 * Math.PI / 180.0
+                    canvas.drawCircle(cx + (kotlin.math.cos(ang) * 6.2f).toFloat(), cy + (sin(ang) * 6.2f).toFloat(), 5.6f, fillPaint)
+                }
+                fillPaint.color = 0xFFFF9EBB.toInt()
+                canvas.drawCircle(cx, cy, 6.2f, fillPaint)
+                fillPaint.color = 0xFFFFD166.toInt()
+                canvas.drawCircle(cx, cy, 2.8f, fillPaint)
+                strokePaint.color = 0xFF6B1839.toInt()
+                strokePaint.strokeWidth = 1.4f
+                canvas.drawCircle(cx, cy, 10.2f, strokePaint)
+            }
+
+            CollectibleKind.BLOSSOM -> {
+                // 5-petal spring cherry/orange blossom with warm saffron heart
+                fillPaint.color = Color.argb(80, 255, 214, 232)
+                canvas.drawCircle(cx, cy, 16f * pulse, fillPaint)
+                fillPaint.color = 0xFFFFF0F5.toInt()
+                for (i in 0..4) {
+                    val ang = (i * 72.0 - 18.0) * Math.PI / 180.0
+                    val px = cx + (kotlin.math.cos(ang) * 6.8f).toFloat()
+                    val py = cy + (sin(ang) * 6.8f).toFloat()
+                    canvas.drawCircle(px, py, 5.2f, fillPaint)
+                    fillPaint.color = 0xFFFFB3C6.toInt()
+                    canvas.drawCircle(px, py, 2.4f, fillPaint)
+                    fillPaint.color = 0xFFFFF0F5.toInt()
+                }
+                fillPaint.color = 0xFFFFCA3A.toInt()
+                canvas.drawCircle(cx, cy, 4.2f, fillPaint)
+            }
+
+            CollectibleKind.PETAL_CLUSTER -> {
+                // Trio of swaying pink-coral flower petals
+                val tilt = sin((worldTime * 3.8f + cx * 0.04f).toDouble()).toFloat() * 14f
+                fillPaint.color = Color.argb(70, 255, 166, 193)
+                canvas.drawCircle(cx, cy, 15f * pulse, fillPaint)
+                canvas.save()
+                canvas.translate(cx, cy)
+                canvas.rotate(tilt)
+                fillPaint.color = 0xFFFF6B8B.toInt()
+                canvas.drawOval(-10f, -6f, 0f, 3f, fillPaint)
+                fillPaint.color = 0xFFFFB3C6.toInt()
+                canvas.drawOval(0f, -8f, 10f, 1f, fillPaint)
+                fillPaint.color = 0xFFFFE5EC.toInt()
+                canvas.drawOval(-5f, 1f, 6f, 10f, fillPaint)
+                canvas.restore()
+            }
+
+            CollectibleKind.SCALLOP_SHELL -> {
+                // Pearlescent scalloped fan shell with warm ribs
+                fillPaint.color = Color.argb(75, 255, 224, 194)
+                canvas.drawCircle(cx, cy, 15.5f * pulse, fillPaint)
+                fillPaint.color = 0xFFFFE5D9.toInt()
+                canvas.drawArc(cx - 11f, cy - 10f, cx + 11f, cy + 12f, 190f, 160f, true, fillPaint)
+                strokePaint.color = 0xFFE76F51.toInt()
+                strokePaint.strokeWidth = 1.4f
+                canvas.drawLine(cx, cy + 6f, cx - 6f, cy - 6f, strokePaint)
+                canvas.drawLine(cx, cy + 6f, cx, cy - 8f, strokePaint)
+                canvas.drawLine(cx, cy + 6f, cx + 6f, cy - 6f, strokePaint)
+                strokePaint.color = 0xFF7A3E48.toInt()
+                strokePaint.strokeWidth = 1.6f
+                canvas.drawArc(cx - 11f, cy - 10f, cx + 11f, cy + 12f, 190f, 160f, true, strokePaint)
+            }
+
+            CollectibleKind.STARFISH -> {
+                // Coral-amber 5-pointed starfish
+                val rot = sin((worldTime * 2.4f + cx * 0.02f).toDouble()).toFloat() * 10f
+                fillPaint.color = Color.argb(75, 255, 140, 100)
+                canvas.drawCircle(cx, cy, 15.5f * pulse, fillPaint)
+                canvas.save()
+                canvas.translate(cx, cy)
+                canvas.rotate(rot)
+                path.reset()
+                for (i in 0..9) {
+                    val r = if (i % 2 == 0) 11.5f else 4.8f
+                    val ang = (i * 36.0 - 90.0) * Math.PI / 180.0
+                    val px = (kotlin.math.cos(ang) * r).toFloat()
+                    val py = (sin(ang) * r).toFloat()
+                    if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                }
+                path.close()
+                fillPaint.color = 0xFFFF7B54.toInt()
+                canvas.drawPath(path, fillPaint)
+                strokePaint.color = 0xFFFFE5B4.toInt()
+                strokePaint.strokeWidth = 1.5f
+                canvas.drawPath(path, strokePaint)
+                fillPaint.color = 0xFFFFF8EE.toInt()
+                canvas.drawCircle(0f, 0f, 2.2f, fillPaint)
+                canvas.restore()
+            }
+
+            CollectibleKind.AUTUMN_LEAF -> {
+                // Warm saffron-coral ornamental garden leaf
+                val sway = sin((worldTime * 3.2f + cx * 0.03f).toDouble()).toFloat() * 12f
+                fillPaint.color = Color.argb(70, 244, 162, 97)
+                canvas.drawCircle(cx, cy, 15f * pulse, fillPaint)
+                canvas.save()
+                canvas.translate(cx, cy)
+                canvas.rotate(sway)
+                path.reset()
+                path.moveTo(0f, -11f)
+                path.quadTo(11f, -2f, 0f, 11f)
+                path.quadTo(-11f, -2f, 0f, -11f)
+                path.close()
+                fillPaint.color = 0xFFF4A261.toInt()
+                canvas.drawPath(path, fillPaint)
+                strokePaint.color = 0xFFE76F51.toInt()
+                strokePaint.strokeWidth = 1.6f
+                canvas.drawPath(path, strokePaint)
+                canvas.drawLine(0f, -7f, 0f, 9f, strokePaint)
+                canvas.restore()
+            }
+
+            CollectibleKind.BUTTERFLY -> {
+                // Iridescent turquoise-gold butterfly with smooth wing-flutter
+                val flap = (kotlin.math.abs(sin((worldTime * 8.5f + cx * 0.05f).toDouble())).toFloat() * 0.65f + 0.35f)
+                fillPaint.color = Color.argb(80, 72, 202, 228)
+                canvas.drawCircle(cx, cy, 16f * pulse, fillPaint)
+                val wingW = 10.5f * flap
+                fillPaint.color = 0xFF48CAE4.toInt()
+                canvas.drawOval(cx - wingW, cy - 9f, cx, cy + 2f, fillPaint)
+                canvas.drawOval(cx, cy - 9f, cx + wingW, cy + 2f, fillPaint)
+                fillPaint.color = 0xFFFFD166.toInt()
+                canvas.drawOval(cx - wingW * 0.78f, cy + 1f, cx, cy + 9f, fillPaint)
+                canvas.drawOval(cx, cy + 1f, cx + wingW * 0.78f, cy + 9f, fillPaint)
+                fillPaint.color = 0xFF18252D.toInt()
+                canvas.drawRect(cx - 1.3f, cy - 7f, cx + 1.3f, cy + 8f, fillPaint)
+            }
         }
+    }
+
+    /**
+     * Radiant celebratory flower displayed at the Spouse's Day Challenge finish gate.
+     */
+    fun drawChallengeGoalFlower(canvas: Canvas, cx: Float, cy: Float, worldTime: Float) {
+        val pulse = 1f + sin((worldTime * 3.6f).toDouble()).toFloat() * 0.08f
+        val sway = sin((worldTime * 2.1f).toDouble()).toFloat() * 4f
+        val drawCy = cy + sin((worldTime * 2.8f).toDouble()).toFloat() * 4f
+
+        // Warm golden-rose radial aura
+        fillPaint.color = Color.argb(55, 255, 214, 102)
+        canvas.drawCircle(cx, drawCy, 34f * pulse, fillPaint)
+        fillPaint.color = Color.argb(95, 255, 117, 143)
+        canvas.drawCircle(cx, drawCy, 23f * pulse, fillPaint)
+
+        canvas.save()
+        canvas.translate(cx, drawCy)
+        canvas.rotate(sway)
+
+        // Emerald leaves
+        fillPaint.color = 0xFF2D9B6E.toInt()
+        canvas.drawOval(-19f, 6f, -3f, 16f, fillPaint)
+        canvas.drawOval(3f, 6f, 19f, 16f, fillPaint)
+
+        // Outer 8 rose-magenta petals
+        fillPaint.color = 0xFFE6396F.toInt()
+        for (i in 0..7) {
+            val ang = i * 45.0 * Math.PI / 180.0
+            canvas.drawCircle((kotlin.math.cos(ang) * 11f).toFloat(), (sin(ang) * 11f).toFloat(), 7.8f, fillPaint)
+        }
+        // Inner 8 soft blush petals
+        fillPaint.color = 0xFFFFB3C6.toInt()
+        for (i in 0..7) {
+            val ang = (i * 45.0 + 22.5) * Math.PI / 180.0
+            canvas.drawCircle((kotlin.math.cos(ang) * 6.5f).toFloat(), (sin(ang) * 6.5f).toFloat(), 5.4f, fillPaint)
+        }
+        // Golden stamen center
+        fillPaint.color = 0xFFFFD166.toInt()
+        canvas.drawCircle(0f, 0f, 6.2f, fillPaint)
+        fillPaint.color = 0xFFFFF8EE.toInt()
+        canvas.drawCircle(-1.8f, -1.8f, 2.2f, fillPaint)
+        canvas.restore()
     }
 
     fun drawCustomPortalFrame(

@@ -187,7 +187,14 @@ enum class CollectibleKind(val titleFa: String) {
     PISTACHIO("پسته کرمان"),
     SHELL("صدف دریایی"),
     PEARL("مروارید خلیج فارس"),
-    FISH_SHRIMP("ماهی و میگو");
+    FISH_SHRIMP("ماهی و میگو"),
+    ROSE_FLOWER("گل رز باغ مهر"),
+    BLOSSOM("شکوفه بهاری"),
+    PETAL_CLUSTER("گلبرگ‌های گل"),
+    SCALLOP_SHELL("گوشماهی صدفی"),
+    STARFISH("ستاره دریایی"),
+    AUTUMN_LEAF("برگ رنگی"),
+    BUTTERFLY("پروانه زرین");
 
     companion object {
         fun fromString(raw: String): CollectibleKind =

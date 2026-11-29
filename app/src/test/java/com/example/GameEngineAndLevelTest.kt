@@ -614,26 +614,146 @@ class GameEngineAndLevelTest {
     }
 
     @Test
-    fun spouseDayChallengeIsPlayableAndRefersOnlyToSpouse() {
-        assertTrue(SpouseDayChallenge.TITLE_FA.contains("همسر"))
+    fun spouseDayChallengeIsPlayableExtendedSpikeFreeAndRefersOnlyToSpouse() {
+        assertEquals("spouse_day_challenge", SpouseDayChallenge.CHALLENGE_ID)
+        assertEquals("spouse_day_special", SpouseDayChallenge.CHALLENGE_LEVEL_ID)
+        assertEquals(10, SpouseDayChallenge.REWARD_GEMS)
+        assertEquals("چالش روز همسر", SpouseDayChallenge.TITLE_FA)
+        assertEquals("روز همسر مبارک ❤️", SpouseDayChallenge.POSTCARD_GREETING_FA)
+        assertEquals("برای همراهی که بودنش، زندگی را زیباتر می‌کند...", SpouseDayChallenge.POSTCARD_MESSAGE_FA)
         assertFalse(SpouseDayChallenge.TITLE_FA.contains("مادر"))
         assertFalse(SpouseDayChallenge.SUBTITLE_FA.contains("مادر"))
         assertFalse(SpouseDayChallenge.DESCRIPTION_FA.contains("مادر"))
         assertFalse(SpouseDayChallenge.isCompleted(""))
         assertTrue(SpouseDayChallenge.isCompleted("arjan_ring,spouse_day_challenge"))
 
-        // Verify challenge level loads cleanly in GameEngine
-        val engine = GameEngine(
-            input = GameInputState(),
+        val lvl = SpouseDayChallenge.challengeLevel
+        assertTrue("Extended path should be >= 3000px", lvl.worldWidth >= 3000f)
+        assertTrue("Challenge should include wooden bridges", lvl.platforms.any { it.style == PlatformStyle.BRIDGE_WOOD })
+
+        // Strictly zero spike traps inside the Spouse's Day Challenge
+        assertFalse(
+            "Spouse's Day Challenge must contain zero spike traps",
+            lvl.traps.any {
+                it.type == TrapType.HIDDEN_SPIKE ||
+                    it.type == TrapType.TRIGGERED_TRAP ||
+                    it.type == TrapType.MOVING_OBSTACLE
+            }
+        )
+
+        // Expanded & varied collectibles (>= 20 items, >= 8 distinct kinds)
+        assertTrue("Challenge must have >= 20 collectibles", lvl.collectibles.size >= 20)
+        val distinctKinds = lvl.collectibles.map { it.kind }.toSet()
+        assertTrue("Challenge must have >= 8 distinct collectible kinds", distinctKinds.size >= 8)
+
+        // Verify smooth wooden bridge carry (zero jitter / grounded flicker)
+        val bridgeLevel = LevelDefinition(
+            levelId = "bridge_smooth_test",
+            regionId = RegionId.SHIRAZ,
+            orderInRegion = 1,
+            levelName = "تست پل چوبی",
+            difficulty = LevelDifficulty.NORMAL,
+            background = "shiraz",
+            worldWidth = 900f,
+            worldHeight = 540f,
+            spawnX = 120f,
+            spawnY = 340f,
+            hasDash = true,
+            parTimeSec = 20f,
+            hintFa = "",
+            specialMechanicFa = "",
+            platforms = listOf(
+                PlatformDef("wb", 100f, 390f, 180f, 26f, PlatformStyle.BRIDGE_WOOD, moveDx = 95f, moveSpeed = 1.4f, moveDy = -25f)
+            ),
+            traps = emptyList(),
+            collectibles = emptyList(),
+            exit = ExitDef(x = 800f, y = 318f)
+        )
+        val bridgeInput = GameInputState()
+        val bridgeEngine = GameEngine(
+            input = bridgeInput,
             soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
             listener = object : GameSessionListener {
                 override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) = Unit
                 override fun onPlayerDied(deathsInRun: Int) = Unit
             }
         )
-        engine.loadLevel(SpouseDayChallenge.challengeLevel, PlayerSkinCatalog.skins.first())
+        bridgeEngine.loadLevel(bridgeLevel, PlayerSkinCatalog.skins.first())
+        // Let player settle onto moving wooden bridge, then ride 120 frames hands-free
+        repeat(20) { bridgeEngine.update(0.016f, 1280, 720) }
+        var minRideX = bridgeEngine.playerSnapshotForTest().x
+        var maxRideX = minRideX
+        var groundedDrops = 0
+        repeat(120) {
+            bridgeEngine.update(0.016f, 1280, 720)
+            val px = bridgeEngine.playerSnapshotForTest().x
+            if (px < minRideX) minRideX = px
+            if (px > maxRideX) maxRideX = px
+            if (!bridgeEngine.playerSnapshotForTest().isGrounded) groundedDrops++
+        }
+        assertEquals("Player must stay 100% grounded while riding oscillating wooden bridge", 0, groundedDrops)
+        assertTrue("Player must ride smoothly with moving wooden bridge", (maxRideX - minRideX) > 25f)
+
+        // Verify challenge level loads cleanly & reaches VICTORY across the entire extended route
+        var completed = false
+        val input = GameInputState()
+        val engine = GameEngine(
+            input = input,
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) {
+                    completed = true
+                }
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+            }
+        )
+        engine.loadLevel(lvl, PlayerSkinCatalog.skins.first())
         engine.update(0.016f, 1280, 720)
         assertEquals(EnginePhase.PLAYING, engine.hudState.value.phase)
-        assertEquals(6, engine.hudState.value.totalGems)
+        assertEquals(lvl.collectibles.size, engine.hudState.value.totalGems)
+
+        // Automated right-run + rhythmic jump/air-boost traversal across the full 3360px course
+        var airTapped = false
+        var maxReachedX = 0f
+        val deathLogs = mutableListOf<String>()
+        var lastDeaths = 0
+        for (step in 0 until 1800) {
+            if (engine.hudState.value.phase == EnginePhase.PLAYING) {
+                input.setMoveRight(true)
+            }
+            val snap = engine.playerSnapshotForTest()
+            if (snap.x > maxReachedX) maxReachedX = snap.x
+            val dNow = engine.hudState.value.deathsInRun
+            if (dNow > lastDeaths) {
+                lastDeaths = dNow
+                deathLogs.add("d$dNow@step$step(x=${snap.x.toInt()},y=${snap.y.toInt()},vy=${snap.vy.toInt()})")
+            }
+            val runtimePlatforms = engine.platformsForTest()
+            // Jump when approaching right edge of current runtime platform
+            val onGroundNearEdge = snap.isGrounded && runtimePlatforms.none { p ->
+                val frontX = snap.x + snap.width + 14f
+                frontX in p.x..(p.x + p.width) && kotlin.math.abs((snap.y + snap.height) - p.y) < 35f
+            }
+            val platformBelow = runtimePlatforms.any { p ->
+                snap.x + snap.width > p.x + 6f && snap.x < p.x + p.width - 6f && p.y >= snap.y + snap.height - 6f
+            }
+            if (onGroundNearEdge) {
+                input.onJumpDown()
+                airTapped = false
+            } else if (!snap.isGrounded && !platformBelow && snap.vy > 80f && !airTapped && snap.canAirBoost && !snap.airBoostUsed) {
+                input.onJumpUp()
+                input.onJumpDown()
+                airTapped = true
+            } else if (snap.isGrounded) {
+                input.onJumpUp()
+            }
+            engine.update(0.016f, 1280, 720)
+            if (completed) break
+        }
+        assertTrue(
+            "Automated traversal must complete the extended Spouse's Day Challenge (maxX=$maxReachedX, deaths=$deathLogs, finalX=${engine.playerSnapshotForTest().x}, finalY=${engine.playerSnapshotForTest().y})",
+            completed
+        )
+        assertEquals(EnginePhase.VICTORY, engine.hudState.value.phase)
     }
 }
