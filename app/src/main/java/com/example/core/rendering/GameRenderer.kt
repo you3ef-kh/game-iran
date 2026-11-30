@@ -15,6 +15,8 @@ import com.example.features.levels.StageVisualTheme
 import com.example.features.levels.TrapType
 import com.example.features.obstacles.CollectibleRuntime
 import com.example.features.obstacles.PlatformRuntime
+import com.example.features.obstacles.UrbanPropRuntime
+import com.example.features.obstacles.WildlifeRuntime
 import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerAnimState
 import com.example.features.player.PlayerEntity
@@ -43,6 +45,8 @@ data class Particle(
 class GameRenderer {
     private val characterRenderer = CharacterRenderer()
     private val provinceLandmarkRenderer = ProvinceLandmarkRenderer()
+    private val newProvinceLandmarkRenderer = NewProvinceLandmarkRenderer()
+    private val urbanAndWildlifeRenderer = UrbanAndWildlifeRenderer()
     private val worldElementsRenderer = WorldElementsRenderer()
     private val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -91,7 +95,9 @@ class GameRenderer {
         ambientEffectsEnabled: Boolean = true,
         waterCurrentActive: Boolean = false,
         sandstormActive: Boolean = false,
-        gender: CharacterGender = CharacterGender.BOY
+        gender: CharacterGender = CharacterGender.BOY,
+        wildlife: List<WildlifeRuntime> = emptyList(),
+        urbanProps: List<UrbanPropRuntime> = emptyList()
     ) {
         if (viewWidth <= 0 || viewHeight <= 0) return
 
@@ -153,12 +159,21 @@ class GameRenderer {
         val minVisY = cameraY - 180f
         val maxVisY = cameraY + VIEWPORT_WORLD_HEIGHT + 180f
 
-        // 4. Platforms with horizontal + vertical culling & regional brickwork/woodwork
+        // 3b. World-space urban & roadside props behind platforms
+        for (prop in urbanProps) {
+            if (prop.x + prop.def.width >= minVisX - 80f && prop.x <= maxVisX + 80f &&
+                prop.y + prop.def.height >= minVisY && prop.y <= maxVisY
+            ) {
+                urbanAndWildlifeRenderer.drawUrbanProp(canvas, prop, worldTime)
+            }
+        }
+
+        // 4. Platforms with horizontal + vertical culling & regional brickwork/woodwork/urban rides
         for (p in platforms) {
             if (p.x + p.width >= minVisX && p.x <= maxVisX &&
                 p.y + p.height >= minVisY && p.y <= maxVisY
             ) {
-                drawPlatform(canvas, p, region, theme)
+                drawPlatform(canvas, p, region, theme, worldTime)
             }
         }
 
@@ -214,6 +229,15 @@ class GameRenderer {
             }
         }
 
+        // 8b. Living Wildlife & Domestic Animals (ecologically matched per province)
+        for (w in wildlife) {
+            if (w.x >= minVisX - 140f && w.x <= maxVisX + 140f &&
+                w.y >= minVisY && w.y <= maxVisY
+            ) {
+                urbanAndWildlifeRenderer.drawWildlife(canvas, w, worldTime)
+            }
+        }
+
         // 9. Player Character (Arash) with Backflip support
         val animState = when {
             isDying -> PlayerAnimState.DEATH
@@ -262,6 +286,7 @@ class GameRenderer {
     }
 
     private fun skyColorsForTheme(theme: StageVisualTheme, region: RegionInfo): Pair<Int, Int> {
+        newProvinceLandmarkRenderer.skyColorsForTheme(theme)?.let { return it }
         provinceLandmarkRenderer.skyColorsForNewThemes(theme, region)?.let { return it }
         return when (theme) {
             StageVisualTheme.SHIRAZ_BAGH_ERAM -> 0xFF1A4B5C.toInt() to 0xFF76B7A7.toInt()
@@ -302,13 +327,15 @@ class GameRenderer {
 
         // Far Mountain / Dune Layer (0.14x parallax)
         val mountainShift = -(cameraX * 0.14f) % 440f
-        fillPaint.color = provinceLandmarkRenderer.farMountainColor(theme) ?: when (theme) {
-            StageVisualTheme.SHIRAZ_BAGH_ERAM -> 0xFF265C61.toInt()
-            StageVisualTheme.SHIRAZ_DARVAZEH_QURAN -> 0xFF454E6E.toInt()
-            StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> 0xFF633A40.toInt()
-            StageVisualTheme.SHIRAZ_HAFEZIEH -> 0xFF4B2852.toInt()
-            else -> region.palette.farMountainColor
-        }
+        fillPaint.color = newProvinceLandmarkRenderer.farMountainColor(theme)
+            ?: provinceLandmarkRenderer.farMountainColor(theme)
+            ?: when (theme) {
+                StageVisualTheme.SHIRAZ_BAGH_ERAM -> 0xFF265C61.toInt()
+                StageVisualTheme.SHIRAZ_DARVAZEH_QURAN -> 0xFF454E6E.toInt()
+                StageVisualTheme.SHIRAZ_TAKHT_E_JAMSHID -> 0xFF633A40.toInt()
+                StageVisualTheme.SHIRAZ_HAFEZIEH -> 0xFF4B2852.toInt()
+                else -> region.palette.farMountainColor
+            }
         var mx = mountainShift - 440f
         while (mx < viewWorldW + 440f) {
             path.reset()
@@ -346,7 +373,9 @@ class GameRenderer {
         val midShift = -(cameraX * 0.34f) % 540f
         var lx = midShift - 540f
         while (lx < viewWorldW + 540f) {
-            if (!provinceLandmarkRenderer.drawLandmark(canvas, theme, lx, worldH, worldTime, ambientEffectsEnabled)) {
+            if (!newProvinceLandmarkRenderer.drawLandmark(canvas, theme, lx, worldH, worldTime, ambientEffectsEnabled) &&
+                !provinceLandmarkRenderer.drawLandmark(canvas, theme, lx, worldH, worldTime, ambientEffectsEnabled)
+            ) {
                 when (theme) {
                     StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> drawIsfahanNaqshEJahan(canvas, lx, worldH, region.palette.nearAccentColor)
                     StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> drawIsfahanBridgeRiver(canvas, lx, worldH, worldTime, ambientEffectsEnabled)
@@ -368,6 +397,7 @@ class GameRenderer {
         if (ambientEffectsEnabled) {
             drawAmbientEffects(canvas, theme, cameraX, viewWorldW, worldH, worldTime)
             provinceLandmarkRenderer.drawExtraAmbient(canvas, theme, cameraX, viewWorldW, worldH, worldTime)
+            newProvinceLandmarkRenderer.drawExtraAmbient(canvas, theme, cameraX, viewWorldW, worldH, worldTime)
         }
     }
 
@@ -801,8 +831,10 @@ class GameRenderer {
 
     // --- PLATFORMS, CHECKPOINTS, TRAPS & STAGE-AUTHENTIC PORTALS ---
 
-    private fun drawPlatform(canvas: Canvas, p: PlatformRuntime, region: RegionInfo, theme: StageVisualTheme) {
-        worldElementsRenderer.drawPlatform(canvas, p, region, theme)
+    private fun drawPlatform(canvas: Canvas, p: PlatformRuntime, region: RegionInfo, theme: StageVisualTheme, worldTime: Float) {
+        if (!urbanAndWildlifeRenderer.drawCustomPlatform(canvas, p, worldTime)) {
+            worldElementsRenderer.drawPlatform(canvas, p, region, theme)
+        }
     }
 
     private fun drawCheckpointLantern(canvas: Canvas, cp: CheckpointRuntime) {
@@ -918,31 +950,33 @@ class GameRenderer {
             }
 
             TrapType.MOVING_OBSTACLE -> {
-                // 8-pointed Persian Shamsa Sunburst Bronze Blade
-                val cx = drawX + t.width * 0.5f
-                val cy = t.y + t.height * 0.5f
-                val radius = minOf(t.width, t.height) * 0.5f
-                canvas.save()
-                canvas.translate(cx, cy)
-                canvas.rotate(worldTime * 230f)
-                fillPaint.color = region.palette.hazardColor
-                for (i in 0..7) {
-                    canvas.rotate(45f)
-                    path.reset()
-                    path.moveTo(-4.5f, -radius * 0.48f)
-                    path.lineTo(0f, -radius)
-                    path.lineTo(4.5f, -radius * 0.48f)
-                    path.close()
-                    canvas.drawPath(path, fillPaint)
+                if (!urbanAndWildlifeRenderer.drawCustomMovingHazard(canvas, t, drawX, worldTime)) {
+                    // 8-pointed Persian Shamsa Sunburst Bronze Blade
+                    val cx = drawX + t.width * 0.5f
+                    val cy = t.y + t.height * 0.5f
+                    val radius = minOf(t.width, t.height) * 0.5f
+                    canvas.save()
+                    canvas.translate(cx, cy)
+                    canvas.rotate(worldTime * 230f)
+                    fillPaint.color = region.palette.hazardColor
+                    for (i in 0..7) {
+                        canvas.rotate(45f)
+                        path.reset()
+                        path.moveTo(-4.5f, -radius * 0.48f)
+                        path.lineTo(0f, -radius)
+                        path.lineTo(4.5f, -radius * 0.48f)
+                        path.close()
+                        canvas.drawPath(path, fillPaint)
+                    }
+                    fillPaint.color = 0xFFFFCA3A.toInt()
+                    canvas.drawCircle(0f, 0f, radius * 0.50f, fillPaint)
+                    fillPaint.color = 0xFF18252D.toInt()
+                    canvas.drawCircle(0f, 0f, radius * 0.20f, fillPaint)
+                    strokePaint.color = 0xFF18252D.toInt()
+                    strokePaint.strokeWidth = 2f
+                    canvas.drawCircle(0f, 0f, radius * 0.50f, strokePaint)
+                    canvas.restore()
                 }
-                fillPaint.color = 0xFFFFCA3A.toInt()
-                canvas.drawCircle(0f, 0f, radius * 0.50f, fillPaint)
-                fillPaint.color = 0xFF18252D.toInt()
-                canvas.drawCircle(0f, 0f, radius * 0.20f, fillPaint)
-                strokePaint.color = 0xFF18252D.toInt()
-                strokePaint.strokeWidth = 2f
-                canvas.drawCircle(0f, 0f, radius * 0.50f, strokePaint)
-                canvas.restore()
             }
 
             TrapType.FAKE_EXIT -> {

@@ -37,6 +37,12 @@
       { "id": "c3", "x": 1025, "y": 190 },
       { "id": "c4", "x": 1518, "y": 310 }
     ],
+    "urbanProps": [
+      { "id": "u1", "kind": "PARK_BENCH", "x": 160, "y": 400, "width": 52, "height": 30 }
+    ],
+    "wildlife": [
+      { "id": "w_horse", "species": "HORSE", "x": 945, "y": 415, "patrolDx": 130, "speed": 34, "behavior": "GRAZE" }
+    ],
     "exit": { "x": 1675, "y": 323, "width": 48, "height": 72 }
   },
   {
@@ -120,6 +126,10 @@
       { "id": "c3", "x": 1080, "y": 335 },
       { "id": "c4", "x": 1800, "y": 280 },
       { "id": "c5", "x": 1975, "y": 215 }
+    ],
+    "wildlife": [
+      { "id": "w_ram", "species": "WILD_RAM", "x": 1520, "y": 435, "patrolDx": 130, "speed": 38, "behavior": "FLEE_PLAYER" },
+      { "id": "w_eagle", "species": "EAGLE", "x": 880, "y": 170, "patrolDx": 460, "speed": 60, "behavior": "FLY_ACROSS" }
     ],
     "exit": { "x": 1830, "y": 363, "width": 48, "height": 72, "moveDx": 215, "moveDy": -165, "triggerDistance": 115, "speed": 260 }
   },

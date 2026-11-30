@@ -10,6 +10,12 @@ import com.example.features.levels.PlatformDef
 import com.example.features.levels.PlatformStyle
 import com.example.features.levels.TrapDef
 import com.example.features.levels.TrapType
+import com.example.features.levels.UrbanPropDef
+import com.example.features.levels.UrbanPropKind
+import com.example.features.levels.WildlifeBehavior
+import com.example.features.levels.WildlifeDef
+import com.example.features.levels.WildlifeSpecies
+import com.example.features.regions.RegionCatalog
 import com.example.features.regions.RegionId
 import org.json.JSONArray
 import org.json.JSONObject
@@ -24,7 +30,12 @@ class AssetLoader(private val context: Context) {
             "levels/gilan.json",
             "levels/khuzestan.json",
             "levels/kerman.json",
-            "levels/hormozgan.json"
+            "levels/hormozgan.json",
+            "levels/tehran.json",
+            "levels/alborz.json",
+            "levels/khorasan_razavi.json",
+            "levels/kohgiluyeh.json",
+            "levels/lorestan.json"
         )
         val result = mutableListOf<LevelDefinition>()
         for (path in files) {
@@ -33,7 +44,7 @@ class AssetLoader(private val context: Context) {
                 result.addAll(parseLevelArray(jsonText))
             }
         }
-        return result.sortedWith(compareBy({ it.regionId.ordinal }, { it.orderInRegion }))
+        return result.sortedWith(compareBy({ RegionCatalog.getById(it.regionId).order }, { it.orderInRegion }))
     }
 
     fun parseLevelArray(jsonText: String): List<LevelDefinition> {
@@ -64,7 +75,8 @@ class AssetLoader(private val context: Context) {
                     moveDx = p.optDouble("moveDx", 0.0).toFloat(),
                     moveDy = p.optDouble("moveDy", 0.0).toFloat(),
                     moveSpeed = p.optDouble("moveSpeed", 0.0).toFloat(),
-                    pauseSec = p.optDouble("pauseSec", 0.0).toFloat()
+                    pauseSec = p.optDouble("pauseSec", 0.0).toFloat(),
+                    visualStyle = p.optString("visualStyle", "")
                 )
             )
         }
@@ -155,6 +167,43 @@ class AssetLoader(private val context: Context) {
             )
         }
 
+        val wildArr = obj.optJSONArray("wildlife") ?: JSONArray()
+        val wildlife = ArrayList<WildlifeDef>(wildArr.length())
+        for (i in 0 until wildArr.length()) {
+            val w = wildArr.getJSONObject(i)
+            wildlife.add(
+                WildlifeDef(
+                    id = w.optString("id", "w_$i"),
+                    species = WildlifeSpecies.fromString(w.optString("species", "SHEEP")),
+                    x = w.getDouble("x").toFloat(),
+                    y = w.getDouble("y").toFloat(),
+                    patrolDx = w.optDouble("patrolDx", 90.0).toFloat(),
+                    speed = w.optDouble("speed", 38.0).toFloat(),
+                    behavior = WildlifeBehavior.fromString(w.optString("behavior", "ROAM")),
+                    count = w.optInt("count", 1).coerceIn(1, 5),
+                    scale = w.optDouble("scale", 1.0).toFloat()
+                )
+            )
+        }
+
+        val urbanArr = obj.optJSONArray("urbanProps") ?: JSONArray()
+        val urbanProps = ArrayList<UrbanPropDef>(urbanArr.length())
+        for (i in 0 until urbanArr.length()) {
+            val u = urbanArr.getJSONObject(i)
+            urbanProps.add(
+                UrbanPropDef(
+                    id = u.optString("id", "u_$i"),
+                    kind = UrbanPropKind.fromString(u.optString("kind", "STREET_LAMP")),
+                    x = u.getDouble("x").toFloat(),
+                    y = u.getDouble("y").toFloat(),
+                    width = u.optDouble("width", 64.0).toFloat(),
+                    height = u.optDouble("height", 80.0).toFloat(),
+                    moveDx = u.optDouble("moveDx", 0.0).toFloat(),
+                    speed = u.optDouble("speed", 0.0).toFloat()
+                )
+            )
+        }
+
         val levelId = obj.getString("levelId")
         val regionId = RegionId.fromId(obj.getString("regionId"))
         val background = obj.optString("background", regionId.id)
@@ -186,7 +235,9 @@ class AssetLoader(private val context: Context) {
             collectibles = collectibles,
             exit = exit,
             environmentEvents = envEvents,
-            checkpoints = checkpoints
+            checkpoints = checkpoints,
+            wildlife = wildlife,
+            urbanProps = urbanProps
         )
     }
 }

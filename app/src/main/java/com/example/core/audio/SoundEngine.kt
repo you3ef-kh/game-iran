@@ -42,7 +42,7 @@ class SoundEngine {
         if (!musicEnabled) return
         musicJob?.cancel()
         musicJob = scope.launch {
-            // Scales inspired by Iranian regional & Dastgah modes (0=Isfahan, 1=Yazd, 2=Shiraz, 3=Gilan, 4=Khuzestan, 5=Kerman, 6=Hormozgan)
+            // Scales inspired by Iranian regional & Dastgah modes (0..6 original, 7=Tehran, 8=Alborz, 9=Khorasan, 10=Kohgiluyeh, 11=Lorestan)
             val scale = when (regionMode) {
                 0 -> doubleArrayOf(293.66, 329.63, 349.23, 392.00, 440.00, 466.16, 554.37, 587.33) // Isfahan
                 1 -> doubleArrayOf(293.66, 311.13, 349.23, 392.00, 440.00, 466.16, 523.25, 587.33) // Yazd Shur
@@ -50,18 +50,29 @@ class SoundEngine {
                 3 -> doubleArrayOf(293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25, 587.33) // Gilan Dashti pastoral
                 4 -> doubleArrayOf(246.94, 293.66, 329.63, 369.99, 392.00, 440.00, 493.88, 587.33) // Khuzestan / Southern Shushtari
                 5 -> doubleArrayOf(261.63, 277.18, 329.63, 349.23, 392.00, 415.30, 493.88, 523.25) // Kerman Chahargah mystic
-                else -> doubleArrayOf(293.66, 329.63, 369.99, 392.00, 440.00, 493.88, 554.37, 587.33) // Hormozgan Bandari upbeat
+                6 -> doubleArrayOf(293.66, 329.63, 369.99, 392.00, 440.00, 493.88, 554.37, 587.33) // Hormozgan Bandari upbeat
+                7 -> doubleArrayOf(261.63, 293.66, 311.13, 349.23, 392.00, 440.00, 493.88, 523.25) // Tehran Chaharmezrab urban
+                8 -> doubleArrayOf(293.66, 329.63, 369.99, 392.00, 440.00, 493.88, 523.25, 587.33) // Alborz mountain breeze
+                9 -> doubleArrayOf(293.66, 329.63, 349.23, 392.00, 415.30, 466.16, 523.25, 587.33) // Khorasan Nava heritage
+                10 -> doubleArrayOf(261.63, 293.66, 349.23, 392.00, 440.00, 466.16, 523.25, 587.33) // Kohgiluyeh Zagros spring
+                else -> doubleArrayOf(246.94, 277.18, 329.63, 369.99, 392.00, 440.00, 493.88, 554.37) // Lorestan Lori epic
             }
             val pattern = when (regionMode) {
                 3 -> intArrayOf(0, 2, 4, 5, 4, 2, 3, 2, 1, 2, 4, 7, 5, 4, 3, 2)
                 4 -> intArrayOf(0, 3, 4, 2, 3, 5, 4, 3, 2, 4, 6, 5, 4, 2, 1, 0)
                 5 -> intArrayOf(0, 1, 3, 4, 5, 4, 3, 1, 2, 4, 5, 6, 5, 3, 1, 0)
                 6 -> intArrayOf(0, 4, 2, 4, 5, 4, 3, 2, 0, 4, 5, 7, 5, 4, 2, 0)
+                7 -> intArrayOf(0, 2, 4, 7, 5, 4, 2, 3, 1, 4, 5, 6, 4, 2, 1, 0)
+                8 -> intArrayOf(0, 2, 5, 4, 3, 2, 4, 7, 5, 4, 2, 3, 4, 2, 1, 0)
+                9 -> intArrayOf(0, 1, 3, 4, 5, 6, 4, 3, 2, 4, 5, 4, 3, 1, 2, 0)
+                10 -> intArrayOf(0, 3, 4, 5, 7, 5, 4, 3, 2, 4, 5, 6, 4, 3, 1, 0)
+                11 -> intArrayOf(0, 2, 4, 6, 4, 3, 2, 4, 5, 7, 5, 4, 2, 3, 1, 0)
                 else -> intArrayOf(0, 2, 4, 3, 2, 4, 5, 4, 2, 1, 0, 2, 3, 5, 4, 2)
             }
             val tempoMs = when (regionMode) {
                 6 -> 275L // Lively 6/8 Bandari groove
-                3 -> 320L
+                7 -> 295L // Tehran upbeat pulse
+                3, 8, 10 -> 315L
                 else -> 340L
             }
             var idx = 0

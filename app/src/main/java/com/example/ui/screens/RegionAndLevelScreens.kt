@@ -84,7 +84,7 @@ fun RegionSelectionScreen(
     ) {
         TopBarHeader(
             title = "انتخاب استان و منطقه",
-            subtitle = "۷ استان فعال ایران: اصفهان، یزد، شیراز، گیلان، خوزستان (با بهبهان)، کرمان و هرمزگان",
+            subtitle = "۱۲ استان ایران: از اصفهان تا تهران، البرز، خراسان، کهگیلویه و لرستان",
             onBack = onBack
         )
 
@@ -97,7 +97,7 @@ fun RegionSelectionScreen(
         ) {
             items(RegionCatalog.regions, key = { it.id.id }) { region ->
                 val regionLevels = allLevels.filter { it.regionId == region.id }
-                val unlocked = region.isPlayableInMvp && (regionLevels.any { progressMap[it.levelId]?.unlocked == true } || regionLevels.isNotEmpty())
+                val unlocked = region.isPlayableInMvp && (regionLevels.any { progressMap[it.levelId]?.unlocked == true } || (region.order <= 7 && regionLevels.isNotEmpty()))
                 val completed = regionLevels.count { progressMap[it.levelId]?.completed == true }
 
                 RegionCard(
@@ -383,7 +383,7 @@ private fun LevelCardItem(
     prog: LevelProgressEntity?,
     onSelectLevel: (String) -> Unit
 ) {
-    val isUnlocked = prog?.unlocked == true || lvl.orderInRegion == 1
+    val isUnlocked = prog?.unlocked == true || (lvl.orderInRegion == 1 && region.order <= 7)
     val isCompleted = prog?.completed == true
 
     Surface(

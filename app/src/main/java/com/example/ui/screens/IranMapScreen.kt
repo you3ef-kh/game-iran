@@ -123,8 +123,8 @@ fun IranMapScreen(
                     IranVectorMapData.computeTransform(mapWidthPx, mapHeightPx)
                 }
                 val density = LocalDensity.current
-                val pinHalfWidthPx = with(density) { 42.dp.toPx() }
-                val pinCircleRadiusPx = with(density) { 19.dp.toPx() }
+                val pinHalfWidthPx = with(density) { 35.dp.toPx() }
+                val pinCircleRadiusPx = with(density) { 16.dp.toPx() }
 
                 Canvas(
                     modifier = Modifier
@@ -176,7 +176,7 @@ fun IranMapScreen(
                     }
                 )
 
-                // Interactive regional pin nodes (strictly the 7 active provinces; no Behbahan pin)
+                // Interactive regional pin nodes (12 provinces; Behbahan stays inside Khuzestan)
                 regions.forEach { region ->
                     val regionLevels = allLevels.filter { it.regionId == region.id }
                     val unlocked = unlockedRegionsSet.contains(region.id)
@@ -190,7 +190,7 @@ fun IranMapScreen(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
-                            .width(84.dp)
+                            .width(70.dp)
                             .offset { IntOffset(pinX, pinY) }
                             .clickable { selectedRegion = region }
                             .testTag("map_region_${region.id.id}")
@@ -203,10 +203,10 @@ fun IranMapScreen(
                                 else -> DeepLapis
                             },
                             border = BorderStroke(
-                                width = if (isSelected) 3.dp else 1.5.dp,
+                                width = if (isSelected) 2.5.dp else 1.5.dp,
                                 color = if (isSelected) SandCream else MutedSlate
                             ),
-                            modifier = Modifier.size(38.dp)
+                            modifier = Modifier.size(32.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 if (!unlocked) {

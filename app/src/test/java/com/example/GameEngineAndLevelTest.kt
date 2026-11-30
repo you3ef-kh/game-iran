@@ -7,6 +7,7 @@ import com.example.core.game.GameEngine
 import com.example.core.game.GameSessionListener
 import com.example.core.input.GameInputState
 import com.example.core.physics.PhysicsSystem
+import com.example.data.repositories.GameRepository
 import com.example.features.challenge.SpouseDayChallenge
 import com.example.features.levels.CheckpointDef
 import com.example.features.levels.CollectibleDef
@@ -20,7 +21,13 @@ import com.example.features.levels.PlatformStyle
 import com.example.features.levels.StageVisualTheme
 import com.example.features.levels.TrapDef
 import com.example.features.levels.TrapType
+import com.example.features.levels.UrbanPropDef
+import com.example.features.levels.UrbanPropKind
+import com.example.features.levels.WildlifeBehavior
+import com.example.features.levels.WildlifeDef
+import com.example.features.levels.WildlifeSpecies
 import com.example.features.obstacles.PlatformRuntime
+import com.example.features.obstacles.WildlifeRuntime
 import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerAnimState
 import com.example.features.player.PlayerEntity
@@ -38,7 +45,7 @@ import java.io.File
 class GameEngineAndLevelTest {
 
     @Test
-    fun all44JsonLevelsAnd7ProvincesPlusBehbahanAreValidAndProperlyStructured() {
+    fun all65JsonLevelsAnd12ProvincesPlusBehbahanAreValidAndProperlyStructured() {
         val assetDir = File("src/main/assets/levels")
         val expectedCounts = mapOf(
             "isfahan.json" to 7,
@@ -47,7 +54,12 @@ class GameEngineAndLevelTest {
             "gilan.json" to 5,
             "khuzestan.json" to 9,
             "kerman.json" to 5,
-            "hormozgan.json" to 4
+            "hormozgan.json" to 4,
+            "tehran.json" to 5,
+            "alborz.json" to 4,
+            "khorasan_razavi.json" to 4,
+            "kohgiluyeh.json" to 4,
+            "lorestan.json" to 4
         )
         var total = 0
         val levelIdRegex = Regex("\"levelId\"\\s*:\\s*\"([^\"]+)\"")
@@ -79,11 +91,11 @@ class GameEngineAndLevelTest {
             uniqueIds.addAll(ids)
             total += ids.size
         }
-        assertEquals(44, total)
-        assertEquals(44, uniqueIds.size)
+        assertEquals(65, total)
+        assertEquals(65, uniqueIds.size)
 
-        // All 7 provinces active; Behbahan MUST NOT be a separate RegionId
-        assertEquals(7, RegionCatalog.regions.size)
+        // All 12 provinces active; Behbahan MUST NOT be a separate RegionId
+        assertEquals(12, RegionCatalog.regions.size)
         assertTrue(RegionCatalog.regions.all { it.isPlayableInMvp })
         assertFalse(RegionCatalog.regions.any { it.id.id.contains("behbahan", ignoreCase = true) })
 
@@ -386,12 +398,26 @@ class GameEngineAndLevelTest {
     }
 
     @Test
-    fun playerSkinCatalogHasAll13IranianRegionalAndBehbahanOutfits() {
-        assertEquals(13, PlayerSkinCatalog.skins.size)
+    fun playerSkinCatalogHasAll18IranianRegionalAndBehbahanOutfits() {
+        assertEquals(18, PlayerSkinCatalog.skins.size)
         val regionLabels = PlayerSkinCatalog.skins.map { it.regionNameFa }
         assertTrue(
             regionLabels.containsAll(
-                listOf("اصفهان", "یزد", "شیراز", "خوزستان", "بهبهان (خوزستان)", "گیلان", "کرمان", "هرمزگان")
+                listOf(
+                    "اصفهان",
+                    "یزد",
+                    "شیراز",
+                    "خوزستان",
+                    "بهبهان (خوزستان)",
+                    "گیلان",
+                    "کرمان",
+                    "هرمزگان",
+                    "تهران",
+                    "البرز",
+                    "خراسان رضوی",
+                    "کهگیلویه و بویراحمد",
+                    "لرستان"
+                )
             )
         )
         val arjanSkin = PlayerSkinCatalog.getById("behbahan_arjan")
@@ -581,12 +607,12 @@ class GameEngineAndLevelTest {
     }
 
     @Test
-    fun iranVectorMapAndUniqueStageThemesMatchAll7ActiveProvinces() {
+    fun iranVectorMapAndUniqueStageThemesMatchAll12ActiveProvinces() {
         val transform = IranVectorMapData.computeTransform(900f, 600f)
         assertTrue(transform.width > 0f && transform.height > 0f)
         assertTrue(transform.left >= 0f && transform.top >= 0f)
 
-        assertEquals(7, IranVectorMapData.provincePolygons.size)
+        assertEquals(12, IranVectorMapData.provincePolygons.size)
         for (region in RegionCatalog.regions) {
             val poly = IranVectorMapData.provincePolygons[region.id]
             assertTrue("Missing vector polygon for ${region.id}", poly != null && poly.size >= 4)
@@ -997,7 +1023,7 @@ class GameEngineAndLevelTest {
     }
 
     @Test
-    fun all44UpgradedLevelsHaveExpandedLengthVerticalVarietyValidGeometryAndSafeSwitches() {
+    fun all65UpgradedLevelsHaveExpandedLengthVerticalVarietyValidGeometryAndSafeSwitches() {
         val assetDir = File("src/main/assets/levels")
         val files = listOf(
             "isfahan.json",
@@ -1006,7 +1032,12 @@ class GameEngineAndLevelTest {
             "gilan.json",
             "khuzestan.json",
             "kerman.json",
-            "hormozgan.json"
+            "hormozgan.json",
+            "tehran.json",
+            "alborz.json",
+            "khorasan_razavi.json",
+            "kohgiluyeh.json",
+            "lorestan.json"
         )
         val parsedLevels = mutableListOf<LevelDefinition>()
         for (fileName in files) {
@@ -1017,7 +1048,7 @@ class GameEngineAndLevelTest {
                 parsedLevels.add(mapJsonToLevel(item as Map<String, Any?>))
             }
         }
-        assertEquals(44, parsedLevels.size)
+        assertEquals(65, parsedLevels.size)
 
         var tallVerticalCount = 0
         var switchLevelCount = 0
@@ -1102,14 +1133,14 @@ class GameEngineAndLevelTest {
             ropeCount += lvl.traps.count { it.type == TrapType.SWINGING_ROPE }
             elevatorCount += lvl.platforms.count { it.style == PlatformStyle.ELEVATOR_STONE }
 
-            // Smoke-load every single one of the 44 upgraded levels into GameEngine and step 30 frames
+            // Smoke-load every single one of the 65 upgraded levels into GameEngine and step 30 frames
             engine.loadLevel(lvl, PlayerSkinCatalog.skins.first())
             repeat(30) { engine.update(0.016f, 1280, 720) }
             assertEquals("${lvl.levelId} must remain alive & PLAYING on idle spawn", EnginePhase.PLAYING, engine.hudState.value.phase)
         }
 
-        assertTrue("Expected >= 14 tall vertical/hybrid stages (got $tallVerticalCount)", tallVerticalCount >= 14)
-        assertTrue("Expected >= 10 switch/gate/bridge puzzle stages (got $switchLevelCount)", switchLevelCount >= 10)
+        assertTrue("Expected >= 20 tall vertical/hybrid stages (got $tallVerticalCount)", tallVerticalCount >= 20)
+        assertTrue("Expected >= 13 switch/gate/bridge puzzle stages (got $switchLevelCount)", switchLevelCount >= 13)
         assertTrue("Expected spring pads across regions", springCount >= 8)
         assertTrue("Expected fragile bridges across regions", fragileCount >= 8)
         assertTrue("Expected wind updrafts across regions", updraftCount >= 6)
@@ -1117,9 +1148,162 @@ class GameEngineAndLevelTest {
         assertTrue("Expected swinging ropes across regions", ropeCount >= 5)
         assertTrue("Expected elevator stones across regions", elevatorCount >= 7)
 
+        val wildlifeLevels = parsedLevels.count { it.wildlife.isNotEmpty() }
+        val urbanPropLevels = parsedLevels.count { it.urbanProps.isNotEmpty() }
+        assertTrue("Expected rich ecological wildlife placement across provinces ($wildlifeLevels)", wildlifeLevels >= 16)
+        assertTrue("Expected urban props across city/heritage stages ($urbanPropLevels)", urbanPropLevels >= 8)
+
         // Verify Arjan Ring collectible & relicId intact in khuzestan_05
         val khuz5 = parsedLevels.first { it.levelId == "khuzestan_05" }
         assertTrue(khuz5.collectibles.any { it.kind == CollectibleKind.ARJAN_RING && it.relicId == "arjan_ring" })
+    }
+
+    @Test
+    fun sequentialProvinceUnlockingUnlocksOrders8Through12ProgressivelyAndPreservesOriginals() {
+        val assetDir = File("src/main/assets/levels")
+        val allLevels = listOf(
+            "isfahan.json", "yazd.json", "shiraz.json", "gilan.json",
+            "khuzestan.json", "kerman.json", "hormozgan.json",
+            "tehran.json", "alborz.json", "khorasan_razavi.json",
+            "kohgiluyeh.json", "lorestan.json"
+        ).flatMap { fileName ->
+            val arr = TestJsonParser(File(assetDir, fileName).readText()).parseValue() as List<*>
+            @Suppress("UNCHECKED_CAST")
+            arr.map { mapJsonToLevel(it as Map<String, Any?>) }
+        }
+
+        // Fresh state: orders 1..7 stage 1 unlocked; orders 8..12 locked
+        val freshCompleted = emptySet<String>()
+        for (region in RegionCatalog.regions) {
+            val firstStage = allLevels.first { it.regionId == region.id && it.orderInRegion == 1 }
+            val unlocked = GameRepository.computeInitialUnlocked(firstStage, allLevels, freshCompleted)
+            if (region.order <= 7) {
+                assertTrue("${region.id} order ${region.order} stage 1 must be initially unlocked", unlocked)
+            } else {
+                assertFalse("${region.id} order ${region.order} stage 1 must start locked", unlocked)
+            }
+        }
+
+        // Completing hormozgan_04 unlocks tehran_01 while keeping alborz_01 locked
+        val afterHormozgan = setOf("hormozgan_04")
+        assertTrue(
+            GameRepository.computeInitialUnlocked(
+                allLevels.first { it.levelId == "tehran_01" },
+                allLevels,
+                afterHormozgan
+            )
+        )
+        assertFalse(
+            GameRepository.computeInitialUnlocked(
+                allLevels.first { it.levelId == "alborz_01" },
+                allLevels,
+                afterHormozgan
+            )
+        )
+
+        // Sequential completion unlocks each subsequent province 9..12
+        val chainUnlockPairs = listOf(
+            "tehran_05" to "alborz_01",
+            "alborz_04" to "khorasan_01",
+            "khorasan_04" to "kohgiluyeh_01",
+            "kohgiluyeh_04" to "lorestan_01"
+        )
+        for ((priorFinal, nextFirst) in chainUnlockPairs) {
+            assertTrue(
+                "$priorFinal completion must unlock $nextFirst",
+                GameRepository.computeInitialUnlocked(
+                    allLevels.first { it.levelId == nextFirst },
+                    allLevels,
+                    setOf(priorFinal)
+                )
+            )
+        }
+    }
+
+    @Test
+    fun wildlifeBehaviorsRoamGrazeFleeAndFlyAcrossSafely() {
+        val roam = WildlifeRuntime(WildlifeDef("w_roam", WildlifeSpecies.SHEEP, x = 200f, y = 430f, patrolDx = 80f, speed = 35f, behavior = WildlifeBehavior.ROAM))
+        val flee = WildlifeRuntime(WildlifeDef("w_flee", WildlifeSpecies.MOUNTAIN_GOAT, x = 300f, y = 430f, patrolDx = 90f, speed = 48f, behavior = WildlifeBehavior.FLEE_PLAYER))
+        val eagle = WildlifeRuntime(WildlifeDef("w_fly", WildlifeSpecies.EAGLE, x = 100f, y = 140f, patrolDx = 300f, speed = 80f, behavior = WildlifeBehavior.FLY_ACROSS))
+        val graze = WildlifeRuntime(WildlifeDef("w_graze", WildlifeSpecies.DEER, x = 400f, y = 430f, patrolDx = 70f, speed = 30f, behavior = WildlifeBehavior.GRAZE))
+
+        val farPlayer = PlayerEntity(x = 20f, y = 380f)
+        repeat(40) {
+            roam.update(0.02f, farPlayer)
+            eagle.update(0.02f, farPlayer)
+            graze.update(0.02f, farPlayer)
+            flee.update(0.02f, farPlayer)
+        }
+        assertTrue("Roam wildlife should move along patrol bounds", roam.x in 200f..280f && roam.x > 201f)
+        assertTrue("Flying eagle should advance across sky", eagle.x > 120f)
+        assertFalse("Flee wildlife must remain calm when player is far", flee.fleeing)
+
+        // Player approaches within 145px -> triggers flee behavior away from player
+        val nearPlayer = PlayerEntity(x = flee.x - 50f, y = 384f)
+        val xBeforeFlee = flee.x
+        repeat(20) { flee.update(0.02f, nearPlayer) }
+        assertTrue("Wildlife must enter fleeing state when player approaches", flee.fleeing)
+        assertTrue("Fleeing wildlife must move away from player", flee.x > xBeforeFlee)
+
+        flee.reset()
+        assertEquals(300f, flee.x, 0.01f)
+        assertFalse(flee.fleeing)
+    }
+
+    @Test
+    fun urbanRideableBusAndZagrosTrainCarryPlayerSmoothlyInEngine() {
+        val urbanLevel = LevelDefinition(
+            levelId = "urban_ride_test",
+            regionId = RegionId.TEHRAN,
+            orderInRegion = 1,
+            levelName = "تست اتوبوس شهری",
+            difficulty = LevelDifficulty.EASY,
+            background = "tehran",
+            worldWidth = 1800f,
+            worldHeight = 540f,
+            spawnX = 140f,
+            spawnY = 312f,
+            hasDash = true,
+            parTimeSec = 35f,
+            hintFa = "",
+            specialMechanicFa = "",
+            platforms = listOf(
+                PlatformDef("bus1", 100f, 360f, 160f, 44f, PlatformStyle.URBAN_ASPHALT, moveDx = 240f, moveSpeed = 1.2f, visualStyle = "city_bus")
+            ),
+            traps = emptyList(),
+            collectibles = emptyList(),
+            exit = ExitDef(x = 1650f, y = 358f),
+            wildlife = listOf(
+                WildlifeDef("w1", WildlifeSpecies.EAGLE, x = 200f, y = 120f, patrolDx = 300f, speed = 70f, behavior = WildlifeBehavior.FLY_ACROSS)
+            ),
+            urbanProps = listOf(
+                UrbanPropDef("u1", UrbanPropKind.SKY_TOWER, x = 500f, y = 110f, width = 90f, height = 320f)
+            )
+        )
+        val input = GameInputState()
+        val engine = GameEngine(
+            input = input,
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) = Unit
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+            }
+        )
+        engine.loadLevel(urbanLevel, PlayerSkinCatalog.skins.first())
+        assertEquals(1, engine.wildlifeForTest().size)
+        assertEquals(1, engine.urbanPropsForTest().size)
+
+        // Settle player onto city_bus, then ride hands-free
+        repeat(20) { engine.update(0.016f, 1280, 720) }
+        val startRideX = engine.playerSnapshotForTest().x
+        var groundedDrops = 0
+        repeat(80) {
+            engine.update(0.016f, 1280, 720)
+            if (!engine.playerSnapshotForTest().isGrounded) groundedDrops++
+        }
+        val endRideX = engine.playerSnapshotForTest().x
+        assertEquals("Player must stay 100% grounded riding city_bus", 0, groundedDrops)
+        assertTrue("City bus must carry player horizontally (${endRideX - startRideX})", endRideX - startRideX > 40f)
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -1142,7 +1326,8 @@ class GameEngineAndLevelTest {
                 moveDx = num(p, "moveDx", 0f),
                 moveDy = num(p, "moveDy", 0f),
                 moveSpeed = num(p, "moveSpeed", 0f),
-                pauseSec = num(p, "pauseSec", 0f)
+                pauseSec = num(p, "pauseSec", 0f),
+                visualStyle = str(p, "visualStyle")
             )
         }
         val traps = ((obj["traps"] as? List<Map<String, Any?>>) ?: emptyList()).mapIndexed { i, t ->
@@ -1205,6 +1390,31 @@ class GameEngineAndLevelTest {
                 y = num(cp, "y", 0f)
             )
         }
+        val wildlife = ((obj["wildlife"] as? List<Map<String, Any?>>) ?: emptyList()).mapIndexed { i, w ->
+            WildlifeDef(
+                id = str(w, "id", "w_$i"),
+                species = WildlifeSpecies.fromString(str(w, "species", "SHEEP")),
+                x = num(w, "x", 0f),
+                y = num(w, "y", 0f),
+                patrolDx = num(w, "patrolDx", 90f),
+                speed = num(w, "speed", 38f),
+                behavior = WildlifeBehavior.fromString(str(w, "behavior", "ROAM")),
+                count = num(w, "count", 1f).toInt().coerceIn(1, 5),
+                scale = num(w, "scale", 1f)
+            )
+        }
+        val urbanProps = ((obj["urbanProps"] as? List<Map<String, Any?>>) ?: emptyList()).mapIndexed { i, u ->
+            UrbanPropDef(
+                id = str(u, "id", "u_$i"),
+                kind = UrbanPropKind.fromString(str(u, "kind", "STREET_LAMP")),
+                x = num(u, "x", 0f),
+                y = num(u, "y", 0f),
+                width = num(u, "width", 64f),
+                height = num(u, "height", 80f),
+                moveDx = num(u, "moveDx", 0f),
+                speed = num(u, "speed", 0f)
+            )
+        }
         return LevelDefinition(
             levelId = levelId,
             regionId = regionId,
@@ -1227,7 +1437,9 @@ class GameEngineAndLevelTest {
             collectibles = collectibles,
             exit = exit,
             environmentEvents = envEvents,
-            checkpoints = checkpoints
+            checkpoints = checkpoints,
+            wildlife = wildlife,
+            urbanProps = urbanProps
         )
     }
 

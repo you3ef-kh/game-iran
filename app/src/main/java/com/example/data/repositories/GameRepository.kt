@@ -8,10 +8,29 @@ import com.example.features.challenge.SpouseDayChallenge
 import com.example.features.levels.LevelDefinition
 import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerSkinCatalog
+import com.example.features.regions.RegionCatalog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class GameRepository(private val dao: GameDao) {
+
+    companion object {
+        fun computeInitialUnlocked(
+            lvl: LevelDefinition,
+            allLevels: List<LevelDefinition>,
+            completedLevelIds: Set<String>
+        ): Boolean {
+            if (lvl.orderInRegion != 1) return false
+            val regionOrder = RegionCatalog.getById(lvl.regionId).order
+            if (regionOrder <= 7) return true
+            val prevRegion = RegionCatalog.regions.find { it.order == regionOrder - 1 } ?: return false
+            val prevFinalLevel = allLevels
+                .filter { it.regionId == prevRegion.id }
+                .maxByOrNull { it.orderInRegion }
+                ?: return false
+            return completedLevelIds.contains(prevFinalLevel.levelId)
+        }
+    }
 
     val levelProgressMap: Flow<Map<String, LevelProgressEntity>> =
         dao.observeAllLevelProgress().map { list -> list.associateBy { it.levelId } }
@@ -34,20 +53,23 @@ class GameRepository(private val dao: GameDao) {
         if (dao.getSettings() == null) {
             dao.upsertSettings(SettingsEntity())
         }
-        val existingMap = dao.getAllLevelProgressList().associateBy { it.levelId }
+        val existingList = dao.getAllLevelProgressList()
+        val existingMap = existingList.associateBy { it.levelId }
+        val completedIds = existingList.filter { it.completed }.map { it.levelId }.toSet()
         val toUpsert = mutableListOf<LevelProgressEntity>()
         for (lvl in levels) {
             val existing = existingMap[lvl.levelId]
+            val shouldUnlock = computeInitialUnlocked(lvl, levels, completedIds)
             if (existing == null) {
                 toUpsert.add(
                     LevelProgressEntity(
                         levelId = lvl.levelId,
                         regionId = lvl.regionId.id,
-                        unlocked = (lvl.orderInRegion == 1)
+                        unlocked = shouldUnlock
                     )
                 )
-            } else if (lvl.orderInRegion == 1 && !existing.unlocked) {
-                // Ensure newly activated provinces' first stage is unlocked without touching user progress
+            } else if (shouldUnlock && !existing.unlocked) {
+                // Ensure newly unlocked province's first stage opens cleanly without altering user progress
                 toUpsert.add(existing.copy(unlocked = true))
             }
         }

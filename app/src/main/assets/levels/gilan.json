@@ -37,6 +37,10 @@
       { "id": "c3", "x": 1265, "y": 330, "kind": "TEA_LEAF" },
       { "id": "c4", "x": 1650, "y": 315, "kind": "GEM" }
     ],
+    "wildlife": [
+      { "id": "w_deer", "species": "DEER", "x": 860, "y": 570, "patrolDx": 110, "speed": 40, "behavior": "FLEE_PLAYER" },
+      { "id": "w_cow", "species": "COW", "x": 1495, "y": 370, "patrolDx": 90, "speed": 22, "behavior": "GRAZE" }
+    ],
     "exit": { "x": 1765, "y": 298, "width": 48, "height": 72 }
   },
   {
@@ -171,6 +175,9 @@
       { "id": "c2", "x": 952, "y": 430, "kind": "GEM" },
       { "id": "c3", "x": 1505, "y": 395, "kind": "TEA_LEAF" },
       { "id": "c4", "x": 2315, "y": 130, "kind": "GEM" }
+    ],
+    "wildlife": [
+      { "id": "w_boar", "species": "WILD_BOAR", "x": 1135, "y": 480, "patrolDx": 130, "speed": 38, "behavior": "ROAM" }
     ],
     "exit": { "x": 2555, "y": 238, "width": 48, "height": 72 }
   },

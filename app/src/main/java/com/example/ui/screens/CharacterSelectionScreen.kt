@@ -78,7 +78,7 @@ fun CharacterSelectionScreen(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "قهرمان خودت را برای سفر در ۷ استان ایران انتخاب کن (هر زمان از بخش «شخصیت بازی» قابل تغییر است)",
+                text = "قهرمان خودت را برای سفر در ۱۲ استان ایران انتخاب کن (هر زمان از بخش «شخصیت بازی» قابل تغییر است)",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TurquoiseLight,
                 textAlign = TextAlign.Center

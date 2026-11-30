@@ -55,7 +55,28 @@ enum class StageVisualTheme {
     HORMOZGAN_HARBOR,
     HORMOZGAN_QESHM,
     HORMOZGAN_HORMOZ,
-    HORMOZGAN_KISH;
+    HORMOZGAN_KISH,
+    TEHRAN_MILAD_SKYLINE,
+    TEHRAN_AZADI_SQUARE,
+    TEHRAN_GOLESTAN_PALACE,
+    TEHRAN_DARBAND,
+    TEHRAN_TOCHAL_PEAKS,
+    ALBORZ_CHALOUS_ROAD,
+    ALBORZ_AMIR_KABIR_DAM,
+    ALBORZ_SHAHRESTANAK,
+    ALBORZ_TALEQAN,
+    KHORASAN_TUS_FERDOWSI,
+    KHORASAN_KOOH_SANGI,
+    KHORASAN_MASHHAD_HERITAGE,
+    KHORASAN_KANG_VILLAGE,
+    KOHGILUYEH_YASUJ,
+    KOHGILUYEH_SISAKHT,
+    KOHGILUYEH_DENA_RANGE,
+    KOHGILUYEH_MARGOON,
+    LORESTAN_KIYU_LAKE,
+    LORESTAN_SHAPOURI_BRIDGE,
+    LORESTAN_FALAK_OL_AFLAK,
+    LORESTAN_BISHEH_WATERFALL;
 
     companion object {
         fun resolve(rawTheme: String?, levelId: String, regionId: RegionId): StageVisualTheme {
@@ -97,6 +118,27 @@ enum class StageVisualTheme {
                 "hormozgan_02" -> HORMOZGAN_QESHM
                 "hormozgan_03" -> HORMOZGAN_HORMOZ
                 "hormozgan_04" -> HORMOZGAN_KISH
+                "tehran_01" -> TEHRAN_MILAD_SKYLINE
+                "tehran_02" -> TEHRAN_AZADI_SQUARE
+                "tehran_03" -> TEHRAN_GOLESTAN_PALACE
+                "tehran_04" -> TEHRAN_DARBAND
+                "tehran_05" -> TEHRAN_TOCHAL_PEAKS
+                "alborz_01" -> ALBORZ_CHALOUS_ROAD
+                "alborz_02" -> ALBORZ_AMIR_KABIR_DAM
+                "alborz_03" -> ALBORZ_SHAHRESTANAK
+                "alborz_04" -> ALBORZ_TALEQAN
+                "khorasan_01" -> KHORASAN_TUS_FERDOWSI
+                "khorasan_02" -> KHORASAN_KOOH_SANGI
+                "khorasan_03" -> KHORASAN_MASHHAD_HERITAGE
+                "khorasan_04" -> KHORASAN_KANG_VILLAGE
+                "kohgiluyeh_01" -> KOHGILUYEH_YASUJ
+                "kohgiluyeh_02" -> KOHGILUYEH_SISAKHT
+                "kohgiluyeh_03" -> KOHGILUYEH_DENA_RANGE
+                "kohgiluyeh_04" -> KOHGILUYEH_MARGOON
+                "lorestan_01" -> LORESTAN_KIYU_LAKE
+                "lorestan_02" -> LORESTAN_SHAPOURI_BRIDGE
+                "lorestan_03" -> LORESTAN_FALAK_OL_AFLAK
+                "lorestan_04" -> LORESTAN_BISHEH_WATERFALL
                 else -> when (regionId) {
                     RegionId.YAZD -> YAZD_BADGIR_SKYLINE
                     RegionId.SHIRAZ -> SHIRAZ_TAKHT_E_JAMSHID
@@ -104,6 +146,11 @@ enum class StageVisualTheme {
                     RegionId.KHUZESTAN -> KHUZESTAN_PALMS
                     RegionId.KERMAN -> KERMAN_ARG_BAM
                     RegionId.HORMOZGAN -> HORMOZGAN_HARBOR
+                    RegionId.TEHRAN -> TEHRAN_MILAD_SKYLINE
+                    RegionId.ALBORZ -> ALBORZ_CHALOUS_ROAD
+                    RegionId.KHORASAN_RAZAVI -> KHORASAN_TUS_FERDOWSI
+                    RegionId.KOHGILUYEH -> KOHGILUYEH_YASUJ
+                    RegionId.LORESTAN -> LORESTAN_KIYU_LAKE
                     else -> ISFAHAN_NAQSH_E_JAHAN
                 }
             }
@@ -122,7 +169,9 @@ enum class PlatformStyle {
     WOOD_DOCK,
     CORAL_ROCK,
     RED_SOIL,
-    ELEVATOR_STONE
+    ELEVATOR_STONE,
+    URBAN_ASPHALT,
+    STEEL_BEAM
 }
 
 data class PlatformDef(
@@ -136,7 +185,8 @@ data class PlatformDef(
     val moveDx: Float = 0f,
     val moveDy: Float = 0f,
     val moveSpeed: Float = 0f,
-    val pauseSec: Float = 0f
+    val pauseSec: Float = 0f,
+    val visualStyle: String = ""
 )
 
 enum class TrapType {
@@ -207,7 +257,11 @@ enum class CollectibleKind(val titleFa: String) {
     SCALLOP_SHELL("گوشماهی صدفی"),
     STARFISH("ستاره دریایی"),
     AUTUMN_LEAF("برگ رنگی"),
-    BUTTERFLY("پروانه زرین");
+    BUTTERFLY("پروانه زرین"),
+    SAFFRON("زعفران خراسان"),
+    APPLE("سیب کوهستان"),
+    OAK_ACORN("بلوط زاگرس"),
+    POMEGRANATE("انار بهاری");
 
     companion object {
         fun fromString(raw: String): CollectibleKind =
@@ -247,6 +301,85 @@ data class EnvironmentEventDef(
     val activeDurationSec: Float = 1.6f
 )
 
+enum class WildlifeSpecies(val isWild: Boolean) {
+    MOUNTAIN_GOAT(true),
+    WILD_RAM(true),
+    FOX(true),
+    WOLF(true),
+    BROWN_BEAR(true),
+    EAGLE(true),
+    WILD_BOAR(true),
+    DEER(true),
+    SHEEP(false),
+    DOMESTIC_GOAT(false),
+    COW(false),
+    HORSE(false),
+    DONKEY(false),
+    PASTORAL_DOG(false);
+
+    companion object {
+        fun fromString(raw: String): WildlifeSpecies =
+            entries.find { it.name.equals(raw, ignoreCase = true) } ?: SHEEP
+    }
+}
+
+enum class WildlifeBehavior {
+    ROAM,
+    GRAZE,
+    FLEE_PLAYER,
+    FLY_ACROSS,
+    REST;
+
+    companion object {
+        fun fromString(raw: String): WildlifeBehavior =
+            entries.find { it.name.equals(raw, ignoreCase = true) } ?: ROAM
+    }
+}
+
+data class WildlifeDef(
+    val id: String,
+    val species: WildlifeSpecies,
+    val x: Float,
+    val y: Float,
+    val patrolDx: Float = 90f,
+    val speed: Float = 38f,
+    val behavior: WildlifeBehavior = WildlifeBehavior.ROAM,
+    val count: Int = 1,
+    val scale: Float = 1.0f
+)
+
+enum class UrbanPropKind {
+    SKY_TOWER,
+    APARTMENT_BLOCK,
+    TRAFFIC_LIGHT,
+    STREET_LAMP,
+    OVERPASS_PILLAR,
+    PARK_BENCH,
+    CONSTRUCTION_CRANE,
+    BILLBOARD,
+    TAXI_DECOR,
+    CITY_BUS_DECOR,
+    AIRPLANE_FLYOVER,
+    RUNWAY_LIGHTS,
+    METRO_SIGN;
+
+    companion object {
+        fun fromString(raw: String): UrbanPropKind =
+            entries.find { it.name.equals(raw, ignoreCase = true) } ?: STREET_LAMP
+    }
+}
+
+data class UrbanPropDef(
+    val id: String,
+    val kind: UrbanPropKind,
+    val x: Float,
+    val y: Float,
+    val width: Float = 64f,
+    val height: Float = 80f,
+    val moveDx: Float = 0f,
+    val speed: Float = 0f
+)
+
 data class LevelDefinition(
     val levelId: String,
     val regionId: RegionId,
@@ -269,5 +402,7 @@ data class LevelDefinition(
     val collectibles: List<CollectibleDef>,
     val exit: ExitDef,
     val environmentEvents: List<EnvironmentEventDef> = emptyList(),
-    val checkpoints: List<CheckpointDef> = emptyList()
+    val checkpoints: List<CheckpointDef> = emptyList(),
+    val wildlife: List<WildlifeDef> = emptyList(),
+    val urbanProps: List<UrbanPropDef> = emptyList()
 )

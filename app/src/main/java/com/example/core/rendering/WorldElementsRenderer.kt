@@ -207,6 +207,42 @@ class WorldElementsRenderer {
                 return
             }
 
+            PlatformStyle.URBAN_ASPHALT -> {
+                rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
+                fillPaint.color = 0xFF2B303A.toInt()
+                canvas.drawRoundRect(rect, 4f, 4f, fillPaint)
+                fillPaint.color = 0xFF8D99AE.toInt()
+                canvas.drawRect(p.x, p.y, p.x + p.width, p.y + minOf(9f, p.height), fillPaint)
+                fillPaint.color = 0xFFFFCA3A.toInt()
+                var lx = p.x + 18f
+                while (lx < p.x + p.width - 22f) {
+                    canvas.drawRect(lx, p.y + 13f, lx + 20f, p.y + 17f, fillPaint)
+                    lx += 40f
+                }
+                strokePaint.color = 0xFF18252D.toInt()
+                strokePaint.strokeWidth = 2f
+                canvas.drawRoundRect(rect, 4f, 4f, strokePaint)
+                return
+            }
+
+            PlatformStyle.STEEL_BEAM -> {
+                rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
+                fillPaint.color = 0xFF4A5568.toInt()
+                canvas.drawRoundRect(rect, 4f, 4f, fillPaint)
+                fillPaint.color = 0xFFFFB703.toInt()
+                canvas.drawRect(p.x + 2f, p.y, p.x + p.width - 2f, p.y + minOf(7f, p.height), fillPaint)
+                strokePaint.color = 0xFF2D3748.toInt()
+                strokePaint.strokeWidth = 2f
+                var bx = p.x + 16f
+                while (bx < p.x + p.width - 14f) {
+                    canvas.drawLine(bx, p.y + 7f, bx + 12f, p.y + p.height - 2f, strokePaint)
+                    bx += 22f
+                }
+                strokePaint.color = 0xFF18252D.toInt()
+                canvas.drawRoundRect(rect, 4f, 4f, strokePaint)
+                return
+            }
+
             else -> {
                 rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
                 val bodyColor = when (p.style) {
@@ -814,6 +850,69 @@ class WorldElementsRenderer {
                 fillPaint.color = 0xFF18252D.toInt()
                 canvas.drawRect(cx - 1.3f, cy - 7f, cx + 1.3f, cy + 8f, fillPaint)
             }
+
+            CollectibleKind.SAFFRON -> {
+                // Khorasan crimson-gold Saffron crocus flower
+                fillPaint.color = Color.argb(80, 199, 125, 255)
+                canvas.drawCircle(cx, cy, 16f * pulse, fillPaint)
+                fillPaint.color = 0xFF9D4EDD.toInt()
+                for (i in 0..4) {
+                    val ang = (i * 72.0 - 90.0) * Math.PI / 180.0
+                    canvas.drawCircle(cx + (kotlin.math.cos(ang) * 6.5f).toFloat(), cy + (sin(ang) * 6.5f).toFloat(), 5.2f, fillPaint)
+                }
+                strokePaint.color = 0xFFE63946.toInt()
+                strokePaint.strokeWidth = 2.2f
+                canvas.drawLine(cx, cy, cx - 4f, cy - 9f, strokePaint)
+                canvas.drawLine(cx, cy, cx, cy - 10f, strokePaint)
+                canvas.drawLine(cx, cy, cx + 4f, cy - 9f, strokePaint)
+                fillPaint.color = 0xFFFFCA3A.toInt()
+                canvas.drawCircle(cx, cy, 3f, fillPaint)
+            }
+
+            CollectibleKind.APPLE -> {
+                // Crisp mountain orchard apple (Sisakht / Shahrestanak / Damavand foothills)
+                fillPaint.color = Color.argb(70, 230, 57, 70)
+                canvas.drawCircle(cx, cy, 15f * pulse, fillPaint)
+                fillPaint.color = 0xFFE63946.toInt()
+                canvas.drawCircle(cx - 2.5f, cy + 1f, 8.2f, fillPaint)
+                canvas.drawCircle(cx + 2.5f, cy + 1f, 8.2f, fillPaint)
+                fillPaint.color = 0xFF52B788.toInt()
+                canvas.drawOval(cx + 1f, cy - 11f, cx + 9f, cy - 5f, fillPaint)
+                strokePaint.color = 0xFF5C3A21.toInt()
+                strokePaint.strokeWidth = 2f
+                canvas.drawLine(cx, cy - 5f, cx, cy - 11f, strokePaint)
+            }
+
+            CollectibleKind.OAK_ACORN -> {
+                // Zagros Oak Acorn (Kohgiluyeh & Lorestan forests)
+                fillPaint.color = Color.argb(65, 212, 163, 115)
+                canvas.drawCircle(cx, cy, 14.5f * pulse, fillPaint)
+                fillPaint.color = 0xFFBC6C25.toInt()
+                canvas.drawOval(cx - 6.5f, cy - 3f, cx + 6.5f, cy + 10.5f, fillPaint)
+                fillPaint.color = 0xFF5C3A21.toInt()
+                canvas.drawArc(cx - 8f, cy - 10f, cx + 8f, cy + 2f, 180f, 180f, true, fillPaint)
+                strokePaint.color = 0xFF3E2212.toInt()
+                strokePaint.strokeWidth = 1.6f
+                canvas.drawLine(cx, cy - 10f, cx + 2f, cy - 13f, strokePaint)
+            }
+
+            CollectibleKind.POMEGRANATE -> {
+                // Ruby Iranian Pomegranate (Anar)
+                fillPaint.color = Color.argb(75, 217, 4, 41)
+                canvas.drawCircle(cx, cy, 15.5f * pulse, fillPaint)
+                fillPaint.color = 0xFFD90429.toInt()
+                canvas.drawCircle(cx, cy + 2f, 9.5f, fillPaint)
+                path.reset()
+                path.moveTo(cx - 5f, cy - 6f)
+                path.lineTo(cx - 3f, cy - 12f)
+                path.lineTo(cx, cy - 8f)
+                path.lineTo(cx + 3f, cy - 12f)
+                path.lineTo(cx + 5f, cy - 6f)
+                path.close()
+                canvas.drawPath(path, fillPaint)
+                fillPaint.color = 0xFFFFB3C6.toInt()
+                canvas.drawCircle(cx - 3f, cy - 1f, 2.2f, fillPaint)
+            }
         }
     }
 
@@ -897,6 +996,27 @@ class WorldElementsRenderer {
                 canvas.drawRect(x - 6f, y, x + width + 6f, y + height, fillPaint)
                 fillPaint.color = 0xFF4A2E1B.toInt()
                 canvas.drawRect(x - 10f, y - 9f, x + width + 10f, y + 2f, fillPaint)
+                return true
+            }
+            StageVisualTheme.TEHRAN_AZADI_SQUARE -> {
+                fillPaint.color = 0xFFEAE2D6.toInt()
+                canvas.drawRect(x - 8f, y - 6f, x + width + 8f, y + height, fillPaint)
+                fillPaint.color = 0xFF0096C7.toInt()
+                canvas.drawRect(x - 10f, y - 12f, x + width + 10f, y - 4f, fillPaint)
+                return true
+            }
+            StageVisualTheme.KHORASAN_TUS_FERDOWSI -> {
+                fillPaint.color = 0xFFE6CCB2.toInt()
+                canvas.drawRect(x - 8f, y - 4f, x + width + 8f, y + height, fillPaint)
+                canvas.drawRect(x - 13f, y - 13f, x + width + 13f, y - 4f, fillPaint)
+                return true
+            }
+            StageVisualTheme.LORESTAN_FALAK_OL_AFLAK -> {
+                fillPaint.color = 0xFFB08968.toInt()
+                canvas.drawRect(x - 7f, y - 4f, x + width + 7f, y + height, fillPaint)
+                for (m in 0..3) {
+                    canvas.drawRect(x - 6f + m * 15f, y - 12f, x + 5f + m * 15f, y - 4f, fillPaint)
+                }
                 return true
             }
             else -> return false

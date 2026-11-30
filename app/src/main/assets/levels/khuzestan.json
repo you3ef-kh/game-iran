@@ -77,6 +77,10 @@
       { "id": "c3", "x": 1195, "y": 370, "kind": "GEM" },
       { "id": "c4", "x": 1798, "y": 285, "kind": "GEM" }
     ],
+    "wildlife": [
+      { "id": "w_donkey", "species": "DONKEY", "x": 835, "y": 450, "patrolDx": 110, "speed": 26, "behavior": "ROAM" },
+      { "id": "w_sheep", "species": "SHEEP", "x": 1680, "y": 370, "patrolDx": 90, "speed": 24, "behavior": "GRAZE", "count": 2 }
+    ],
     "exit": { "x": 1965, "y": 298, "width": 48, "height": 72 }
   },
   {
@@ -397,6 +401,11 @@
       { "id": "c3", "x": 1425, "y": 285, "kind": "NARCISSUS" },
       { "id": "c4", "x": 1998, "y": 245, "kind": "NARCISSUS" },
       { "id": "c5", "x": 2165, "y": 360, "kind": "GEM" }
+    ],
+    "wildlife": [
+      { "id": "w_sheep", "species": "SHEEP", "x": 825, "y": 530, "patrolDx": 150, "speed": 26, "behavior": "GRAZE", "count": 3 },
+      { "id": "w_dog", "species": "PASTORAL_DOG", "x": 965, "y": 530, "patrolDx": 70, "speed": 34, "behavior": "ROAM" },
+      { "id": "w_goat", "species": "MOUNTAIN_GOAT", "x": 2035, "y": 420, "patrolDx": 120, "speed": 36, "behavior": "FLEE_PLAYER" }
     ],
     "exit": { "x": 2255, "y": 348, "width": 48, "height": 72 }
   }

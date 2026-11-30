@@ -1,0 +1,188 @@
+[
+  {
+    "levelId": "khorasan_01",
+    "regionId": "khorasan_razavi",
+    "orderInRegion": 1,
+    "levelName": "آرامگاه فردوسی توس",
+    "difficulty": "EASY",
+    "background": "khorasan_razavi",
+    "visualTheme": "KHORASAN_TUS_FERDOWSI",
+    "worldWidth": 1940,
+    "worldHeight": 560,
+    "spawnX": 48,
+    "spawnY": 384,
+    "hasDash": false,
+    "parTimeSec": 40,
+    "specialMechanicFa": "ایوان‌های سنگی توس، فواره باغ و صفحه فشار پل شاهنامه",
+    "hintFa": "گل‌های زعفران خراسان را جمع کن، روی صفحه فشار بایست تا پل باغ آرامگاه فردوسی باز شود!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 340, "height": 130, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 405, "y": 385, "width": 260, "height": 175, "style": "STONE_PILLAR" },
+      { "id": "p3_garden", "x": 730, "y": 395, "width": 360, "height": 165, "style": "STONE_PILLAR" },
+      { "id": "p4_terrace", "x": 1300, "y": 370, "width": 270, "height": 190, "style": "STONE_PILLAR" },
+      { "id": "p5_end", "x": 1635, "y": 320, "width": 305, "height": 240, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t_plate", "type": "PRESSURE_PLATE", "x": 995, "y": 381, "width": 64, "height": 14, "targetId": "tus_bridge" },
+      { "id": "t_abridge", "type": "ACTIVATABLE_BRIDGE", "x": 1090, "y": 390, "width": 210, "height": 24, "linkId": "tus_bridge" },
+      { "id": "t_fountain", "type": "FOUNTAIN_JET", "x": 1495, "y": 350, "width": 52, "height": 20, "cycleSec": 2.4, "moveDy": -600 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 780, "y": 395 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 220, "y": 380, "kind": "SAFFRON" },
+      { "id": "c2", "x": 530, "y": 330, "kind": "SAFFRON" },
+      { "id": "c3", "x": 885, "y": 340, "kind": "GEM" },
+      { "id": "c4", "x": 1195, "y": 335, "kind": "SAFFRON" },
+      { "id": "c5", "x": 1755, "y": 265, "kind": "GEM" }
+    ],
+    "wildlife": [
+      { "id": "w_horse", "species": "HORSE", "x": 450, "y": 385, "patrolDx": 135, "speed": 36, "behavior": "ROAM" }
+    ],
+    "exit": { "x": 1840, "y": 248, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "khorasan_02",
+    "regionId": "khorasan_razavi",
+    "orderInRegion": 2,
+    "levelName": "کوهسنگی مشهد",
+    "difficulty": "NORMAL",
+    "background": "khorasan_razavi",
+    "visualTheme": "KHORASAN_KOOH_SANGI",
+    "worldWidth": 1980,
+    "worldHeight": 760,
+    "spawnX": 48,
+    "spawnY": 574,
+    "hasDash": true,
+    "parTimeSec": 45,
+    "specialMechanicFa": "صعود از صخره‌های گرانیتی کوهسنگی، سکوی فنری و بالابر پارکی",
+    "hintFa": "از پله‌های سنگی و بوستان کوهسنگی بالا برو و کل‌وبز کوهی را بر فراز صخره‌ها ببین!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 620, "width": 330, "height": 140, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 395, "y": 545, "width": 250, "height": 215, "style": "STONE_PILLAR" },
+      { "id": "p3_park", "x": 715, "y": 420, "width": 320, "height": 340, "style": "STONE_PILLAR" },
+      { "id": "p4_elev", "x": 1100, "y": 420, "width": 125, "height": 26, "style": "ELEVATOR_STONE", "moveDy": -145, "moveSpeed": 1.45, "pauseSec": 0.6 },
+      { "id": "p5_ridge", "x": 1295, "y": 275, "width": 310, "height": 485, "style": "STONE_PILLAR" },
+      { "id": "p6_end", "x": 1675, "y": 255, "width": 305, "height": 505, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t_spring", "type": "SPRING_PAD", "x": 565, "y": 525, "width": 56, "height": 20, "moveDy": -790 },
+      { "id": "t_spike", "type": "HIDDEN_SPIKE", "x": 1445, "y": 247, "width": 48, "height": 28, "triggerX": 1425, "triggerY": 255, "triggerRadius": 85, "delaySec": 0.24 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 770, "y": 420 },
+      { "id": "cp2", "x": 1340, "y": 275 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 470, "y": 490, "kind": "SAFFRON" },
+      { "id": "c2", "x": 865, "y": 365, "kind": "GEM" },
+      { "id": "c3", "x": 1160, "y": 235, "kind": "SAFFRON" },
+      { "id": "c4", "x": 1525, "y": 220, "kind": "GEM" },
+      { "id": "c5", "x": 1790, "y": 200, "kind": "SAFFRON" }
+    ],
+    "urbanProps": [
+      { "id": "u1", "kind": "PARK_BENCH", "x": 175, "y": 590, "width": 52, "height": 30 },
+      { "id": "u2", "kind": "STREET_LAMP", "x": 815, "y": 315, "width": 32, "height": 105 }
+    ],
+    "wildlife": [
+      { "id": "w_goat", "species": "MOUNTAIN_GOAT", "x": 1370, "y": 275, "patrolDx": 110, "speed": 36, "behavior": "FLEE_PLAYER" },
+      { "id": "w_eagle", "species": "EAGLE", "x": 850, "y": 140, "patrolDx": 480, "speed": 62, "behavior": "FLY_ACROSS" }
+    ],
+    "exit": { "x": 1880, "y": 183, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "khorasan_03",
+    "regionId": "khorasan_razavi",
+    "orderInRegion": 3,
+    "levelName": "بازار سنتی و بافت تاریخی مشهد",
+    "difficulty": "NORMAL",
+    "background": "khorasan_razavi",
+    "visualTheme": "KHORASAN_MASHHAD_HERITAGE",
+    "worldWidth": 2100,
+    "worldHeight": 580,
+    "spawnX": 48,
+    "spawnY": 394,
+    "hasDash": true,
+    "parTimeSec": 46,
+    "specialMechanicFa": "بازار سنتی، اتوبوس و تاکسی شهری و دروازه اهرمی کاروانسرا",
+    "hintFa": "از بازار تاریخی و خیابان‌های شهری مشهد بگذر؛ اهرم کاروانسرا دروازه چوبی انتهای مسیر را می‌گشاید!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 440, "width": 340, "height": 140, "style": "URBAN_ASPHALT", "visualStyle": "urban_road" },
+      { "id": "p2_bus", "x": 405, "y": 395, "width": 150, "height": 42, "style": "URBAN_ASPHALT", "moveDx": 110, "moveSpeed": 1.45, "visualStyle": "city_bus" },
+      { "id": "p3_bazaar", "x": 700, "y": 400, "width": 380, "height": 180, "style": "DESERT_BRICK" },
+      { "id": "p4_gtaxi", "x": 1145, "y": 365, "width": 115, "height": 34, "style": "URBAN_ASPHALT", "moveDx": 95, "moveSpeed": 1.5, "visualStyle": "green_taxi_roof" },
+      { "id": "p5_caravan", "x": 1410, "y": 360, "width": 330, "height": 220, "style": "DESERT_BRICK" },
+      { "id": "p6_end", "x": 1805, "y": 360, "width": 295, "height": 220, "style": "DESERT_BRICK" }
+    ],
+    "traps": [
+      { "id": "t_lever", "type": "LEVER_SWITCH", "x": 1510, "y": 316, "width": 44, "height": 44, "targetId": "bazaar_gate" },
+      { "id": "t_gate", "type": "ACTIVATABLE_GATE", "x": 1685, "y": 240, "width": 34, "height": 120, "linkId": "bazaar_gate" },
+      { "id": "t_obs", "type": "MOVING_OBSTACLE", "x": 850, "y": 352, "width": 34, "height": 34, "moveDx": 125, "moveDy": 0, "cycleSec": 2.2 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 745, "y": 400 },
+      { "id": "cp2", "x": 1445, "y": 360 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 495, "y": 340, "kind": "SAFFRON" },
+      { "id": "c2", "x": 895, "y": 315, "kind": "GEM" },
+      { "id": "c3", "x": 1220, "y": 310, "kind": "SAFFRON" },
+      { "id": "c4", "x": 1590, "y": 305, "kind": "SAFFRON" },
+      { "id": "c5", "x": 1885, "y": 305, "kind": "GEM" }
+    ],
+    "urbanProps": [
+      { "id": "u1", "kind": "METRO_SIGN", "x": 155, "y": 360, "width": 30, "height": 80 },
+      { "id": "u2", "kind": "BILLBOARD", "x": 215, "y": 340, "width": 90, "height": 100 },
+      { "id": "u3", "kind": "STREET_LAMP", "x": 1465, "y": 255, "width": 32, "height": 105 }
+    ],
+    "exit": { "x": 2000, "y": 288, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "khorasan_04",
+    "regionId": "khorasan_razavi",
+    "orderInRegion": 4,
+    "levelName": "روستای پلکانی کنگ",
+    "difficulty": "HARD",
+    "background": "khorasan_razavi",
+    "visualTheme": "KHORASAN_KANG_VILLAGE",
+    "worldWidth": 2060,
+    "worldHeight": 820,
+    "spawnX": 48,
+    "spawnY": 634,
+    "hasDash": true,
+    "parTimeSec": 52,
+    "specialMechanicFa": "بام‌های پلکانی روستای کنگ، باد بالارونده و بزهای کوهی",
+    "hintFa": "از بام‌های پلکانی روستای تاریخی کنگ بالا برو و با باد دره به فراز روستا برس!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 680, "width": 300, "height": 140, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 365, "y": 605, "width": 230, "height": 215, "style": "DESERT_BRICK" },
+      { "id": "p3", "x": 665, "y": 530, "width": 250, "height": 290, "style": "DESERT_BRICK" },
+      { "id": "p4_roof", "x": 1135, "y": 445, "width": 285, "height": 375, "style": "DESERT_BRICK" },
+      { "id": "p5_upper", "x": 1495, "y": 280, "width": 265, "height": 540, "style": "DESERT_BRICK" },
+      { "id": "p6_end", "x": 1825, "y": 250, "width": 235, "height": 570, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t_frag", "type": "FRAGILE_BRIDGE", "x": 965, "y": 485, "width": 125, "height": 22, "delaySec": 0.34, "cycleSec": 1.6 },
+      { "id": "t_updraft", "type": "WIND_UPDRAFT", "x": 1355, "y": 230, "width": 85, "height": 215, "moveDy": -2150, "speed": 410 },
+      { "id": "t_spike", "type": "HIDDEN_SPIKE", "x": 1650, "y": 252, "width": 48, "height": 28, "triggerX": 1630, "triggerY": 260, "triggerRadius": 85, "delaySec": 0.24 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 715, "y": 530 },
+      { "id": "cp2", "x": 1190, "y": 445 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 480, "y": 550, "kind": "SAFFRON" },
+      { "id": "c2", "x": 790, "y": 475, "kind": "GEM" },
+      { "id": "c3", "x": 1030, "y": 430, "kind": "SAFFRON" },
+      { "id": "c4", "x": 1400, "y": 270, "kind": "GEM" },
+      { "id": "c5", "x": 1595, "y": 225, "kind": "SAFFRON" }
+    ],
+    "wildlife": [
+      { "id": "w_donkey", "species": "DONKEY", "x": 420, "y": 605, "patrolDx": 110, "speed": 28, "behavior": "ROAM" },
+      { "id": "w_dgoat", "species": "DOMESTIC_GOAT", "x": 1220, "y": 445, "patrolDx": 115, "speed": 28, "behavior": "GRAZE", "count": 3 },
+      { "id": "w_wolf", "species": "WOLF", "x": 1535, "y": 280, "patrolDx": 100, "speed": 44, "behavior": "ROAM" }
+    ],
+    "exit": { "x": 1960, "y": 178, "width": 48, "height": 72 }
+  }
+]

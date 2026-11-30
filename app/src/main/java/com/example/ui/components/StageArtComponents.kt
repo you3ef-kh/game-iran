@@ -125,6 +125,57 @@ fun RegionBannerArt(region: RegionInfo, modifier: Modifier = Modifier) {
                 drawPath(sail, color = Color(0xFFFFF8EE))
             }
 
+            RegionId.TEHRAN -> {
+                // Milad Tower + Azadi Arch + Tochal Alborz snow peaks
+                drawRect(Color(0xFF48CAE4).copy(alpha = 0.28f), Offset(0f, h * 0.78f), Size(w, h * 0.22f))
+                drawRect(Color(0xFF2B4C7E), Offset(w * 0.24f, h * 0.22f), Size(w * 0.05f, h * 0.78f))
+                drawOval(Color(0xFF48CAE4), Offset(w * 0.19f, h * 0.34f), Size(w * 0.15f, h * 0.10f))
+                drawRect(Color(0xFFFFCA3A), Offset(w * 0.26f, h * 0.10f), Size(2.5f, h * 0.14f))
+                drawRect(Color(0xFFE9EBEF), Offset(w * 0.56f, h * 0.56f), Size(w * 0.26f, h * 0.44f))
+                drawCircle(Color(0xFF1A2A4A), h * 0.12f, Offset(w * 0.69f, h * 0.88f))
+            }
+
+            RegionId.ALBORZ -> {
+                // Amir Kabir dam wall, Chalus winding green canyon, mountain peaks
+                val dam = Path().apply {
+                    moveTo(w * 0.24f, h)
+                    lineTo(w * 0.34f, h * 0.44f)
+                    lineTo(w * 0.66f, h * 0.44f)
+                    lineTo(w * 0.76f, h)
+                    close()
+                }
+                drawPath(dam, Color(0xFF5D534A))
+                drawRect(Color(0xFF48CAE4), Offset(w * 0.44f, h * 0.46f), Size(w * 0.12f, h * 0.54f))
+                drawCircle(Color(0xFF2D6A4F), h * 0.19f, Offset(w * 0.18f, h * 0.80f))
+                drawCircle(Color(0xFF40916C), h * 0.20f, Offset(w * 0.84f, h * 0.78f))
+            }
+
+            RegionId.KHORASAN_RAZAVI -> {
+                // Ferdowsi stone mausoleum stepped monument + turquoise bazaar arches
+                drawRect(Color(0xFFC8B69A), Offset(w * 0.18f, h * 0.68f), Size(w * 0.64f, h * 0.32f))
+                drawRect(Color(0xFFD8C7AC), Offset(w * 0.32f, h * 0.42f), Size(w * 0.36f, h * 0.28f))
+                drawRect(Color(0xFFE6D7BE), Offset(w * 0.40f, h * 0.32f), Size(w * 0.20f, h * 0.10f))
+                drawCircle(Color(0xFF00B4D8), h * 0.11f, Offset(w * 0.82f, h * 0.66f))
+            }
+
+            RegionId.KOHGILUYEH -> {
+                // Dena snow-capped peaks + Margoon wide Zagros waterfall curtain
+                drawRect(Color(0xFF285943), Offset(0f, h * 0.76f), Size(w, h * 0.24f))
+                for (i in 0..3) {
+                    drawRect(Color(0xFF90E0EF).copy(alpha = 0.82f), Offset(w * (0.28f + i * 0.12f), h * 0.34f), Size(w * 0.07f, h * 0.66f))
+                }
+                drawCircle(Color(0xFFFFF8EE).copy(alpha = 0.75f), h * 0.12f, Offset(w * 0.50f, h * 0.92f))
+            }
+
+            RegionId.LORESTAN -> {
+                // Falak-ol-Aflak castle on hilltop + Shapouri stone arches + Bisheh cascade
+                drawOval(Color(0xFF3A5A40), Offset(w * 0.18f, h * 0.56f), Size(w * 0.64f, h * 0.46f))
+                drawRect(Color(0xFF8C6D4F), Offset(w * 0.30f, h * 0.34f), Size(w * 0.40f, h * 0.32f))
+                drawRect(Color(0xFF70533A), Offset(w * 0.26f, h * 0.28f), Size(w * 0.09f, h * 0.38f))
+                drawRect(Color(0xFF70533A), Offset(w * 0.65f, h * 0.28f), Size(w * 0.09f, h * 0.38f))
+                drawRect(Color(0xFF48CAE4), Offset(w * 0.78f, h * 0.48f), Size(w * 0.09f, h * 0.52f))
+            }
+
             else -> Unit
         }
     }
@@ -389,6 +440,133 @@ fun StageThumbnailArt(
                 drawPath(hull, Color(0xFF26303E))
                 drawRect(Color(0xFF9E2A2B), Offset(w * 0.46f, h * 0.38f), Size(w * 0.10f, h * 0.18f))
             }
+            StageVisualTheme.TEHRAN_MILAD_SKYLINE -> {
+                drawRect(Color(0xFF334E68), Offset(w * 0.16f, h * 0.42f), Size(w * 0.18f, h * 0.36f))
+                drawRect(Color(0xFF2B4C7E), Offset(w * 0.46f, h * 0.16f), Size(w * 0.08f, h * 0.62f))
+                drawOval(Color(0xFF48CAE4), Offset(w * 0.38f, h * 0.26f), Size(w * 0.24f, h * 0.10f))
+                drawRect(Color(0xFF3D5A73), Offset(w * 0.68f, h * 0.48f), Size(w * 0.18f, h * 0.30f))
+            }
+            StageVisualTheme.TEHRAN_AZADI_SQUARE -> {
+                drawRect(Color(0xFFE9EBEF), Offset(w * 0.28f, h * 0.34f), Size(w * 0.44f, h * 0.44f))
+                drawCircle(Color(0xFF1A2A4A), h * 0.13f, Offset(w * 0.50f, h * 0.68f))
+                drawRect(Color(0xFF48CAE4), Offset(w * 0.14f, h * 0.24f), Size(w * 0.22f, h * 0.05f))
+            }
+            StageVisualTheme.TEHRAN_GOLESTAN_PALACE -> {
+                drawRect(Color(0xFFD9AE7E), Offset(w * 0.16f, h * 0.42f), Size(w * 0.68f, h * 0.36f))
+                drawRect(Color(0xFF00A8B5), Offset(w * 0.22f, h * 0.42f), Size(w * 0.56f, h * 0.07f))
+                drawRect(Color(0xFFFFCA3A), Offset(w * 0.42f, h * 0.54f), Size(w * 0.16f, h * 0.24f))
+            }
+            StageVisualTheme.TEHRAN_DARBAND -> {
+                drawRect(Color(0xFF5D534A), Offset(w * 0.14f, h * 0.30f), Size(w * 0.24f, h * 0.48f))
+                drawRect(Color(0xFF5D534A), Offset(w * 0.62f, h * 0.26f), Size(w * 0.24f, h * 0.52f))
+                drawRect(Color(0xFF48CAE4), Offset(w * 0.44f, h * 0.48f), Size(w * 0.12f, h * 0.30f))
+            }
+            StageVisualTheme.TEHRAN_TOCHAL_PEAKS -> {
+                val peak = Path().apply {
+                    moveTo(w * 0.10f, h * 0.78f)
+                    lineTo(w * 0.48f, h * 0.20f)
+                    lineTo(w * 0.90f, h * 0.78f)
+                    close()
+                }
+                drawPath(peak, Color(0xFF4A607A))
+                drawRect(Color.White, Offset(w * 0.42f, h * 0.24f), Size(w * 0.14f, h * 0.08f))
+                drawRect(Color(0xFFE63946), Offset(w * 0.68f, h * 0.38f), Size(w * 0.14f, h * 0.11f))
+            }
+            StageVisualTheme.ALBORZ_CHALOUS_ROAD -> {
+                drawRect(Color(0xFF2D6A4F), Offset(w * 0.10f, h * 0.34f), Size(w * 0.30f, h * 0.44f))
+                drawRect(Color(0xFF40916C), Offset(w * 0.60f, h * 0.28f), Size(w * 0.30f, h * 0.50f))
+                drawRect(Color(0xFF374151), Offset(0f, h * 0.66f), Size(w, h * 0.12f))
+            }
+            StageVisualTheme.ALBORZ_AMIR_KABIR_DAM -> {
+                drawRect(Color(0xFF5D534A), Offset(w * 0.20f, h * 0.34f), Size(w * 0.60f, h * 0.44f))
+                drawRect(Color(0xFF48CAE4), Offset(w * 0.42f, h * 0.36f), Size(w * 0.16f, h * 0.42f))
+            }
+            StageVisualTheme.ALBORZ_SHAHRESTANAK -> {
+                drawRect(Color(0xFFA47148), Offset(w * 0.24f, h * 0.44f), Size(w * 0.52f, h * 0.34f))
+                drawRect(Color(0xFFD4A373), Offset(w * 0.34f, h * 0.32f), Size(w * 0.32f, h * 0.14f))
+            }
+            StageVisualTheme.ALBORZ_TALEQAN -> {
+                drawRect(Color(0xFF289CB5), Offset(0f, h * 0.64f), Size(w, h * 0.14f))
+                drawCircle(Color(0xFF2D6A4F), h * 0.18f, Offset(w * 0.28f, h * 0.52f))
+                drawCircle(Color(0xFF40916C), h * 0.20f, Offset(w * 0.72f, h * 0.50f))
+            }
+            StageVisualTheme.KHORASAN_TUS_FERDOWSI -> {
+                drawRect(Color(0xFFC8B69A), Offset(w * 0.18f, h * 0.60f), Size(w * 0.64f, h * 0.18f))
+                drawRect(Color(0xFFD8C7AC), Offset(w * 0.30f, h * 0.36f), Size(w * 0.40f, h * 0.24f))
+                drawRect(Color(0xFFE9DEC9), Offset(w * 0.38f, h * 0.26f), Size(w * 0.24f, h * 0.10f))
+            }
+            StageVisualTheme.KHORASAN_KOOH_SANGI -> {
+                drawCircle(Color(0xFF5D657A), h * 0.22f, Offset(w * 0.30f, h * 0.56f))
+                drawCircle(Color(0xFF6E778F), h * 0.26f, Offset(w * 0.68f, h * 0.52f))
+                drawRect(Color(0xFF00B4D8), Offset(w * 0.42f, h * 0.64f), Size(w * 0.16f, h * 0.14f))
+            }
+            StageVisualTheme.KHORASAN_MASHHAD_HERITAGE -> {
+                drawRect(Color(0xFFA47148), Offset(w * 0.14f, h * 0.38f), Size(w * 0.72f, h * 0.40f))
+                drawCircle(Color(0xFF00B4D8), h * 0.14f, Offset(w * 0.34f, h * 0.62f))
+                drawCircle(Color(0xFF00B4D8), h * 0.14f, Offset(w * 0.66f, h * 0.62f))
+            }
+            StageVisualTheme.KHORASAN_KANG_VILLAGE -> {
+                for (i in 0..2) {
+                    val hx = w * (0.16f + i * 0.23f)
+                    val hh = h * (0.24f + i * 0.11f)
+                    drawRect(Color(0xFFB8926A), Offset(hx, h * 0.78f - hh), Size(w * 0.21f, hh))
+                    drawRect(Color(0xFFFFD166), Offset(hx + w * 0.06f, h * 0.78f - hh + 6f), Size(w * 0.07f, 6f))
+                }
+            }
+            StageVisualTheme.KOHGILUYEH_YASUJ -> {
+                drawRect(Color(0xFF3E4A43), Offset(w * 0.22f, h * 0.26f), Size(w * 0.56f, h * 0.52f))
+                drawRect(Color(0xFF90E0EF), Offset(w * 0.38f, h * 0.26f), Size(w * 0.24f, h * 0.52f))
+            }
+            StageVisualTheme.KOHGILUYEH_SISAKHT -> {
+                drawCircle(Color(0xFF2D6A4F), h * 0.20f, Offset(w * 0.28f, h * 0.56f))
+                drawCircle(Color(0xFF40916C), h * 0.22f, Offset(w * 0.70f, h * 0.54f))
+                drawCircle(Color(0xFFE63946), 4.5f, Offset(w * 0.48f, h * 0.48f))
+            }
+            StageVisualTheme.KOHGILUYEH_DENA_RANGE -> {
+                val dena = Path().apply {
+                    moveTo(w * 0.10f, h * 0.78f)
+                    lineTo(w * 0.38f, h * 0.24f)
+                    lineTo(w * 0.60f, h * 0.46f)
+                    lineTo(w * 0.80f, h * 0.22f)
+                    lineTo(w * 0.94f, h * 0.78f)
+                    close()
+                }
+                drawPath(dena, Color(0xFF43616E))
+                drawRect(Color.White, Offset(w * 0.33f, h * 0.26f), Size(w * 0.11f, h * 0.07f))
+            }
+            StageVisualTheme.KOHGILUYEH_MARGOON -> {
+                drawRect(Color(0xFF4A5859), Offset(w * 0.16f, h * 0.24f), Size(w * 0.68f, h * 0.54f))
+                for (i in 0..2) {
+                    drawRect(Color(0xFF90E0EF), Offset(w * (0.24f + i * 0.20f), h * 0.26f), Size(w * 0.11f, h * 0.52f))
+                }
+            }
+            StageVisualTheme.LORESTAN_KIYU_LAKE -> {
+                drawRect(Color(0xFF219EBC), Offset(0f, h * 0.62f), Size(w, h * 0.16f))
+                drawCircle(Color(0xFF3A5A40), h * 0.16f, Offset(w * 0.30f, h * 0.48f))
+                drawCircle(Color(0xFF588157), h * 0.18f, Offset(w * 0.70f, h * 0.46f))
+            }
+            StageVisualTheme.LORESTAN_SHAPOURI_BRIDGE -> {
+                drawRect(Color(0xFF8C6D4F), Offset(w * 0.10f, h * 0.42f), Size(w * 0.80f, h * 0.36f))
+                for (i in 0..2) {
+                    drawRoundRect(
+                        color = Color(0xFF48CAE4),
+                        topLeft = Offset(w * (0.18f + i * 0.24f), h * 0.54f),
+                        size = Size(w * 0.14f, h * 0.24f),
+                        cornerRadius = CornerRadius(10f, 10f)
+                    )
+                }
+            }
+            StageVisualTheme.LORESTAN_FALAK_OL_AFLAK -> {
+                drawOval(Color(0xFF3A5A40), Offset(w * 0.14f, h * 0.56f), Size(w * 0.72f, h * 0.24f))
+                drawRect(Color(0xFF8C6D4F), Offset(w * 0.28f, h * 0.32f), Size(w * 0.44f, h * 0.30f))
+                drawRect(Color(0xFF6B4E35), Offset(w * 0.24f, h * 0.26f), Size(w * 0.10f, h * 0.36f))
+                drawRect(Color(0xFF6B4E35), Offset(w * 0.66f, h * 0.26f), Size(w * 0.10f, h * 0.36f))
+            }
+            StageVisualTheme.LORESTAN_BISHEH_WATERFALL -> {
+                drawRect(Color(0xFF3E4A3D), Offset(w * 0.16f, h * 0.24f), Size(w * 0.68f, h * 0.54f))
+                drawRect(Color(0xFF48CAE4), Offset(w * 0.40f, h * 0.26f), Size(w * 0.20f, h * 0.52f))
+                drawRect(Color(0xFF5D534A), Offset(w * 0.10f, h * 0.44f), Size(w * 0.80f, h * 0.08f))
+            }
         }
     }
 }
@@ -427,4 +605,25 @@ private fun themeColors(theme: StageVisualTheme, palette: RegionThemePalette): P
     StageVisualTheme.HORMOZGAN_QESHM -> Color(0xFF14525B) to Color(0xFF8BD8C4)
     StageVisualTheme.HORMOZGAN_HORMOZ -> Color(0xFF6B2125) to Color(0xFFE58C65)
     StageVisualTheme.HORMOZGAN_KISH -> Color(0xFF1D4E73) to Color(0xFFF49D78)
+    StageVisualTheme.TEHRAN_MILAD_SKYLINE -> Color(0xFF1A2A4A) to Color(0xFF5FA8D3)
+    StageVisualTheme.TEHRAN_AZADI_SQUARE -> Color(0xFF23395B) to Color(0xFFE69F66)
+    StageVisualTheme.TEHRAN_GOLESTAN_PALACE -> Color(0xFF1F4E5F) to Color(0xFFD4A373)
+    StageVisualTheme.TEHRAN_DARBAND -> Color(0xFF224B42) to Color(0xFF82C4B0)
+    StageVisualTheme.TEHRAN_TOCHAL_PEAKS -> Color(0xFF1D3557) to Color(0xFFA8DADC)
+    StageVisualTheme.ALBORZ_CHALOUS_ROAD -> Color(0xFF1B4965) to Color(0xFF7FD1AE)
+    StageVisualTheme.ALBORZ_AMIR_KABIR_DAM -> Color(0xFF144552) to Color(0xFF6EC1D4)
+    StageVisualTheme.ALBORZ_SHAHRESTANAK -> Color(0xFF2B4138) to Color(0xFFE0B16E)
+    StageVisualTheme.ALBORZ_TALEQAN -> Color(0xFF184E77) to Color(0xFF76C893)
+    StageVisualTheme.KHORASAN_TUS_FERDOWSI -> Color(0xFF1B3B5A) to Color(0xFFDFB87E)
+    StageVisualTheme.KHORASAN_KOOH_SANGI -> Color(0xFF2E3A59) to Color(0xFFE29578)
+    StageVisualTheme.KHORASAN_MASHHAD_HERITAGE -> Color(0xFF2B334E) to Color(0xFFCF9E6A)
+    StageVisualTheme.KHORASAN_KANG_VILLAGE -> Color(0xFF2D4654) to Color(0xFFCBB89D)
+    StageVisualTheme.KOHGILUYEH_YASUJ -> Color(0xFF104547) to Color(0xFF97D8B2)
+    StageVisualTheme.KOHGILUYEH_SISAKHT -> Color(0xFF1D4D4F) to Color(0xFFB5E48C)
+    StageVisualTheme.KOHGILUYEH_DENA_RANGE -> Color(0xFF1D3E53) to Color(0xFFA0C4D4)
+    StageVisualTheme.KOHGILUYEH_MARGOON -> Color(0xFF16425B) to Color(0xFF81C3D7)
+    StageVisualTheme.LORESTAN_KIYU_LAKE -> Color(0xFF1B4965) to Color(0xFF84D2C5)
+    StageVisualTheme.LORESTAN_SHAPOURI_BRIDGE -> Color(0xFF3D3430) to Color(0xFFE2A76F)
+    StageVisualTheme.LORESTAN_FALAK_OL_AFLAK -> Color(0xFF22333B) to Color(0xFFD9A066)
+    StageVisualTheme.LORESTAN_BISHEH_WATERFALL -> Color(0xFF1B4332) to Color(0xFF74C69D)
 }

@@ -38,6 +38,13 @@
       { "id": "c4", "x": 1280, "y": 325 },
       { "id": "c5", "x": 1568, "y": 330 }
     ],
+    "urbanProps": [
+      { "id": "u1", "kind": "PARK_BENCH", "x": 195, "y": 400, "width": 52, "height": 30 },
+      { "id": "u2", "kind": "STREET_LAMP", "x": 815, "y": 305, "width": 32, "height": 105 }
+    ],
+    "wildlife": [
+      { "id": "w_horse", "species": "HORSE", "x": 1205, "y": 385, "patrolDx": 115, "speed": 34, "behavior": "ROAM" }
+    ],
     "exit": { "x": 1670, "y": 343, "width": 48, "height": 72 }
   },
   {
@@ -77,6 +84,10 @@
       { "id": "c2", "x": 620, "y": 245 },
       { "id": "c3", "x": 1185, "y": 325 },
       { "id": "c4", "x": 1582, "y": 270 }
+    ],
+    "urbanProps": [
+      { "id": "u1", "kind": "STREET_LAMP", "x": 165, "y": 325, "width": 32, "height": 105 },
+      { "id": "u2", "kind": "PARK_BENCH", "x": 1455, "y": 370, "width": 52, "height": 30 }
     ],
     "exit": { "x": 1780, "y": 328, "width": 48, "height": 72 }
   },

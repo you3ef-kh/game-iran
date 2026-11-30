@@ -204,6 +204,37 @@ object IranVectorMapData {
             0.64f to 0.84f,
             0.57f to 0.85f,
             0.49f to 0.81f
+        ),
+        RegionId.TEHRAN to listOf(
+            0.34f to 0.25f,
+            0.45f to 0.24f,
+            0.46f to 0.33f,
+            0.35f to 0.34f
+        ),
+        RegionId.ALBORZ to listOf(
+            0.26f to 0.22f,
+            0.34f to 0.22f,
+            0.34f to 0.29f,
+            0.26f to 0.29f
+        ),
+        RegionId.KHORASAN_RAZAVI to listOf(
+            0.63f to 0.16f,
+            0.79f to 0.21f,
+            0.81f to 0.37f,
+            0.66f to 0.38f,
+            0.62f to 0.26f
+        ),
+        RegionId.KOHGILUYEH to listOf(
+            0.27f to 0.58f,
+            0.36f to 0.58f,
+            0.37f to 0.69f,
+            0.29f to 0.68f
+        ),
+        RegionId.LORESTAN to listOf(
+            0.14f to 0.37f,
+            0.28f to 0.36f,
+            0.29f to 0.48f,
+            0.16f to 0.49f
         )
     )
 

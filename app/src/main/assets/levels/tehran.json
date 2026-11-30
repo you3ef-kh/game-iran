@@ -1,0 +1,243 @@
+[
+  {
+    "levelId": "tehran_01",
+    "regionId": "tehran",
+    "orderInRegion": 1,
+    "levelName": "برج میلاد و بزرگراه تهران",
+    "difficulty": "EASY",
+    "background": "tehran",
+    "visualTheme": "TEHRAN_MILAD_SKYLINE",
+    "worldWidth": 1980,
+    "worldHeight": 560,
+    "spawnX": 48,
+    "spawnY": 384,
+    "hasDash": false,
+    "parTimeSec": 40,
+    "specialMechanicFa": "اتوبوس شهری متحرک، بالابر ساختمانی و ترافیک بزرگراه",
+    "hintFa": "روی سقف اتوبوس شهری بپر و با بالابر ساختمانی از پل عابرپیاده عبور کن؛ مراقب تاکسی در انتهای مسیر باش!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 340, "height": 130, "style": "URBAN_ASPHALT", "visualStyle": "urban_road" },
+      { "id": "p2_bus", "x": 400, "y": 390, "width": 150, "height": 42, "style": "URBAN_ASPHALT", "moveDx": 95, "moveSpeed": 1.35, "visualStyle": "city_bus" },
+      { "id": "p3_roof", "x": 690, "y": 395, "width": 270, "height": 165, "style": "STEEL_BEAM", "visualStyle": "rooftop" },
+      { "id": "p4_lift", "x": 1020, "y": 395, "width": 120, "height": 26, "style": "ELEVATOR_STONE", "moveDy": -115, "moveSpeed": 1.45, "pauseSec": 0.6, "visualStyle": "construction_lift" },
+      { "id": "p5_bridge", "x": 1205, "y": 280, "width": 290, "height": 26, "style": "STEEL_BEAM", "visualStyle": "pedestrian_bridge" },
+      { "id": "p6_end", "x": 1560, "y": 360, "width": 420, "height": 200, "style": "URBAN_ASPHALT", "visualStyle": "urban_road" }
+    ],
+    "traps": [
+      { "id": "t_taxi", "type": "MOVING_OBSTACLE", "x": 1655, "y": 326, "width": 66, "height": 34, "moveDx": 115, "moveDy": 0, "cycleSec": 2.6, "visualStyle": "taxi_hazard" }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 740, "y": 395 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 220, "y": 382, "kind": "GEM" },
+      { "id": "c2", "x": 510, "y": 335, "kind": "GEM" },
+      { "id": "c3", "x": 850, "y": 345, "kind": "GEM" },
+      { "id": "c4", "x": 1350, "y": 228, "kind": "GEM" },
+      { "id": "c5", "x": 1730, "y": 268, "kind": "GEM" }
+    ],
+    "urbanProps": [
+      { "id": "u1", "kind": "SKY_TOWER", "x": 120, "y": 240, "width": 84, "height": 190 },
+      { "id": "u2", "kind": "TRAFFIC_LIGHT", "x": 290, "y": 330, "width": 24, "height": 100 },
+      { "id": "u3", "kind": "METRO_SIGN", "x": 775, "y": 315, "width": 30, "height": 80 },
+      { "id": "u4", "kind": "CONSTRUCTION_CRANE", "x": 1030, "y": 170, "width": 95, "height": 225 },
+      { "id": "u5", "kind": "STREET_LAMP", "x": 1610, "y": 255, "width": 32, "height": 105 },
+      { "id": "u6", "kind": "APARTMENT_BLOCK", "x": 1740, "y": 210, "width": 110, "height": 150 }
+    ],
+    "exit": { "x": 1885, "y": 288, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "tehran_02",
+    "regionId": "tehran",
+    "orderInRegion": 2,
+    "levelName": "برج آزادی و باند مهرآباد",
+    "difficulty": "NORMAL",
+    "background": "tehran",
+    "visualTheme": "TEHRAN_AZADI_SQUARE",
+    "worldWidth": 2180,
+    "worldHeight": 580,
+    "spawnX": 48,
+    "spawnY": 384,
+    "hasDash": true,
+    "parTimeSec": 45,
+    "specialMechanicFa": "تاکسی‌های متحرک میدان آزادی، اتوبوس بزرگراه و هواپیمای فرودگاهی",
+    "hintFa": "با سکوی فنری روی بام ساختمان بپر، مراقب اتوبوس و تاکسی‌های عبوری در میدان آزادی باش!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 430, "width": 340, "height": 150, "style": "URBAN_ASPHALT", "visualStyle": "urban_road" },
+      { "id": "p2_taxi", "x": 415, "y": 395, "width": 115, "height": 34, "style": "URBAN_ASPHALT", "moveDx": 110, "moveSpeed": 1.55, "visualStyle": "taxi_roof" },
+      { "id": "p3_plaza", "x": 680, "y": 395, "width": 350, "height": 185, "style": "URBAN_ASPHALT", "visualStyle": "urban_road" },
+      { "id": "p4_roof", "x": 1095, "y": 285, "width": 270, "height": 295, "style": "STEEL_BEAM", "visualStyle": "rooftop" },
+      { "id": "p5_bus", "x": 1435, "y": 345, "width": 155, "height": 42, "style": "URBAN_ASPHALT", "moveDx": 120, "moveSpeed": 1.5, "visualStyle": "city_bus" },
+      { "id": "p6_end", "x": 1750, "y": 390, "width": 430, "height": 190, "style": "URBAN_ASPHALT", "visualStyle": "urban_road" }
+    ],
+    "traps": [
+      { "id": "t_spike", "type": "HIDDEN_SPIKE", "x": 810, "y": 367, "width": 48, "height": 28, "triggerX": 790, "triggerY": 375, "triggerRadius": 85, "delaySec": 0.24 },
+      { "id": "t_spring", "type": "SPRING_PAD", "x": 950, "y": 375, "width": 56, "height": 20, "moveDy": -820 },
+      { "id": "t_bus_hz", "type": "MOVING_OBSTACLE", "x": 1820, "y": 346, "width": 94, "height": 44, "moveDx": 130, "moveDy": 0, "cycleSec": 2.8, "visualStyle": "bus_hazard" },
+      { "id": "t_plane", "type": "MOVING_OBSTACLE", "x": 1160, "y": 170, "width": 86, "height": 30, "moveDx": 160, "moveDy": 0, "cycleSec": 3.4, "visualStyle": "airplane" }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 725, "y": 395 },
+      { "id": "cp2", "x": 1150, "y": 285 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 490, "y": 340, "kind": "GEM" },
+      { "id": "c2", "x": 885, "y": 335, "kind": "GEM" },
+      { "id": "c3", "x": 1245, "y": 230, "kind": "GEM" },
+      { "id": "c4", "x": 1545, "y": 290, "kind": "GEM" },
+      { "id": "c5", "x": 1915, "y": 285, "kind": "GEM" }
+    ],
+    "urbanProps": [
+      { "id": "u1", "kind": "AIRPLANE_FLYOVER", "x": 200, "y": 115, "width": 94, "height": 34, "moveDx": 520, "speed": 65 },
+      { "id": "u2", "kind": "RUNWAY_LIGHTS", "x": 140, "y": 414, "width": 16, "height": 16 },
+      { "id": "u3", "kind": "STREET_LAMP", "x": 695, "y": 290, "width": 32, "height": 105 },
+      { "id": "u4", "kind": "BILLBOARD", "x": 1220, "y": 195, "width": 90, "height": 90 },
+      { "id": "u5", "kind": "TRAFFIC_LIGHT", "x": 1775, "y": 290, "width": 24, "height": 100 }
+    ],
+    "exit": { "x": 2085, "y": 318, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "tehran_03",
+    "regionId": "tehran",
+    "orderInRegion": 3,
+    "levelName": "کاخ گلستان و تهران قدیم",
+    "difficulty": "NORMAL",
+    "background": "tehran",
+    "visualTheme": "TEHRAN_GOLESTAN_PALACE",
+    "worldWidth": 2050,
+    "worldHeight": 580,
+    "spawnX": 48,
+    "spawnY": 414,
+    "hasDash": true,
+    "parTimeSec": 44,
+    "specialMechanicFa": "حوض فواره‌دار کاخ، پل چوبی شکننده و دروازه اهرمی باغ گلستان",
+    "hintFa": "از فواره حوض برای پرش به تالار بالا استفاده کن و اهرم را برای باز کردن دروازه کاخ بکش!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 460, "width": 340, "height": 120, "style": "SOLID_TILE" },
+      { "id": "p2", "x": 405, "y": 415, "width": 215, "height": 165, "style": "SOLID_TILE" },
+      { "id": "p3_courtyard", "x": 820, "y": 415, "width": 410, "height": 165, "style": "SOLID_TILE" },
+      { "id": "p4_gallery", "x": 1280, "y": 285, "width": 290, "height": 295, "style": "BRIDGE_WOOD" },
+      { "id": "p5_end", "x": 1640, "y": 370, "width": 410, "height": 210, "style": "SOLID_TILE" }
+    ],
+    "traps": [
+      { "id": "t_frag1", "type": "FRAGILE_BRIDGE", "x": 655, "y": 415, "width": 130, "height": 22, "delaySec": 0.35, "cycleSec": 1.6 },
+      { "id": "t_fountain", "type": "FOUNTAIN_JET", "x": 1135, "y": 395, "width": 54, "height": 20, "cycleSec": 2.4, "moveDy": -640 },
+      { "id": "t_lever", "type": "LEVER_SWITCH", "x": 1350, "y": 241, "width": 44, "height": 44, "targetId": "golestan_gate" },
+      { "id": "t_gate", "type": "ACTIVATABLE_GATE", "x": 1500, "y": 165, "width": 34, "height": 120, "linkId": "golestan_gate" },
+      { "id": "t_spike", "type": "HIDDEN_SPIKE", "x": 1775, "y": 342, "width": 48, "height": 28, "triggerX": 1755, "triggerY": 350, "triggerRadius": 85, "delaySec": 0.24 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 870, "y": 415 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 510, "y": 365, "kind": "BLOSSOM" },
+      { "id": "c2", "x": 720, "y": 355, "kind": "GEM" },
+      { "id": "c3", "x": 1160, "y": 240, "kind": "BLOSSOM" },
+      { "id": "c4", "x": 1430, "y": 235, "kind": "POMEGRANATE" },
+      { "id": "c5", "x": 1850, "y": 315, "kind": "GEM" }
+    ],
+    "urbanProps": [
+      { "id": "u1", "kind": "PARK_BENCH", "x": 190, "y": 430, "width": 52, "height": 30 },
+      { "id": "u2", "kind": "STREET_LAMP", "x": 920, "y": 310, "width": 32, "height": 105 },
+      { "id": "u3", "kind": "PARK_BENCH", "x": 1685, "y": 340, "width": 52, "height": 30 }
+    ],
+    "exit": { "x": 1955, "y": 298, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "tehran_04",
+    "regionId": "tehran",
+    "orderInRegion": 4,
+    "levelName": "دره سرسبز دربند",
+    "difficulty": "HARD",
+    "background": "tehran",
+    "visualTheme": "TEHRAN_DARBAND",
+    "worldWidth": 2020,
+    "worldHeight": 780,
+    "spawnX": 48,
+    "spawnY": 614,
+    "hasDash": true,
+    "parTimeSec": 48,
+    "specialMechanicFa": "صعود دره دربند، آبشار کوهستانی، تاب طنابی و حیات‌وحش البرز",
+    "hintFa": "از پله‌های چوبی و سنگی دربند بالا برو و با طناب کوهستان از روی دره عبور کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 660, "width": 320, "height": 120, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 390, "y": 580, "width": 235, "height": 200, "style": "BRIDGE_WOOD" },
+      { "id": "p3", "x": 700, "y": 510, "width": 265, "height": 270, "style": "STONE_PILLAR" },
+      { "id": "p4_elev", "x": 1030, "y": 510, "width": 125, "height": 26, "style": "ELEVATOR_STONE", "moveDy": -190, "moveSpeed": 1.45, "pauseSec": 0.6 },
+      { "id": "p5_ledge", "x": 1225, "y": 320, "width": 310, "height": 460, "style": "BRIDGE_WOOD" },
+      { "id": "p6_end", "x": 1640, "y": 280, "width": 380, "height": 500, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t_wf", "type": "WATERFALL_ZONE", "x": 630, "y": 340, "width": 66, "height": 260, "moveDx": 0, "moveDy": 260, "cycleSec": 3.2 },
+      { "id": "t_rope", "type": "SWINGING_ROPE", "x": 1585, "y": 150, "width": 20, "height": 145, "moveDx": 0.55, "cycleSec": 2.3 },
+      { "id": "t_obs", "type": "MOVING_OBSTACLE", "x": 1745, "y": 236, "width": 36, "height": 36, "moveDx": 115, "moveDy": 0, "cycleSec": 2.1, "visualStyle": "rock_hazard" }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 750, "y": 510 },
+      { "id": "cp2", "x": 1275, "y": 320 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 500, "y": 525, "kind": "APPLE" },
+      { "id": "c2", "x": 850, "y": 455, "kind": "GEM" },
+      { "id": "c3", "x": 1090, "y": 285, "kind": "APPLE" },
+      { "id": "c4", "x": 1420, "y": 265, "kind": "APPLE" },
+      { "id": "c5", "x": 1825, "y": 195, "kind": "GEM" }
+    ],
+    "wildlife": [
+      { "id": "w_fox", "species": "FOX", "x": 780, "y": 510, "patrolDx": 110, "speed": 42, "behavior": "FLEE_PLAYER" },
+      { "id": "w_goat", "species": "DOMESTIC_GOAT", "x": 1350, "y": 320, "patrolDx": 110, "speed": 28, "behavior": "GRAZE", "count": 2 },
+      { "id": "w_eagle", "species": "EAGLE", "x": 700, "y": 170, "patrolDx": 420, "speed": 58, "behavior": "FLY_ACROSS" }
+    ],
+    "exit": { "x": 1920, "y": 208, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "tehran_05",
+    "regionId": "tehran",
+    "orderInRegion": 5,
+    "levelName": "قله برفی توچال",
+    "difficulty": "HARD",
+    "background": "tehran",
+    "visualTheme": "TEHRAN_TOCHAL_PEAKS",
+    "worldWidth": 2160,
+    "worldHeight": 880,
+    "spawnX": 48,
+    "spawnY": 704,
+    "hasDash": true,
+    "parTimeSec": 54,
+    "specialMechanicFa": "تله‌کابین توچال، جریان باد کوهستان، کل‌وبز کوهی و گرگ البرز",
+    "hintFa": "سوار کابین‌های تله‌کابین توچال شو و با جریان باد بالارونده به قله برفی برس!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 750, "width": 330, "height": 130, "style": "STONE_PILLAR" },
+      { "id": "p2_cab1", "x": 405, "y": 695, "width": 125, "height": 28, "style": "ELEVATOR_STONE", "moveDx": 130, "moveDy": -135, "moveSpeed": 1.3, "pauseSec": 0.65, "visualStyle": "telecabin" },
+      { "id": "p3_station", "x": 705, "y": 560, "width": 320, "height": 320, "style": "STONE_PILLAR" },
+      { "id": "p4_cab2", "x": 1095, "y": 500, "width": 125, "height": 28, "style": "ELEVATOR_STONE", "moveDx": 140, "moveDy": -155, "moveSpeed": 1.25, "pauseSec": 0.65, "visualStyle": "telecabin" },
+      { "id": "p5_ridge", "x": 1410, "y": 345, "width": 310, "height": 535, "style": "STONE_PILLAR" },
+      { "id": "p6_summit", "x": 1790, "y": 280, "width": 370, "height": 600, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t_updraft", "type": "WIND_UPDRAFT", "x": 935, "y": 320, "width": 85, "height": 240, "moveDy": -2150, "speed": 410 },
+      { "id": "t_rock_fall", "type": "FALLING_CEILING", "x": 1865, "y": 95, "width": 64, "height": 56, "triggerX": 1835, "triggerY": 245, "triggerRadius": 95, "moveDy": 128, "delaySec": 0.25, "visualStyle": "rock_hazard" }
+    ],
+    "environmentEvents": [
+      { "type": "WIND_GUST", "forceX": -75, "periodSec": 5.2, "activeDurationSec": 1.5 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 755, "y": 560 },
+      { "id": "cp2", "x": 1460, "y": 345 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 540, "y": 570, "kind": "GEM" },
+      { "id": "c2", "x": 850, "y": 505, "kind": "APPLE" },
+      { "id": "c3", "x": 975, "y": 370, "kind": "GEM" },
+      { "id": "c4", "x": 1240, "y": 355, "kind": "GEM" },
+      { "id": "c5", "x": 1610, "y": 290, "kind": "APPLE" },
+      { "id": "c6", "x": 1965, "y": 225, "kind": "GEM" }
+    ],
+    "wildlife": [
+      { "id": "w_ibex", "species": "MOUNTAIN_GOAT", "x": 805, "y": 560, "patrolDx": 115, "speed": 38, "behavior": "FLEE_PLAYER", "count": 2 },
+      { "id": "w_wolf", "species": "WOLF", "x": 1530, "y": 345, "patrolDx": 125, "speed": 44, "behavior": "ROAM" },
+      { "id": "w_eagle", "species": "EAGLE", "x": 1000, "y": 150, "patrolDx": 520, "speed": 64, "behavior": "FLY_ACROSS", "count": 2 }
+    ],
+    "exit": { "x": 2055, "y": 208, "width": 48, "height": 72 }
+  }
+]

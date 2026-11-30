@@ -37,6 +37,9 @@
       { "id": "c4", "x": 1255, "y": 365, "kind": "FISH_SHRIMP" },
       { "id": "c5", "x": 1715, "y": 370, "kind": "GEM" }
     ],
+    "wildlife": [
+      { "id": "w_eagle", "species": "EAGLE", "x": 620, "y": 150, "patrolDx": 480, "speed": 58, "behavior": "FLY_ACROSS" }
+    ],
     "exit": { "x": 1800, "y": 358, "width": 48, "height": 72 }
   },
   {
@@ -82,6 +85,9 @@
       { "id": "c2", "x": 615, "y": 625, "kind": "PEARL" },
       { "id": "c3", "x": 1442, "y": 395, "kind": "PEARL" },
       { "id": "c4", "x": 2105, "y": 170, "kind": "GEM" }
+    ],
+    "wildlife": [
+      { "id": "w_goat", "species": "DOMESTIC_GOAT", "x": 1950, "y": 275, "patrolDx": 140, "speed": 28, "behavior": "GRAZE", "count": 2 }
     ],
     "exit": { "x": 2295, "y": 203, "width": 48, "height": 72 }
   },

@@ -37,6 +37,9 @@
       { "id": "c3", "x": 1280, "y": 385, "kind": "GEM" },
       { "id": "c4", "x": 1598, "y": 335, "kind": "PISTACHIO" }
     ],
+    "wildlife": [
+      { "id": "w_fox", "species": "FOX", "x": 925, "y": 465, "patrolDx": 125, "speed": 42, "behavior": "FLEE_PLAYER" }
+    ],
     "exit": { "x": 1760, "y": 348, "width": 48, "height": 72 }
   },
   {
@@ -212,6 +215,10 @@
       { "id": "c2", "x": 1102, "y": 350, "kind": "GEM" },
       { "id": "c3", "x": 1742, "y": 325, "kind": "PISTACHIO" },
       { "id": "c4", "x": 2280, "y": 260, "kind": "GEM" }
+    ],
+    "wildlife": [
+      { "id": "w_goat", "species": "DOMESTIC_GOAT", "x": 1320, "y": 400, "patrolDx": 115, "speed": 28, "behavior": "GRAZE", "count": 2 },
+      { "id": "w_eagle", "species": "EAGLE", "x": 1000, "y": 150, "patrolDx": 460, "speed": 60, "behavior": "FLY_ACROSS" }
     ],
     "exit": { "x": 2690, "y": 213, "width": 48, "height": 72 }
   }

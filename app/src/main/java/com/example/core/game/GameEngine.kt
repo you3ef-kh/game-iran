@@ -11,6 +11,8 @@ import com.example.features.levels.LevelDefinition
 import com.example.features.levels.TrapType
 import com.example.features.obstacles.CollectibleRuntime
 import com.example.features.obstacles.PlatformRuntime
+import com.example.features.obstacles.UrbanPropRuntime
+import com.example.features.obstacles.WildlifeRuntime
 import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerEntity
 import com.example.features.player.PlayerSkin
@@ -82,6 +84,8 @@ class GameEngine(
     private var traps = emptyList<TrapRuntime>()
     private var collectibles = emptyList<CollectibleRuntime>()
     private var checkpoints = emptyList<CheckpointRuntime>()
+    private var wildlife = emptyList<WildlifeRuntime>()
+    private var urbanProps = emptyList<UrbanPropRuntime>()
     private var exit: ExitRuntime? = null
     private val particles = ArrayList<Particle>(64)
 
@@ -129,6 +133,8 @@ class GameEngine(
             traps = level.traps.map { TrapRuntime(it, level.difficulty) }
             collectibles = level.collectibles.map { CollectibleRuntime(it) }
             checkpoints = level.checkpoints.map { CheckpointRuntime(it) }
+            wildlife = level.wildlife.map { WildlifeRuntime(it) }
+            urbanProps = level.urbanProps.map { UrbanPropRuntime(it) }
             exit = ExitRuntime(level.exit)
             deathsInRun = 0
             elapsedPlayTimeSec = 0f
@@ -199,6 +205,8 @@ class GameEngine(
 
         platforms.forEach { it.reset() }
         traps.forEach { it.reset() }
+        wildlife.forEach { it.reset() }
+        urbanProps.forEach { it.reset() }
         exit?.reset()
         particles.clear()
 
@@ -326,9 +334,11 @@ class GameEngine(
                 }
             }
 
-            // 2. Update platforms and collectibles, then apply exact frame delta carry to grounded rider
+            // 2. Update platforms, collectibles, urban props, and wildlife
             for (p in platforms) p.update(clampedDt)
             for (c in collectibles) c.update(clampedDt)
+            for (u in urbanProps) u.update(clampedDt)
+            for (w in wildlife) w.update(clampedDt, player)
 
             val riding = player.ridingPlatform
             if (player.isGrounded && riding != null && player.attachedRopeId == null) {
@@ -727,7 +737,9 @@ class GameEngine(
                 ambientEffectsEnabled = ambientEffectsEnabled,
                 waterCurrentActive = activeWaterCurrentActive,
                 sandstormActive = activeSandstormActive,
-                gender = currentGender
+                gender = currentGender,
+                wildlife = wildlife,
+                urbanProps = urbanProps
             )
         }
     }
@@ -749,6 +761,12 @@ class GameEngine(
 
     /** Test-friendly helper to inspect runtime trap/mechanic states */
     internal fun trapsForTest(): List<TrapRuntime> = traps.toList()
+
+    /** Test-friendly helper to inspect runtime wildlife entities */
+    internal fun wildlifeForTest(): List<WildlifeRuntime> = wildlife.toList()
+
+    /** Test-friendly helper to inspect runtime urban props */
+    internal fun urbanPropsForTest(): List<UrbanPropRuntime> = urbanProps.toList()
 
     private fun spawnDustBurst(cx: Float, cy: Float, count: Int, color: Int) {
         for (i in 0 until count) {

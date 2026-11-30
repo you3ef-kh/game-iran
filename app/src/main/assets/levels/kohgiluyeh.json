@@ -1,0 +1,189 @@
+[
+  {
+    "levelId": "kohgiluyeh_01",
+    "regionId": "kohgiluyeh",
+    "orderInRegion": 1,
+    "levelName": "آبشار یاسوج",
+    "difficulty": "EASY",
+    "background": "kohgiluyeh",
+    "visualTheme": "KOHGILUYEH_YASUJ",
+    "worldWidth": 1930,
+    "worldHeight": 620,
+    "spawnX": 48,
+    "spawnY": 434,
+    "hasDash": false,
+    "parTimeSec": 40,
+    "specialMechanicFa": "شاخه‌های جنگل بلوط، ریزش آبشار یاسوج و گله گوسفندان زاگرس",
+    "hintFa": "میوه‌های بلوط زاگرس را جمع کن و از روی شاخه‌های منعطف کنار آبشار یاسوج عبور کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 480, "width": 320, "height": 140, "style": "MUD_SLOW" },
+      { "id": "p2_br", "x": 385, "y": 430, "width": 165, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
+      { "id": "p3_rock", "x": 620, "y": 440, "width": 310, "height": 180, "style": "STONE_PILLAR" },
+      { "id": "p4_br2", "x": 1000, "y": 395, "width": 165, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
+      { "id": "p5_ledge", "x": 1235, "y": 385, "width": 310, "height": 235, "style": "BRIDGE_WOOD" },
+      { "id": "p6_end", "x": 1615, "y": 355, "width": 315, "height": 265, "style": "MUD_SLOW" }
+    ],
+    "traps": [
+      { "id": "t_wf", "type": "WATERFALL_ZONE", "x": 935, "y": 210, "width": 65, "height": 260, "moveDx": 0, "moveDy": 250, "cycleSec": 3.4 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 670, "y": 440 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 465, "y": 375, "kind": "OAK_ACORN" },
+      { "id": "c2", "x": 780, "y": 385, "kind": "GEM" },
+      { "id": "c3", "x": 1080, "y": 340, "kind": "OAK_ACORN" },
+      { "id": "c4", "x": 1390, "y": 330, "kind": "OAK_ACORN" },
+      { "id": "c5", "x": 1750, "y": 300, "kind": "GEM" }
+    ],
+    "wildlife": [
+      { "id": "w_deer", "species": "DEER", "x": 730, "y": 440, "patrolDx": 130, "speed": 40, "behavior": "FLEE_PLAYER" },
+      { "id": "w_sheep", "species": "SHEEP", "x": 1295, "y": 385, "patrolDx": 120, "speed": 26, "behavior": "GRAZE", "count": 2 },
+      { "id": "w_dog", "species": "PASTORAL_DOG", "x": 1455, "y": 385, "patrolDx": 60, "speed": 34, "behavior": "ROAM" }
+    ],
+    "exit": { "x": 1830, "y": 283, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "kohgiluyeh_02",
+    "regionId": "kohgiluyeh",
+    "orderInRegion": 2,
+    "levelName": "تاکستان‌های سی‌سخت",
+    "difficulty": "NORMAL",
+    "background": "kohgiluyeh",
+    "visualTheme": "KOHGILUYEH_SISAKHT",
+    "worldWidth": 2050,
+    "worldHeight": 640,
+    "spawnX": 48,
+    "spawnY": 454,
+    "hasDash": true,
+    "parTimeSec": 45,
+    "specialMechanicFa": "تاکستان‌های سی‌سخت، سکوی فنری باغی و روباه کوهستان",
+    "hintFa": "سیب‌ها و انارهای خوش‌رنگ تاکستان سی‌سخت را بردار و با سکوی فنری به سکوهای بالایی بپر!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 500, "width": 320, "height": 140, "style": "MUD_SLOW" },
+      { "id": "p2", "x": 390, "y": 445, "width": 260, "height": 195, "style": "BRIDGE_WOOD" },
+      { "id": "p3_upper", "x": 715, "y": 320, "width": 320, "height": 320, "style": "MUD_SLOW" },
+      { "id": "p4_mid", "x": 1245, "y": 350, "width": 310, "height": 290, "style": "BRIDGE_WOOD" },
+      { "id": "p5_end", "x": 1625, "y": 310, "width": 425, "height": 330, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t_spring", "type": "SPRING_PAD", "x": 570, "y": 425, "width": 56, "height": 20, "moveDy": -800 },
+      { "id": "t_frag", "type": "FRAGILE_BRIDGE", "x": 1075, "y": 335, "width": 135, "height": 22, "delaySec": 0.34, "cycleSec": 1.6 },
+      { "id": "t_obs", "type": "MOVING_OBSTACLE", "x": 1735, "y": 262, "width": 34, "height": 34, "moveDx": 115, "moveDy": 0, "cycleSec": 2.1 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 765, "y": 320 },
+      { "id": "cp2", "x": 1295, "y": 350 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 470, "y": 390, "kind": "APPLE" },
+      { "id": "c2", "x": 850, "y": 265, "kind": "POMEGRANATE" },
+      { "id": "c3", "x": 1140, "y": 280, "kind": "GEM" },
+      { "id": "c4", "x": 1420, "y": 295, "kind": "APPLE" },
+      { "id": "c5", "x": 1825, "y": 250, "kind": "POMEGRANATE" }
+    ],
+    "wildlife": [
+      { "id": "w_horse", "species": "HORSE", "x": 790, "y": 320, "patrolDx": 140, "speed": 36, "behavior": "GRAZE" },
+      { "id": "w_donkey", "species": "DONKEY", "x": 1350, "y": 350, "patrolDx": 110, "speed": 28, "behavior": "ROAM" },
+      { "id": "w_fox", "species": "FOX", "x": 1665, "y": 310, "patrolDx": 110, "speed": 42, "behavior": "FLEE_PLAYER" }
+    ],
+    "exit": { "x": 1950, "y": 238, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "kohgiluyeh_03",
+    "regionId": "kohgiluyeh",
+    "orderInRegion": 3,
+    "levelName": "قله‌های دنا",
+    "difficulty": "HARD",
+    "background": "kohgiluyeh",
+    "visualTheme": "KOHGILUYEH_DENA_RANGE",
+    "worldWidth": 2120,
+    "worldHeight": 880,
+    "spawnX": 48,
+    "spawnY": 704,
+    "hasDash": true,
+    "parTimeSec": 54,
+    "specialMechanicFa": "صعود به رشته‌کوه دنا، بالابر سنگی، باد بالارونده و حیات‌وحش زاگرس",
+    "hintFa": "از دامنه‌های زاگرس تا قله‌های برفی دنا صعود کن و مراقب باد سرد ارتفاعات باش!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 750, "width": 320, "height": 130, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 385, "y": 665, "width": 250, "height": 215, "style": "STONE_PILLAR" },
+      { "id": "p3_elev", "x": 700, "y": 665, "width": 130, "height": 26, "style": "ELEVATOR_STONE", "moveDy": -200, "moveSpeed": 1.45, "pauseSec": 0.65 },
+      { "id": "p4_camp", "x": 895, "y": 465, "width": 350, "height": 415, "style": "STONE_PILLAR" },
+      { "id": "p5_ridge", "x": 1390, "y": 310, "width": 330, "height": 570, "style": "STONE_PILLAR" },
+      { "id": "p6_end", "x": 1785, "y": 255, "width": 335, "height": 625, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t_updraft", "type": "WIND_UPDRAFT", "x": 1245, "y": 260, "width": 90, "height": 210, "moveDy": -2180, "speed": 415 },
+      { "id": "t_fall", "type": "FALLING_CEILING", "x": 1875, "y": 80, "width": 64, "height": 54, "triggerX": 1845, "triggerY": 225, "triggerRadius": 95, "moveDy": 120, "delaySec": 0.24, "visualStyle": "rock_hazard" }
+    ],
+    "environmentEvents": [
+      { "type": "WIND_GUST", "forceX": -75, "periodSec": 5.0, "activeDurationSec": 1.5 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 945, "y": 465 },
+      { "id": "cp2", "x": 1445, "y": 310 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 510, "y": 610, "kind": "OAK_ACORN" },
+      { "id": "c2", "x": 765, "y": 425, "kind": "GEM" },
+      { "id": "c3", "x": 1070, "y": 410, "kind": "GEM" },
+      { "id": "c4", "x": 1290, "y": 290, "kind": "OAK_ACORN" },
+      { "id": "c5", "x": 1575, "y": 255, "kind": "GEM" },
+      { "id": "c6", "x": 1955, "y": 200, "kind": "GEM" }
+    ],
+    "wildlife": [
+      { "id": "w_ibex", "species": "MOUNTAIN_GOAT", "x": 995, "y": 465, "patrolDx": 135, "speed": 38, "behavior": "FLEE_PLAYER", "count": 2 },
+      { "id": "w_bear", "species": "BROWN_BEAR", "x": 1495, "y": 310, "patrolDx": 125, "speed": 30, "behavior": "ROAM" },
+      { "id": "w_ram", "species": "WILD_RAM", "x": 1815, "y": 255, "patrolDx": 100, "speed": 38, "behavior": "FLEE_PLAYER" },
+      { "id": "w_eagle", "species": "EAGLE", "x": 1100, "y": 140, "patrolDx": 520, "speed": 64, "behavior": "FLY_ACROSS" }
+    ],
+    "exit": { "x": 2015, "y": 183, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "kohgiluyeh_04",
+    "regionId": "kohgiluyeh",
+    "orderInRegion": 4,
+    "levelName": "آبشار مارگون",
+    "difficulty": "HARD",
+    "background": "kohgiluyeh",
+    "visualTheme": "KOHGILUYEH_MARGOON",
+    "worldWidth": 2160,
+    "worldHeight": 820,
+    "spawnX": 48,
+    "spawnY": 634,
+    "hasDash": true,
+    "parTimeSec": 54,
+    "specialMechanicFa": "آبشارهای چندشاخه مارگون، کلک آبگیر، پل شکننده و تاب دره",
+    "hintFa": "در برابر ریزش آبشارهای مارگون تعادلت را حفظ کن و با تاب طنابی از روی آبگیر عبور کن!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 680, "width": 310, "height": 140, "style": "STONE_PILLAR" },
+      { "id": "p2_raft", "x": 380, "y": 665, "width": 155, "height": 26, "style": "FLOATING_RAFT", "moveDx": 75, "moveSpeed": 1.4 },
+      { "id": "p3_shelf", "x": 675, "y": 605, "width": 280, "height": 215, "style": "STONE_PILLAR" },
+      { "id": "p4_mid", "x": 1165, "y": 510, "width": 285, "height": 310, "style": "BRIDGE_WOOD" },
+      { "id": "p5_cliff", "x": 1705, "y": 410, "width": 455, "height": 410, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t_wf1", "type": "WATERFALL_ZONE", "x": 610, "y": 350, "width": 64, "height": 290, "moveDx": 0, "moveDy": 260, "cycleSec": 3.2 },
+      { "id": "t_frag", "type": "FRAGILE_BRIDGE", "x": 995, "y": 550, "width": 130, "height": 22, "delaySec": 0.34, "cycleSec": 1.6 },
+      { "id": "t_rope", "type": "SWINGING_ROPE", "x": 1565, "y": 250, "width": 20, "height": 155, "moveDx": 0.62, "cycleSec": 2.3 },
+      { "id": "t_spike", "type": "HIDDEN_SPIKE", "x": 1875, "y": 382, "width": 48, "height": 28, "triggerX": 1855, "triggerY": 390, "triggerRadius": 85, "delaySec": 0.24 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 725, "y": 605 },
+      { "id": "cp2", "x": 1220, "y": 510 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 465, "y": 610, "kind": "OAK_ACORN" },
+      { "id": "c2", "x": 815, "y": 550, "kind": "GEM" },
+      { "id": "c3", "x": 1060, "y": 490, "kind": "OAK_ACORN" },
+      { "id": "c4", "x": 1565, "y": 340, "kind": "GEM" },
+      { "id": "c5", "x": 1955, "y": 350, "kind": "GEM" }
+    ],
+    "wildlife": [
+      { "id": "w_goat", "species": "MOUNTAIN_GOAT", "x": 1280, "y": 510, "patrolDx": 110, "speed": 36, "behavior": "FLEE_PLAYER" },
+      { "id": "w_eagle", "species": "EAGLE", "x": 1050, "y": 195, "patrolDx": 500, "speed": 62, "behavior": "FLY_ACROSS" }
+    ],
+    "exit": { "x": 2055, "y": 338, "width": 48, "height": 72 }
+  }
+]

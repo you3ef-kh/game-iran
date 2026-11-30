@@ -234,6 +234,76 @@ object PlayerSkinCatalog {
             pantsColor = 0xFF0A2A38.toInt(),
             trimColor = 0xFFE9D8A6.toInt(),
             shoeColor = 0xFF9B2226.toInt()
+        ),
+        PlayerSkin(
+            id = "tehran_modern",
+            nameFa = "تهرانگرد مدرن",
+            regionNameFa = "تهران",
+            descriptionFa = "پوشش شهری پایتخت با الهام از برج میلاد، آزادی و کوهپایه توچال",
+            costGems = 42,
+            requiredRegionId = "tehran",
+            motif = OutfitMotif.CLASSIC_MODERN,
+            jacketColor = 0xFF2B4C7E.toInt(),
+            scarfColor = 0xFF48CAE4.toInt(),
+            pantsColor = 0xFF1A2536.toInt(),
+            trimColor = 0xFFFFCA3A.toInt(),
+            shoeColor = 0xFFE63946.toInt()
+        ),
+        PlayerSkin(
+            id = "alborz_chalus",
+            nameFa = "کوه‌نورد البرز",
+            regionNameFa = "البرز",
+            descriptionFa = "لباس کوهستانی جاده چالوس و قله‌های البرز با شال سبز و کلاه نمدی",
+            costGems = 44,
+            requiredRegionId = "alborz",
+            motif = OutfitMotif.MAZANDARAN_HIGHLAND,
+            jacketColor = 0xFF2D6A4F.toInt(),
+            scarfColor = 0xFFE9C46A.toInt(),
+            pantsColor = 0xFF2B2D42.toInt(),
+            trimColor = 0xFF74C69D.toInt(),
+            shoeColor = 0xFF5C4033.toInt()
+        ),
+        PlayerSkin(
+            id = "khorasan_tus",
+            nameFa = "شه‌نامه خراسان",
+            regionNameFa = "خراسان رضوی",
+            descriptionFa = "قبای فیروزه‌ای خراسان و توس با نقش شمسه و حاشیه زعفرانی",
+            costGems = 46,
+            requiredRegionId = "khorasan_razavi",
+            motif = OutfitMotif.ISFAHAN_ROSETTE,
+            jacketColor = 0xFF1B3B5A.toInt(),
+            scarfColor = 0xFF00B4D8.toInt(),
+            pantsColor = 0xFF222D3D.toInt(),
+            trimColor = 0xFFFFD166.toInt(),
+            shoeColor = 0xFF8D5B34.toInt()
+        ),
+        PlayerSkin(
+            id = "kohgiluyeh_dena",
+            nameFa = "سوار دنا و یاسوج",
+            regionNameFa = "کهگیلویه و بویراحمد",
+            descriptionFa = "لباس سنتی زاگرس و دنا با شال فیروزه‌ای آبشار مارگون",
+            costGems = 48,
+            requiredRegionId = "kohgiluyeh",
+            motif = OutfitMotif.SHIRAZ_CYPRESS,
+            jacketColor = 0xFF1D4E4E.toInt(),
+            scarfColor = 0xFF4CC9F0.toInt(),
+            pantsColor = 0xFF2C2A29.toInt(),
+            trimColor = 0xFFD8F3DC.toInt(),
+            shoeColor = 0xFF6B4226.toInt()
+        ),
+        PlayerSkin(
+            id = "lorestan_zagros",
+            nameFa = "دلیر زاگرس لرستان",
+            regionNameFa = "لرستان",
+            descriptionFa = "چوغا و پوشش اصیل لرستان با حاشیه طلایی فلک‌الافلاک",
+            costGems = 50,
+            requiredRegionId = "lorestan",
+            motif = OutfitMotif.AZERBAIJAN_EMBROIDERED,
+            jacketColor = 0xFF3A5A40.toInt(),
+            scarfColor = 0xFFF4A261.toInt(),
+            pantsColor = 0xFF222831.toInt(),
+            trimColor = 0xFFFFCA3A.toInt(),
+            shoeColor = 0xFF5C4033.toInt()
         )
     )
 
@@ -247,6 +317,11 @@ object PlayerSkinCatalog {
         RegionId.KHUZESTAN -> getById("khuzestan_noble")
         RegionId.KERMAN -> getById("kerman_citadel")
         RegionId.HORMOZGAN -> getById("hormozgan_bandari")
+        RegionId.TEHRAN -> getById("tehran_modern")
+        RegionId.ALBORZ -> getById("alborz_chalus")
+        RegionId.KHORASAN_RAZAVI -> getById("khorasan_tus")
+        RegionId.KOHGILUYEH -> getById("kohgiluyeh_dena")
+        RegionId.LORESTAN -> getById("lorestan_zagros")
     }
 
     fun resolveEffectiveSkin(

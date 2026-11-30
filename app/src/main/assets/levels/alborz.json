@@ -1,0 +1,189 @@
+[
+  {
+    "levelId": "alborz_01",
+    "regionId": "alborz",
+    "orderInRegion": 1,
+    "levelName": "جاده پرپیچ‌وخم چالوس",
+    "difficulty": "EASY",
+    "background": "alborz",
+    "visualTheme": "ALBORZ_CHALOUS_ROAD",
+    "worldWidth": 1960,
+    "worldHeight": 580,
+    "spawnX": 48,
+    "spawnY": 394,
+    "hasDash": false,
+    "parTimeSec": 40,
+    "specialMechanicFa": "تاکسی بین‌شهری جاده چالوس، صخره غلتان و گله گوسفندان دامنه",
+    "hintFa": "از جاده آسفالت چالوس با کمک تاکسی سبز بین‌شهری عبور کن و مراقب سنگ غلتان کوهستان باش!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 440, "width": 350, "height": 140, "style": "URBAN_ASPHALT", "visualStyle": "urban_road" },
+      { "id": "p2_gtaxi", "x": 420, "y": 405, "width": 115, "height": 34, "style": "URBAN_ASPHALT", "moveDx": 110, "moveSpeed": 1.45, "visualStyle": "green_taxi_roof" },
+      { "id": "p3_turn", "x": 690, "y": 410, "width": 340, "height": 170, "style": "URBAN_ASPHALT", "visualStyle": "urban_road" },
+      { "id": "p4_ledge", "x": 1095, "y": 350, "width": 250, "height": 230, "style": "STONE_PILLAR" },
+      { "id": "p5_road", "x": 1415, "y": 400, "width": 545, "height": 180, "style": "URBAN_ASPHALT", "visualStyle": "urban_road" }
+    ],
+    "traps": [
+      { "id": "t_rock", "type": "MOVING_OBSTACLE", "x": 1525, "y": 358, "width": 38, "height": 38, "moveDx": 135, "moveDy": 0, "cycleSec": 2.4, "visualStyle": "rock_hazard" }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 745, "y": 410 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 240, "y": 392, "kind": "APPLE" },
+      { "id": "c2", "x": 500, "y": 345, "kind": "GEM" },
+      { "id": "c3", "x": 865, "y": 355, "kind": "APPLE" },
+      { "id": "c4", "x": 1220, "y": 295, "kind": "GEM" },
+      { "id": "c5", "x": 1720, "y": 345, "kind": "APPLE" }
+    ],
+    "urbanProps": [
+      { "id": "u1", "kind": "STREET_LAMP", "x": 160, "y": 335, "width": 32, "height": 105 },
+      { "id": "u2", "kind": "TAXI_DECOR", "x": 760, "y": 376, "width": 64, "height": 34, "moveDx": 180, "speed": 48 }
+    ],
+    "wildlife": [
+      { "id": "w_deer", "species": "DEER", "x": 1135, "y": 350, "patrolDx": 130, "speed": 42, "behavior": "FLEE_PLAYER" },
+      { "id": "w_sheep", "species": "SHEEP", "x": 1590, "y": 400, "patrolDx": 120, "speed": 26, "behavior": "GRAZE", "count": 2 },
+      { "id": "w_dog", "species": "PASTORAL_DOG", "x": 1715, "y": 400, "patrolDx": 70, "speed": 34, "behavior": "ROAM" }
+    ],
+    "exit": { "x": 1860, "y": 328, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "alborz_02",
+    "regionId": "alborz",
+    "orderInRegion": 2,
+    "levelName": "سد امیرکبیر کرج",
+    "difficulty": "NORMAL",
+    "background": "alborz",
+    "visualTheme": "ALBORZ_AMIR_KABIR_DAM",
+    "worldWidth": 2060,
+    "worldHeight": 760,
+    "spawnX": 48,
+    "spawnY": 574,
+    "hasDash": true,
+    "parTimeSec": 46,
+    "specialMechanicFa": "بالابر تاج سد، سرریز آبشار و صفحه فشار پل سد",
+    "hintFa": "با بالابر صنعتی به تاج سد امیرکبیر صعود کن و صفحه فشار را برای گسترش پل عبور فشار بده!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 620, "width": 320, "height": 140, "style": "STONE_PILLAR" },
+      { "id": "p2_elev", "x": 385, "y": 620, "width": 125, "height": 26, "style": "ELEVATOR_STONE", "moveDy": -185, "moveSpeed": 1.45, "pauseSec": 0.65, "visualStyle": "construction_lift" },
+      { "id": "p3_crest", "x": 575, "y": 435, "width": 395, "height": 325, "style": "STEEL_BEAM" },
+      { "id": "p4_island", "x": 1185, "y": 405, "width": 290, "height": 355, "style": "STONE_PILLAR" },
+      { "id": "p5_end", "x": 1545, "y": 335, "width": 515, "height": 425, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t_plate", "type": "PRESSURE_PLATE", "x": 850, "y": 421, "width": 64, "height": 14, "targetId": "karaj_dam_bridge" },
+      { "id": "t_abridge", "type": "ACTIVATABLE_BRIDGE", "x": 970, "y": 425, "width": 215, "height": 24, "linkId": "karaj_dam_bridge" },
+      { "id": "t_wf", "type": "WATERFALL_ZONE", "x": 1475, "y": 210, "width": 68, "height": 260, "moveDx": 0, "moveDy": 250, "cycleSec": 3.0 },
+      { "id": "t_spike", "type": "HIDDEN_SPIKE", "x": 1730, "y": 307, "width": 48, "height": 28, "triggerX": 1710, "triggerY": 315, "triggerRadius": 85, "delaySec": 0.24 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 625, "y": 435 },
+      { "id": "cp2", "x": 1245, "y": 405 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 445, "y": 405, "kind": "GEM" },
+      { "id": "c2", "x": 760, "y": 380, "kind": "GEM" },
+      { "id": "c3", "x": 1075, "y": 365, "kind": "APPLE" },
+      { "id": "c4", "x": 1350, "y": 350, "kind": "GEM" },
+      { "id": "c5", "x": 1850, "y": 280, "kind": "GEM" }
+    ],
+    "wildlife": [
+      { "id": "w_goat", "species": "MOUNTAIN_GOAT", "x": 1265, "y": 405, "patrolDx": 115, "speed": 36, "behavior": "FLEE_PLAYER" },
+      { "id": "w_eagle", "species": "EAGLE", "x": 950, "y": 175, "patrolDx": 440, "speed": 60, "behavior": "FLY_ACROSS" }
+    ],
+    "exit": { "x": 1955, "y": 263, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "alborz_03",
+    "regionId": "alborz",
+    "orderInRegion": 3,
+    "levelName": "کاخ شهرستانک",
+    "difficulty": "NORMAL",
+    "background": "alborz",
+    "visualTheme": "ALBORZ_SHAHRESTANAK",
+    "worldWidth": 2030,
+    "worldHeight": 600,
+    "spawnX": 48,
+    "spawnY": 414,
+    "hasDash": true,
+    "parTimeSec": 45,
+    "specialMechanicFa": "باغ‌های سیب شهرستانک، شاخه‌های خم‌شونده و خرس قهوه‌ای البرز",
+    "hintFa": "سیب‌های باغ‌های کوهستانی را جمع کن و از روی شاخه‌های درختان و پل شکننده با چابکی بگذر!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 460, "width": 320, "height": 140, "style": "MUD_SLOW" },
+      { "id": "p2_br", "x": 385, "y": 405, "width": 160, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
+      { "id": "p3_garden", "x": 615, "y": 415, "width": 350, "height": 185, "style": "BRIDGE_WOOD" },
+      { "id": "p4_grove", "x": 1215, "y": 385, "width": 310, "height": 215, "style": "MUD_SLOW" },
+      { "id": "p5_end", "x": 1595, "y": 340, "width": 435, "height": 260, "style": "STONE_PILLAR" }
+    ],
+    "traps": [
+      { "id": "t_frag", "type": "FRAGILE_BRIDGE", "x": 1020, "y": 400, "width": 140, "height": 22, "delaySec": 0.34, "cycleSec": 1.6 },
+      { "id": "t_fall", "type": "FALLING_CEILING", "x": 1735, "y": 125, "width": 66, "height": 42, "triggerX": 1700, "triggerY": 300, "triggerRadius": 95, "moveDy": 170, "delaySec": 0.28, "visualStyle": "branch" }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 670, "y": 415 },
+      { "id": "cp2", "x": 1270, "y": 385 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 460, "y": 350, "kind": "APPLE" },
+      { "id": "c2", "x": 815, "y": 360, "kind": "APPLE" },
+      { "id": "c3", "x": 1090, "y": 340, "kind": "GEM" },
+      { "id": "c4", "x": 1390, "y": 330, "kind": "APPLE" },
+      { "id": "c5", "x": 1825, "y": 285, "kind": "GEM" }
+    ],
+    "wildlife": [
+      { "id": "w_horse", "species": "HORSE", "x": 745, "y": 415, "patrolDx": 130, "speed": 36, "behavior": "GRAZE" },
+      { "id": "w_fox", "species": "FOX", "x": 1320, "y": 385, "patrolDx": 110, "speed": 42, "behavior": "FLEE_PLAYER" },
+      { "id": "w_bear", "species": "BROWN_BEAR", "x": 1650, "y": 340, "patrolDx": 120, "speed": 30, "behavior": "ROAM" }
+    ],
+    "exit": { "x": 1930, "y": 268, "width": 48, "height": 72 }
+  },
+  {
+    "levelId": "alborz_04",
+    "regionId": "alborz",
+    "orderInRegion": 4,
+    "levelName": "دریاچه و ییلاق طالقان",
+    "difficulty": "HARD",
+    "background": "alborz",
+    "visualTheme": "ALBORZ_TALEQAN",
+    "worldWidth": 2160,
+    "worldHeight": 640,
+    "spawnX": 48,
+    "spawnY": 454,
+    "hasDash": true,
+    "parTimeSec": 50,
+    "specialMechanicFa": "کلک‌های دریاچه طالقان، تاب کوهستانی، باد ییلاق و قوچ وحشی",
+    "hintFa": "روی کلک‌های دریاچه طالقان تعادلت را در برابر باد کوهستانی حفظ کن و با تاب از آب بگذر!",
+    "platforms": [
+      { "id": "p1", "x": 0, "y": 500, "width": 300, "height": 140, "style": "WOOD_DOCK" },
+      { "id": "p2_raft1", "x": 365, "y": 480, "width": 150, "height": 26, "style": "FLOATING_RAFT" },
+      { "id": "p3_raft2", "x": 585, "y": 460, "width": 155, "height": 26, "style": "FLOATING_RAFT", "moveDx": 85, "moveSpeed": 1.45 },
+      { "id": "p4_meadow", "x": 860, "y": 455, "width": 340, "height": 185, "style": "MUD_SLOW" },
+      { "id": "p5_high", "x": 1475, "y": 390, "width": 310, "height": 250, "style": "STONE_PILLAR" },
+      { "id": "p6_end", "x": 1855, "y": 350, "width": 305, "height": 290, "style": "WOOD_DOCK" }
+    ],
+    "traps": [
+      { "id": "t_rope", "type": "SWINGING_ROPE", "x": 1335, "y": 225, "width": 20, "height": 150, "moveDx": 0.6, "cycleSec": 2.3 },
+      { "id": "t_obs", "type": "MOVING_OBSTACLE", "x": 1575, "y": 340, "width": 34, "height": 34, "moveDx": 115, "moveDy": 0, "cycleSec": 2.0 }
+    ],
+    "environmentEvents": [
+      { "type": "WIND_GUST", "forceX": -85, "periodSec": 4.8, "activeDurationSec": 1.6 }
+    ],
+    "checkpoints": [
+      { "id": "cp1", "x": 910, "y": 455 },
+      { "id": "cp2", "x": 1520, "y": 390 }
+    ],
+    "collectibles": [
+      { "id": "c1", "x": 440, "y": 425, "kind": "GEM" },
+      { "id": "c2", "x": 680, "y": 405, "kind": "APPLE" },
+      { "id": "c3", "x": 1030, "y": 400, "kind": "GEM" },
+      { "id": "c4", "x": 1335, "y": 310, "kind": "APPLE" },
+      { "id": "c5", "x": 1715, "y": 335, "kind": "GEM" }
+    ],
+    "wildlife": [
+      { "id": "w_cow", "species": "COW", "x": 965, "y": 455, "patrolDx": 110, "speed": 22, "behavior": "GRAZE" },
+      { "id": "w_sheep", "species": "SHEEP", "x": 1560, "y": 390, "patrolDx": 120, "speed": 26, "behavior": "GRAZE", "count": 3 },
+      { "id": "w_ram", "species": "WILD_RAM", "x": 1885, "y": 350, "patrolDx": 95, "speed": 38, "behavior": "FLEE_PLAYER" }
+    ],
+    "exit": { "x": 2060, "y": 278, "width": 48, "height": 72 }
+  }
+]
