@@ -64,6 +64,10 @@ class GameRenderer {
     private var cachedSkyTopColor: Int = Color.BLACK
     private var cachedSkyShader: LinearGradient? = null
 
+    companion object {
+        const val VIEWPORT_WORLD_HEIGHT = 540f
+    }
+
     fun render(
         canvas: Canvas,
         viewWidth: Int,
@@ -78,6 +82,7 @@ class GameRenderer {
         exit: ExitRuntime,
         particles: List<Particle>,
         cameraX: Float,
+        cameraY: Float = 0f,
         cameraShake: Float,
         windForceX: Float,
         worldTime: Float,
@@ -94,8 +99,10 @@ class GameRenderer {
         val theme = level.visualTheme
         val canvasW = if (canvas.width > 0) canvas.width else viewWidth
         val canvasH = if (canvas.height > 0) canvas.height else viewHeight
-        val scale = canvasH.toFloat() / level.worldHeight
+        val scale = canvasH.toFloat() / VIEWPORT_WORLD_HEIGHT
         val visibleWorldWidth = canvasW.toFloat() / scale
+        val maxCamY = (level.worldHeight - VIEWPORT_WORLD_HEIGHT).coerceAtLeast(0f)
+        val parallaxWorldH = VIEWPORT_WORLD_HEIGHT + (maxCamY - cameraY) * 0.28f
 
         // Reset shared paint state at frame start
         fillPaint.shader = null
@@ -131,29 +138,35 @@ class GameRenderer {
             theme = theme,
             cameraX = cameraX,
             viewWorldW = visibleWorldWidth,
-            worldH = level.worldHeight,
+            worldH = parallaxWorldH,
             worldTime = worldTime,
             ambientEffectsEnabled = ambientEffectsEnabled
         )
 
-        // 3. Camera + Controlled Shake
+        // 3. Hybrid Camera (X + Y) + Controlled Shake
         val shakeX = if (cameraShake > 0.05f) sin((worldTime * 90f).toDouble()).toFloat() * cameraShake else 0f
         val shakeY = if (cameraShake > 0.05f) cos((worldTime * 75f).toDouble()).toFloat() * cameraShake else 0f
-        canvas.translate(-cameraX + shakeX, shakeY)
+        canvas.translate(-cameraX + shakeX, -cameraY + shakeY)
 
         val minVisX = cameraX - 90f
         val maxVisX = cameraX + visibleWorldWidth + 90f
+        val minVisY = cameraY - 180f
+        val maxVisY = cameraY + VIEWPORT_WORLD_HEIGHT + 180f
 
-        // 4. Platforms with horizontal culling & regional brickwork/woodwork
+        // 4. Platforms with horizontal + vertical culling & regional brickwork/woodwork
         for (p in platforms) {
-            if (p.x + p.width >= minVisX && p.x <= maxVisX) {
+            if (p.x + p.width >= minVisX && p.x <= maxVisX &&
+                p.y + p.height >= minVisY && p.y <= maxVisY
+            ) {
                 drawPlatform(canvas, p, region, theme)
             }
         }
 
         // 5. Checkpoints (Persian Turquoise Lanterns)
         for (cp in checkpoints) {
-            if (cp.def.x >= minVisX && cp.def.x <= maxVisX) {
+            if (cp.def.x >= minVisX && cp.def.x <= maxVisX &&
+                cp.def.y >= minVisY && cp.def.y <= maxVisY
+            ) {
                 drawCheckpointLantern(canvas, cp)
             }
         }
@@ -180,16 +193,23 @@ class GameRenderer {
             )
         }
 
-        // 7. Traps with Multi-Stage Fair Warnings & Landmark-Specific Architecture
+        // 7. Traps & Interactive Mechanics with Multi-Stage Fair Warnings & Landmark-Specific Architecture
         for (t in traps) {
-            if (t.x + t.width >= minVisX && t.x <= maxVisX) {
+            val topY = minOf(t.y, t.def.y) - if (t.def.type == TrapType.FOUNTAIN_JET) 180f else 0f
+            val botY = maxOf(t.y + t.height, t.def.y + t.def.height)
+            if (t.x + t.width >= minVisX && t.x <= maxVisX &&
+                botY >= minVisY && topY <= maxVisY
+            ) {
                 drawTrap(canvas, t, region, theme, worldTime)
             }
         }
 
         // 8. Collectibles (Regional Items + Spouse's Day Challenge Blossoms & Shells)
         for (c in collectibles) {
-            if (!c.collected && c.def.x >= minVisX && c.def.x <= maxVisX) {
+            val cy = c.currentY()
+            if (!c.collected && c.def.x >= minVisX && c.def.x <= maxVisX &&
+                cy >= minVisY && cy <= maxVisY
+            ) {
                 worldElementsRenderer.drawCollectible(canvas, c, worldTime)
             }
         }
@@ -230,11 +250,11 @@ class GameRenderer {
 
         // 11. Environmental Force Overlays (Wind Gust, Shahdad Sandstorm, Karun/Gulf Water Currents)
         if (sandstormActive) {
-            provinceLandmarkRenderer.drawSandstormOverlay(canvas, cameraX, visibleWorldWidth, level.worldHeight, windForceX, worldTime)
+            provinceLandmarkRenderer.drawSandstormOverlay(canvas, cameraX, cameraY, visibleWorldWidth, VIEWPORT_WORLD_HEIGHT, windForceX, worldTime)
         } else if (waterCurrentActive) {
-            provinceLandmarkRenderer.drawWaterCurrentOverlay(canvas, cameraX, visibleWorldWidth, level.worldHeight, windForceX, worldTime)
+            provinceLandmarkRenderer.drawWaterCurrentOverlay(canvas, cameraX, cameraY, visibleWorldWidth, VIEWPORT_WORLD_HEIGHT, windForceX, worldTime)
         } else if (abs(windForceX) > 20f) {
-            drawWindStreaks(canvas, cameraX, visibleWorldWidth, level.worldHeight, windForceX, worldTime)
+            drawWindStreaks(canvas, cameraX, cameraY, visibleWorldWidth, VIEWPORT_WORLD_HEIGHT, windForceX, worldTime)
         }
         } finally {
             canvas.restoreToCount(saveCount)
@@ -949,6 +969,18 @@ class GameRenderer {
             TrapType.FOUNTAIN_JET -> {
                 worldElementsRenderer.drawFountainJet(canvas, t, worldTime)
             }
+
+            TrapType.SPRING_PAD,
+            TrapType.FRAGILE_BRIDGE,
+            TrapType.WIND_UPDRAFT,
+            TrapType.WATERFALL_ZONE,
+            TrapType.SWINGING_ROPE,
+            TrapType.PRESSURE_PLATE,
+            TrapType.LEVER_SWITCH,
+            TrapType.ACTIVATABLE_GATE,
+            TrapType.ACTIVATABLE_BRIDGE -> {
+                worldElementsRenderer.drawInteractiveMechanic(canvas, t, drawX, region, theme, worldTime)
+            }
         }
     }
 
@@ -1158,8 +1190,9 @@ class GameRenderer {
     private fun drawWindStreaks(
         canvas: Canvas,
         cameraX: Float,
+        cameraY: Float,
         viewWorldW: Float,
-        worldH: Float,
+        viewWorldH: Float,
         windForceX: Float,
         worldTime: Float
     ) {
@@ -1169,7 +1202,7 @@ class GameRenderer {
         for (i in 0..7) {
             val offset = ((worldTime * 420f * dir + i * 150f) % (viewWorldW + 120f) + (viewWorldW + 120f)) % (viewWorldW + 120f)
             val sx = cameraX + offset - 60f
-            val sy = 65f + (i * 63f) % (worldH - 120f)
+            val sy = cameraY + 65f + (i * 63f) % (viewWorldH - 120f)
             canvas.drawLine(sx, sy, sx + 55f * dir, sy + 4f, strokePaint)
         }
     }

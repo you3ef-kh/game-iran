@@ -7,32 +7,37 @@
     "difficulty": "EASY",
     "background": "gilan",
     "visualTheme": "GILAN_HYRCANIAN_FOREST",
-    "worldWidth": 1160,
-    "worldHeight": 540,
+    "worldWidth": 1860,
+    "worldHeight": 780,
     "spawnX": 48,
-    "spawnY": 376,
+    "spawnY": 616,
     "hasDash": false,
-    "parTimeSec": 22,
-    "specialMechanicFa": "شاخه‌های خم‌شونده و ریزش شاخه",
-    "hintFa": "شاخه‌های جنگلی زیر پایت کمی خم می‌شوند؛ از روی آن‌ها با ریتم آرام بپر و مراقب شاخه افتادنی باش!",
+    "parTimeSec": 38,
+    "specialMechanicFa": "شاخه‌های خم‌شونده، تاب آویز جنگلی و تنه فنری",
+    "hintFa": "از شاخه‌های منعطف جنگل هیرکانی و تاب آویز عبور کن و برگ‌های سبز چای را از تاج درختان جمع کن!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 290, "height": 110, "style": "MUD_SLOW" },
-      { "id": "p2", "x": 345, "y": 385, "width": 135, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
-      { "id": "p3", "x": 540, "y": 340, "width": 145, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
-      { "id": "p4", "x": 745, "y": 400, "width": 415, "height": 140, "style": "BRIDGE_WOOD" }
+      { "id": "p1", "x": 0, "y": 670, "width": 300, "height": 110, "style": "MUD_SLOW" },
+      { "id": "p2", "x": 360, "y": 615, "width": 145, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
+      { "id": "p3", "x": 570, "y": 555, "width": 165, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
+      { "id": "p4_mid", "x": 795, "y": 570, "width": 295, "height": 210, "style": "BRIDGE_WOOD" },
+      { "id": "p5_canopy", "x": 1150, "y": 385, "width": 230, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
+      { "id": "p6_end", "x": 1445, "y": 370, "width": 415, "height": 410, "style": "BRIDGE_WOOD" }
     ],
     "traps": [
-      { "id": "t1", "type": "FALLING_CEILING", "x": 850, "y": 140, "width": 76, "height": 42, "triggerX": 810, "triggerY": 360, "triggerRadius": 100, "moveDy": 215, "delaySec": 0.25, "visualStyle": "branch" }
+      { "id": "t_spring", "type": "SPRING_PAD", "x": 1005, "y": 550, "width": 56, "height": 20, "moveDy": -820 },
+      { "id": "t_rope", "type": "SWINGING_ROPE", "x": 1395, "y": 210, "width": 20, "height": 135, "moveDx": 0.55, "cycleSec": 2.4 },
+      { "id": "t_branch_fall", "type": "FALLING_CEILING", "x": 1560, "y": 110, "width": 78, "height": 42, "triggerX": 1530, "triggerY": 335, "triggerRadius": 100, "moveDy": 218, "delaySec": 0.28, "visualStyle": "branch" }
     ],
     "checkpoints": [
-      { "id": "cp1", "x": 775, "y": 400 }
+      { "id": "cp1", "x": 845, "y": 570 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 412, "y": 335, "kind": "TEA_LEAF" },
-      { "id": "c2", "x": 612, "y": 288, "kind": "TEA_LEAF" },
-      { "id": "c3", "x": 960, "y": 345, "kind": "GEM" }
+      { "id": "c1", "x": 430, "y": 565, "kind": "TEA_LEAF" },
+      { "id": "c2", "x": 650, "y": 500, "kind": "TEA_LEAF" },
+      { "id": "c3", "x": 1265, "y": 330, "kind": "TEA_LEAF" },
+      { "id": "c4", "x": 1650, "y": 315, "kind": "GEM" }
     ],
-    "exit": { "x": 1065, "y": 328, "width": 48, "height": 72 }
+    "exit": { "x": 1765, "y": 298, "width": 48, "height": 72 }
   },
   {
     "levelId": "gilan_02",
@@ -42,36 +47,43 @@
     "difficulty": "MEDIUM",
     "background": "gilan",
     "visualTheme": "GILAN_WATERFALL_RIVER",
-    "worldWidth": 1280,
-    "worldHeight": 540,
+    "worldWidth": 2160,
+    "worldHeight": 860,
     "spawnX": 48,
-    "spawnY": 376,
+    "spawnY": 676,
     "hasDash": false,
-    "parTimeSec": 24,
-    "specialMechanicFa": "کلک‌های شناور و جریان رودخانه",
-    "hintFa": "الوارهای شناور روی موج رودخانه بالا و پایین می‌روند؛ وسط کلک فرود بیا!",
+    "parTimeSec": 44,
+    "specialMechanicFa": "صعود در کنار آبشار خروشان، کلک‌های رودخانه و فشار آبشار",
+    "hintFa": "جریان آبشار تو را به پایین می‌کشد؛ با سکوی فنری و کلک‌های موج‌سوار از صخره‌های آبشار بالا برو!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 250, "height": 110, "style": "BRIDGE_WOOD" },
-      { "id": "p2", "x": 310, "y": 410, "width": 135, "height": 26, "style": "FLOATING_RAFT" },
-      { "id": "p3", "x": 505, "y": 375, "width": 145, "height": 26, "style": "FLOATING_RAFT", "moveDx": 60, "moveSpeed": 1.6 },
-      { "id": "p4", "x": 745, "y": 395, "width": 210, "height": 145, "style": "STONE_PILLAR" },
-      { "id": "p5", "x": 1020, "y": 360, "width": 260, "height": 180, "style": "BRIDGE_WOOD" }
+      { "id": "p1", "x": 0, "y": 730, "width": 260, "height": 130, "style": "BRIDGE_WOOD" },
+      { "id": "p2_raft1", "x": 325, "y": 705, "width": 145, "height": 26, "style": "FLOATING_RAFT" },
+      { "id": "p3_raft2", "x": 540, "y": 675, "width": 150, "height": 26, "style": "FLOATING_RAFT", "moveDx": 70, "moveSpeed": 1.55 },
+      { "id": "p4_rock", "x": 790, "y": 685, "width": 260, "height": 175, "style": "STONE_PILLAR" },
+      { "id": "p5_ledge", "x": 1110, "y": 495, "width": 215, "height": 28, "style": "BRIDGE_WOOD" },
+      { "id": "p6_ledge2", "x": 1390, "y": 395, "width": 210, "height": 28, "style": "STONE_PILLAR" },
+      { "id": "p7_top", "x": 1665, "y": 310, "width": 495, "height": 550, "style": "BRIDGE_WOOD" }
     ],
     "traps": [
-      { "id": "t1", "type": "HIDDEN_SPIKE", "x": 835, "y": 367, "width": 48, "height": 28, "triggerX": 820, "triggerY": 370, "triggerRadius": 88, "delaySec": 0.24 }
+      { "id": "t_spring", "type": "SPRING_PAD", "x": 980, "y": 665, "width": 56, "height": 20, "moveDy": -850 },
+      { "id": "t_waterfall", "type": "WATERFALL_ZONE", "x": 1320, "y": 220, "width": 72, "height": 460, "moveDx": 0, "moveDy": 280, "cycleSec": 3.4 },
+      { "id": "t_spike", "type": "HIDDEN_SPIKE", "x": 1825, "y": 282, "width": 48, "height": 28, "triggerX": 1805, "triggerY": 290, "triggerRadius": 90, "delaySec": 0.24 }
     ],
     "environmentEvents": [
       { "type": "WATER_CURRENT", "forceX": 95, "periodSec": 4.8, "activeDurationSec": 1.6 }
     ],
     "checkpoints": [
-      { "id": "cp1", "x": 775, "y": 395 }
+      { "id": "cp1", "x": 835, "y": 685 },
+      { "id": "cp2", "x": 1435, "y": 395 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 375, "y": 355, "kind": "FISH_SHRIMP" },
-      { "id": "c2", "x": 590, "y": 320, "kind": "TEA_LEAF" },
-      { "id": "c3", "x": 1095, "y": 305, "kind": "GEM" }
+      { "id": "c1", "x": 395, "y": 650, "kind": "FISH_SHRIMP" },
+      { "id": "c2", "x": 625, "y": 615, "kind": "TEA_LEAF" },
+      { "id": "c3", "x": 1215, "y": 440, "kind": "TEA_LEAF" },
+      { "id": "c4", "x": 1495, "y": 340, "kind": "FISH_SHRIMP" },
+      { "id": "c5", "x": 1915, "y": 255, "kind": "GEM" }
     ],
-    "exit": { "x": 1185, "y": 288, "width": 48, "height": 72 }
+    "exit": { "x": 2050, "y": 238, "width": 48, "height": 72 }
   },
   {
     "levelId": "gilan_03",
@@ -81,33 +93,41 @@
     "difficulty": "MEDIUM",
     "background": "gilan",
     "visualTheme": "GILAN_MASOULEH",
-    "worldWidth": 1340,
-    "worldHeight": 540,
+    "worldWidth": 2360,
+    "worldHeight": 920,
     "spawnX": 48,
-    "spawnY": 376,
+    "spawnY": 746,
     "hasDash": true,
-    "parTimeSec": 26,
-    "specialMechanicFa": "بام‌های پلکانی و ریزش ایوان چوبی",
-    "hintFa": "از بام‌های پلکانی ماسوله بالا برو؛ برخی ایوان‌های چوبی قدیمی بعد از ایستادن فرومی‌ریزند!",
+    "parTimeSec": 48,
+    "specialMechanicFa": "صعود عمودی روی پشت‌بام‌های پلکانی ماسوله و ایوان‌های شکننده",
+    "hintFa": "از حیاط پایینی تا پشت‌بام چهارم ماسوله بالا برو؛ اهرم ایوان سوم پل عبور آخر را باز می‌کند!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 250, "height": 110, "style": "WOOD_DOCK" },
-      { "id": "p2", "x": 310, "y": 370, "width": 160, "height": 170, "style": "WOOD_DOCK" },
-      { "id": "p3", "x": 530, "y": 310, "width": 170, "height": 230, "style": "WOOD_DOCK" },
-      { "id": "p4", "x": 920, "y": 255, "width": 420, "height": 285, "style": "WOOD_DOCK" }
+      { "id": "p1", "x": 0, "y": 800, "width": 265, "height": 120, "style": "WOOD_DOCK" },
+      { "id": "p2", "x": 325, "y": 715, "width": 195, "height": 205, "style": "WOOD_DOCK" },
+      { "id": "p3", "x": 585, "y": 620, "width": 225, "height": 300, "style": "WOOD_DOCK" },
+      { "id": "p4_balcony", "x": 1030, "y": 510, "width": 250, "height": 410, "style": "WOOD_DOCK" },
+      { "id": "p5_elev", "x": 1345, "y": 510, "width": 135, "height": 26, "style": "ELEVATOR_STONE", "moveDx": 0, "moveDy": -210, "moveSpeed": 1.5, "pauseSec": 0.65 },
+      { "id": "p6_upper", "x": 1545, "y": 300, "width": 270, "height": 620, "style": "WOOD_DOCK" },
+      { "id": "p7_end", "x": 2025, "y": 275, "width": 335, "height": 645, "style": "WOOD_DOCK" }
     ],
     "traps": [
-      { "id": "t1", "type": "FALLING_PLATFORM", "x": 755, "y": 280, "width": 115, "height": 24, "delaySec": 0.28 },
-      { "id": "t2", "type": "MOVING_OBSTACLE", "x": 1015, "y": 205, "width": 34, "height": 34, "moveDx": 110, "moveDy": 0, "cycleSec": 2.3 }
+      { "id": "t_frag1", "type": "FRAGILE_BRIDGE", "x": 865, "y": 565, "width": 125, "height": 22, "delaySec": 0.36, "cycleSec": 1.6 },
+      { "id": "t_lever", "type": "LEVER_SWITCH", "x": 1720, "y": 256, "width": 44, "height": 44, "targetId": "masouleh_bridge" },
+      { "id": "t_abridge", "type": "ACTIVATABLE_BRIDGE", "x": 1815, "y": 290, "width": 210, "height": 24, "linkId": "masouleh_bridge" },
+      { "id": "t_obs", "type": "MOVING_OBSTACLE", "x": 2065, "y": 225, "width": 34, "height": 34, "moveDx": 115, "moveDy": 0, "cycleSec": 2.1 }
     ],
     "checkpoints": [
-      { "id": "cp1", "x": 595, "y": 310 }
+      { "id": "cp1", "x": 635, "y": 620 },
+      { "id": "cp2", "x": 1595, "y": 300 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 390, "y": 318, "kind": "TEA_LEAF" },
-      { "id": "c2", "x": 812, "y": 225, "kind": "GEM" },
-      { "id": "c3", "x": 1090, "y": 155, "kind": "TEA_LEAF" }
+      { "id": "c1", "x": 420, "y": 660, "kind": "TEA_LEAF" },
+      { "id": "c2", "x": 925, "y": 505, "kind": "GEM" },
+      { "id": "c3", "x": 1412, "y": 260, "kind": "TEA_LEAF" },
+      { "id": "c4", "x": 1920, "y": 230, "kind": "TEA_LEAF" },
+      { "id": "c5", "x": 2125, "y": 175, "kind": "GEM" }
     ],
-    "exit": { "x": 1245, "y": 183, "width": 48, "height": 72 }
+    "exit": { "x": 2260, "y": 203, "width": 48, "height": 72 }
   },
   {
     "levelId": "gilan_04",
@@ -117,34 +137,42 @@
     "difficulty": "HARD",
     "background": "gilan",
     "visualTheme": "GILAN_QALEH_RUDKHAN",
-    "worldWidth": 1420,
-    "worldHeight": 540,
+    "worldWidth": 2660,
+    "worldHeight": 960,
     "spawnX": 48,
-    "spawnY": 376,
+    "spawnY": 776,
     "hasDash": true,
-    "parTimeSec": 29,
-    "specialMechanicFa": "صعود به برج‌های سنگی قلعه و دروازه متحرک",
-    "hintFa": "بین دیوارهای سنگی قلعه با Dash و پرش هوایی عبور کن!",
+    "parTimeSec": 54,
+    "specialMechanicFa": "صعود کوهستانی به برج‌های قلعه رودخان، طناب و دروازه سنگی",
+    "hintFa": "از پله‌های سنگی جنگلی بالا برو، با طناب از شکاف بپر و صفحه فشار دژ را برای باز کردن دروازه بفشار!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 270, "height": 110, "style": "STONE_PILLAR" },
-      { "id": "p2", "x": 580, "y": 350, "width": 230, "height": 190, "style": "STONE_PILLAR" },
-      { "id": "p3", "x": 910, "y": 295, "width": 510, "height": 245, "style": "STONE_PILLAR" }
+      { "id": "p1", "x": 0, "y": 830, "width": 260, "height": 130, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 585, "y": 730, "width": 230, "height": 230, "style": "STONE_PILLAR" },
+      { "id": "p3_elev", "x": 885, "y": 730, "width": 135, "height": 26, "style": "ELEVATOR_STONE", "moveDx": 0, "moveDy": -250, "moveSpeed": 1.5, "pauseSec": 0.65 },
+      { "id": "p4_mid", "x": 1095, "y": 480, "width": 265, "height": 480, "style": "STONE_PILLAR" },
+      { "id": "p5_fort", "x": 1645, "y": 380, "width": 310, "height": 580, "style": "STONE_PILLAR" },
+      { "id": "p6_end", "x": 2035, "y": 310, "width": 625, "height": 650, "style": "STONE_PILLAR" }
     ],
     "traps": [
-      { "id": "t1", "type": "DISAPPEARING_GROUND", "x": 330, "y": 395, "width": 95, "height": 24, "cycleSec": 2.9 },
-      { "id": "t2", "type": "DISAPPEARING_GROUND", "x": 455, "y": 370, "width": 95, "height": 24, "cycleSec": 2.9 },
-      { "id": "t3", "type": "MOVING_WALL", "x": 1030, "y": 165, "width": 42, "height": 130, "moveDx": 0, "moveDy": -85, "cycleSec": 2.2 },
-      { "id": "t4", "type": "TRIGGERED_TRAP", "x": 1165, "y": 267, "width": 48, "height": 28, "triggerX": 1110, "triggerY": 272, "triggerRadius": 85, "moveDx": -70, "moveDy": 0, "speed": 230, "delaySec": 0.2 }
+      { "id": "t_dis1", "type": "DISAPPEARING_GROUND", "x": 325, "y": 790, "width": 100, "height": 24, "cycleSec": 2.9 },
+      { "id": "t_dis2", "type": "DISAPPEARING_GROUND", "x": 455, "y": 755, "width": 100, "height": 24, "cycleSec": 2.9 },
+      { "id": "t_rope", "type": "SWINGING_ROPE", "x": 1495, "y": 245, "width": 20, "height": 150, "moveDx": 0.65, "cycleSec": 2.4 },
+      { "id": "t_plate", "type": "PRESSURE_PLATE", "x": 1840, "y": 366, "width": 64, "height": 14, "targetId": "rudkhan_gate" },
+      { "id": "t_gate", "type": "ACTIVATABLE_GATE", "x": 2115, "y": 190, "width": 36, "height": 120, "linkId": "rudkhan_gate" },
+      { "id": "t_mwall", "type": "MOVING_WALL", "x": 2295, "y": 175, "width": 42, "height": 135, "moveDx": 0, "moveDy": -90, "cycleSec": 2.2 },
+      { "id": "t_trig", "type": "TRIGGERED_TRAP", "x": 2445, "y": 282, "width": 48, "height": 28, "triggerX": 2390, "triggerY": 286, "triggerRadius": 85, "moveDx": -75, "moveDy": 0, "speed": 240, "delaySec": 0.18 }
     ],
     "checkpoints": [
-      { "id": "cp1", "x": 640, "y": 350 }
+      { "id": "cp1", "x": 635, "y": 730 },
+      { "id": "cp2", "x": 1700, "y": 380 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 380, "y": 340, "kind": "TEA_LEAF" },
-      { "id": "c2", "x": 695, "y": 298, "kind": "GEM" },
-      { "id": "c3", "x": 1051, "y": 120, "kind": "GEM" }
+      { "id": "c1", "x": 380, "y": 735, "kind": "TEA_LEAF" },
+      { "id": "c2", "x": 952, "y": 430, "kind": "GEM" },
+      { "id": "c3", "x": 1505, "y": 395, "kind": "TEA_LEAF" },
+      { "id": "c4", "x": 2315, "y": 130, "kind": "GEM" }
     ],
-    "exit": { "x": 1315, "y": 223, "width": 48, "height": 72 }
+    "exit": { "x": 2555, "y": 238, "width": 48, "height": 72 }
   },
   {
     "levelId": "gilan_05",
@@ -154,36 +182,44 @@
     "difficulty": "HARD",
     "background": "gilan",
     "visualTheme": "GILAN_ANZALI_LAGOON",
-    "worldWidth": 1460,
-    "worldHeight": 540,
+    "worldWidth": 2800,
+    "worldHeight": 680,
     "spawnX": 48,
-    "spawnY": 376,
+    "spawnY": 506,
     "hasDash": true,
-    "parTimeSec": 30,
-    "specialMechanicFa": "قایق‌های تالاب، جریان آب و سراب نیلوفر",
-    "hintFa": "بین قایق‌های شناور و سکوهای درخشان تالاب پیش برو؛ مراقب دروازه قلابی میان راه باش!",
+    "parTimeSec": 54,
+    "specialMechanicFa": "قایق‌های تالاب انزلی، طناب لنگر، آبشار نیلوفر و دروازه قلابی",
+    "hintFa": "با قایق‌ها و طناب لنگر از تالاب بگذر، فریب دروازه قلابی روی اسکله میانی را نخور و روی سکوهای درخشان اوج بگیر!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 240, "height": 110, "style": "WOOD_DOCK" },
-      { "id": "p2", "x": 300, "y": 410, "width": 135, "height": 26, "style": "FLOATING_RAFT" },
-      { "id": "p3", "x": 500, "y": 395, "width": 145, "height": 26, "style": "FLOATING_RAFT", "moveDx": 70, "moveSpeed": 1.8 },
-      { "id": "p4", "x": 740, "y": 395, "width": 230, "height": 145, "style": "WOOD_DOCK" },
-      { "id": "p5", "x": 1210, "y": 310, "width": 250, "height": 230, "style": "WOOD_DOCK" }
+      { "id": "p1", "x": 0, "y": 560, "width": 250, "height": 120, "style": "WOOD_DOCK" },
+      { "id": "p2_raft", "x": 315, "y": 540, "width": 140, "height": 26, "style": "FLOATING_RAFT" },
+      { "id": "p3_raft_m", "x": 525, "y": 520, "width": 150, "height": 26, "style": "FLOATING_RAFT", "moveDx": 80, "moveSpeed": 1.8 },
+      { "id": "p4_dock", "x": 785, "y": 525, "width": 250, "height": 155, "style": "WOOD_DOCK" },
+      { "id": "p5_raft2", "x": 1350, "y": 505, "width": 165, "height": 26, "style": "FLOATING_RAFT" },
+      { "id": "p6_mid", "x": 1595, "y": 510, "width": 290, "height": 170, "style": "WOOD_DOCK" },
+      { "id": "p7_end", "x": 2370, "y": 385, "width": 430, "height": 295, "style": "WOOD_DOCK" }
     ],
     "traps": [
-      { "id": "t1", "type": "FAKE_EXIT", "x": 885, "y": 323, "width": 48, "height": 72, "labelFa": "این قایق به بن‌بست می‌رفت!" },
-      { "id": "t2", "type": "INVISIBLE_PLATFORM", "x": 1015, "y": 345, "width": 130, "height": 22 }
+      { "id": "t_rope", "type": "SWINGING_ROPE", "x": 1185, "y": 295, "width": 20, "height": 155, "moveDx": 0.65, "cycleSec": 2.4 },
+      { "id": "t_fake", "type": "FAKE_EXIT", "x": 1795, "y": 438, "width": 48, "height": 72, "labelFa": "این قایق به بن‌بست می‌رفت!" },
+      { "id": "t_inv1", "type": "INVISIBLE_PLATFORM", "x": 1955, "y": 445, "width": 135, "height": 22 },
+      { "id": "t_inv2", "type": "INVISIBLE_PLATFORM", "x": 2150, "y": 405, "width": 135, "height": 22 },
+      { "id": "t_waterfall", "type": "WATERFALL_ZONE", "x": 2085, "y": 190, "width": 65, "height": 260, "moveDx": 0, "moveDy": 260, "cycleSec": 3.4 }
     ],
     "environmentEvents": [
-      { "type": "WATER_CURRENT", "forceX": -105, "periodSec": 5.0, "activeDurationSec": 1.7 }
+      { "type": "WATER_CURRENT", "forceX": -105, "periodSec": 5.0, "activeDurationSec": 1.6 }
     ],
     "checkpoints": [
-      { "id": "cp1", "x": 775, "y": 395 }
+      { "id": "cp1", "x": 830, "y": 525 },
+      { "id": "cp2", "x": 1640, "y": 510 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 365, "y": 355, "kind": "FISH_SHRIMP" },
-      { "id": "c2", "x": 585, "y": 335, "kind": "TEA_LEAF" },
-      { "id": "c3", "x": 1080, "y": 290, "kind": "GEM" }
+      { "id": "c1", "x": 385, "y": 485, "kind": "FISH_SHRIMP" },
+      { "id": "c2", "x": 610, "y": 460, "kind": "TEA_LEAF" },
+      { "id": "c3", "x": 1195, "y": 450, "kind": "GEM" },
+      { "id": "c4", "x": 2022, "y": 390, "kind": "TEA_LEAF" },
+      { "id": "c5", "x": 2218, "y": 350, "kind": "GEM" }
     ],
-    "exit": { "x": 1365, "y": 238, "width": 48, "height": 72 }
+    "exit": { "x": 2680, "y": 313, "width": 48, "height": 72 }
   }
 ]

@@ -60,6 +60,7 @@ class PhysicsSystem {
             player.backflipTimer = 0f
             player.backflipAngleDeg = 0f
             player.backflipDoneThisJump = false
+            player.envLaunchNoCut = false
         } else {
             player.coyoteTimer = (player.coyoteTimer - dt).coerceAtLeast(0f)
             player.airTime += dt
@@ -74,6 +75,9 @@ class PhysicsSystem {
 
         if (player.dashCooldown > 0f) {
             player.dashCooldown = (player.dashCooldown - dt).coerceAtLeast(0f)
+        }
+        if (player.ropeCooldownTimer > 0f) {
+            player.ropeCooldownTimer = (player.ropeCooldownTimer - dt).coerceAtLeast(0f)
         }
         if (player.landingTimer > 0f) {
             player.landingTimer = (player.landingTimer - dt).coerceAtLeast(0f)
@@ -149,6 +153,7 @@ class PhysicsSystem {
             player.canAirBoost = true
             player.airBoostUsed = false
             player.airTime = 0f
+            player.envLaunchNoCut = false
             jumped = true
         } else if (
             allowAirBoost &&
@@ -172,6 +177,7 @@ class PhysicsSystem {
             player.canAirBoost = false
             player.airBoostUsed = true
             player.jumpBufferTimer = 0f
+            player.envLaunchNoCut = false
             startBackflip(player)
             airBoosted = true
         }
@@ -188,8 +194,12 @@ class PhysicsSystem {
             }
         }
 
-        // Smooth variable jump height via early-release gravity multiplier
-        val effectiveGravity = if (!input.jumpHeld && player.vy < -60f) {
+        if (player.vy >= -40f) {
+            player.envLaunchNoCut = false
+        }
+
+        // Smooth variable jump height via early-release gravity multiplier (manual jumps only)
+        val effectiveGravity = if (!input.jumpHeld && !player.envLaunchNoCut && player.vy < -60f) {
             GRAVITY * EARLY_RELEASE_GRAVITY_MULT
         } else {
             GRAVITY

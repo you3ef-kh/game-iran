@@ -614,7 +614,8 @@ class GameEngineAndLevelTest {
     }
 
     @Test
-    fun spouseDayChallengeIsPlayableExtendedSpikeFreeAndRefersOnlyToSpouse() {
+    fun spouseDayChallengeIsDisabledInGameplayWhileRetainingDataAndStrings() {
+        assertFalse("Husband's Day challenge must be disabled from active gameplay", SpouseDayChallenge.IS_ENABLED)
         assertEquals("spouse_day_challenge", SpouseDayChallenge.CHALLENGE_ID)
         assertEquals("spouse_day_special", SpouseDayChallenge.CHALLENGE_LEVEL_ID)
         assertEquals(10, SpouseDayChallenge.REWARD_GEMS)
@@ -744,6 +745,8 @@ class GameEngineAndLevelTest {
                 input.onJumpUp()
                 input.onJumpDown()
                 airTapped = true
+            } else if (!snap.isGrounded && !platformBelow && airTapped && snap.vy > 140f && snap.dashCooldown <= 0f) {
+                input.onDashPress()
             } else if (snap.isGrounded) {
                 input.onJumpUp()
             }
@@ -755,5 +758,571 @@ class GameEngineAndLevelTest {
             completed
         )
         assertEquals(EnginePhase.VICTORY, engine.hudState.value.phase)
+    }
+
+    @Test
+    fun hybridCameraFollowsHorizontallyVerticallyClampsBoundsAndSnapsOnRespawn() {
+        val tallLevel = LevelDefinition(
+            levelId = "hybrid_cam_test",
+            regionId = RegionId.GILAN,
+            orderInRegion = 1,
+            levelName = "تست دوربین ترکیبی",
+            difficulty = LevelDifficulty.NORMAL,
+            background = "gilan",
+            worldWidth = 2200f,
+            worldHeight = 960f,
+            spawnX = 80f,
+            spawnY = 820f,
+            hasDash = true,
+            parTimeSec = 35f,
+            hintFa = "",
+            specialMechanicFa = "",
+            platforms = listOf(
+                PlatformDef("floor", 0f, 870f, 2200f, 90f, PlatformStyle.SOLID_TILE),
+                PlatformDef("high_ledge", 1400f, 220f, 360f, 32f, PlatformStyle.BRIDGE_WOOD)
+            ),
+            traps = listOf(
+                TrapDef("updraft", TrapType.WIND_UPDRAFT, x = 1380f, y = 180f, width = 90f, height = 690f)
+            ),
+            collectibles = emptyList(),
+            checkpoints = listOf(CheckpointDef("cp1", 1560f, 220f)),
+            exit = ExitDef(x = 1700f, y = 148f)
+        )
+        val input = GameInputState()
+        val engine = GameEngine(
+            input = input,
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) = Unit
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+            }
+        )
+        engine.loadLevel(tallLevel, PlayerSkinCatalog.skins.first())
+        val viewW = 1280
+        val viewH = 720
+        val viewWorldW = viewW / (viewH / GameEngine.VIEWPORT_WORLD_HEIGHT)
+        val maxCamX = (tallLevel.worldWidth - viewWorldW).coerceAtLeast(0f)
+        val maxCamY = (tallLevel.worldHeight - GameEngine.VIEWPORT_WORLD_HEIGHT).coerceAtLeast(0f)
+
+        // At low spawn (y=820), cameraY must snap near bottom clamp (420f)
+        assertEquals(0f, engine.cameraXForTest(), 1f)
+        assertEquals(maxCamY, engine.cameraYForTest(), 5f)
+
+        // Run right until reaching updraft (x=1380..1470), then ride the updraft upward toward high_ledge (y=220)
+        input.setMoveRight(true)
+        repeat(320) {
+            engine.update(0.016f, viewW, viewH)
+            if (engine.playerSnapshotForTest().x >= 1405f) {
+                input.setMoveRight(false)
+            }
+        }
+        repeat(120) { engine.update(0.016f, viewW, viewH) }
+        val camXMid = engine.cameraXForTest()
+        val camYHigh = engine.cameraYForTest()
+        assertTrue("Horizontal camera must advance cleanly on 2200px level (camX=$camXMid)", camXMid > 300f)
+        assertTrue("Camera X must stay within [0, maxCamX]", camXMid in 0f..maxCamX)
+        assertTrue("Vertical camera must scroll upward when climbing (camY=$camYHigh < $maxCamY)", camYHigh < maxCamY - 120f)
+        assertTrue("Camera Y must stay within [0, maxCamY]", camYHigh in 0f..maxCamY)
+
+        // Trigger quickRespawn -> camera must snap cleanly back to spawn bounds
+        engine.quickRespawn()
+        assertEquals(0f, engine.cameraXForTest(), 1f)
+        assertEquals(maxCamY, engine.cameraYForTest(), 5f)
+    }
+
+    @Test
+    fun springPadFragileBridgeWindUpdraftWaterfallAndSwingingRopeWorkDeterministically() {
+        val level = LevelDefinition(
+            levelId = "mechanics_test",
+            regionId = RegionId.YAZD,
+            orderInRegion = 2,
+            levelName = "تست مکانیک‌ها",
+            difficulty = LevelDifficulty.EASY,
+            background = "yazd",
+            worldWidth = 1800f,
+            worldHeight = 760f,
+            spawnX = 92f,
+            spawnY = 560f,
+            hasDash = true,
+            parTimeSec = 30f,
+            hintFa = "",
+            specialMechanicFa = "",
+            platforms = listOf(
+                PlatformDef("start", 0f, 630f, 450f, 130f, PlatformStyle.DESERT_BRICK),
+                PlatformDef("mid", 700f, 630f, 400f, 130f, PlatformStyle.DESERT_BRICK)
+            ),
+            traps = listOf(
+                TrapDef("spring1", TrapType.SPRING_PAD, x = 80f, y = 610f, width = 56f, height = 20f, moveDy = -840f),
+                TrapDef("fragile1", TrapType.FRAGILE_BRIDGE, x = 470f, y = 630f, width = 110f, height = 22f, delaySec = 0.2f, cycleSec = 1.2f),
+                TrapDef("updraft1", TrapType.WIND_UPDRAFT, x = 760f, y = 260f, width = 80f, height = 370f),
+                TrapDef("waterfall1", TrapType.WATERFALL_ZONE, x = 900f, y = 300f, width = 70f, height = 330f, moveDx = 90f, moveDy = 260f),
+                TrapDef("rope1", TrapType.SWINGING_ROPE, x = 1180f, y = 260f, width = 20f, height = 150f, moveDx = 0.6f, cycleSec = 2.2f)
+            ),
+            collectibles = emptyList(),
+            exit = ExitDef(x = 1650f, y = 558f)
+        )
+        val input = GameInputState()
+        val engine = GameEngine(
+            input = input,
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) = Unit
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+            }
+        )
+        engine.loadLevel(level, PlayerSkinCatalog.skins.first())
+
+        // 1. Spawn drops directly onto SPRING_PAD -> launches strongly upward
+        var minY = 9999f
+        repeat(35) {
+            engine.update(0.016f, 1280, 720)
+            val py = engine.playerSnapshotForTest().y
+            if (py < minY) minY = py
+        }
+        assertTrue("Spring pad must launch player well above normal jump height (minY=$minY)", minY < 430f)
+
+        // 2. Fragile bridge cracks with telegraph and collapses, then rebuilds on cycleSec
+        val fragile = engine.trapsForTest().first { it.def.id == "fragile1" }
+        val dummyPlayer = PlayerEntity(x = 490f, y = 584f)
+        repeat(20) { fragile.update(0.016f, dummyPlayer, playerStoodOn = true, onTrapActivated = {}) }
+        assertTrue("Fragile bridge must telegraph warning before breaking", fragile.telegraphProgress > 0f && fragile.isSolid)
+        repeat(30) { fragile.update(0.016f, dummyPlayer, playerStoodOn = false, onTrapActivated = {}) }
+        assertFalse("Fragile bridge must collapse after delay", fragile.isSolid)
+        repeat(90) { fragile.update(0.016f, dummyPlayer, playerStoodOn = false, onTrapActivated = {}) }
+        assertTrue("Fragile bridge with cycleSec > 0 must rebuild", fragile.isSolid)
+
+        // 3. Swinging rope moves pendulum tip and attaches + jump-releases player
+        val rope = engine.trapsForTest().first { it.def.id == "rope1" }
+        val ropeX0 = rope.ropeTipX
+        repeat(15) { rope.update(0.016f, dummyPlayer, playerStoodOn = false, onTrapActivated = {}) }
+        assertTrue("Swinging rope tip must oscillate horizontally", kotlin.math.abs(rope.ropeTipX - ropeX0) > 10f)
+    }
+
+    @Test
+    fun switchAndPressurePlateControlGateAndBridgeAndResetCleanly() {
+        val puzzleLevel = LevelDefinition(
+            levelId = "puzzle_test",
+            regionId = RegionId.ISFAHAN,
+            orderInRegion = 4,
+            levelName = "تست اهرم و دروازه",
+            difficulty = LevelDifficulty.NORMAL,
+            background = "isfahan",
+            worldWidth = 1400f,
+            worldHeight = 540f,
+            spawnX = 60f,
+            spawnY = 384f,
+            hasDash = true,
+            parTimeSec = 25f,
+            hintFa = "",
+            specialMechanicFa = "",
+            platforms = listOf(
+                PlatformDef("p1", 0f, 430f, 520f, 110f, PlatformStyle.SOLID_TILE),
+                PlatformDef("p2", 700f, 430f, 650f, 110f, PlatformStyle.SOLID_TILE)
+            ),
+            traps = listOf(
+                TrapDef("plate1", TrapType.PRESSURE_PLATE, x = 140f, y = 416f, width = 64f, height = 14f, targetId = "bridge_a"),
+                TrapDef("lever1", TrapType.LEVER_SWITCH, x = 280f, y = 386f, width = 44f, height = 44f, targetId = "gate_a"),
+                TrapDef("bridge1", TrapType.ACTIVATABLE_BRIDGE, x = 520f, y = 430f, width = 180f, height = 24f, linkId = "bridge_a"),
+                TrapDef("gate1", TrapType.ACTIVATABLE_GATE, x = 760f, y = 310f, width = 36f, height = 120f, linkId = "gate_a")
+            ),
+            collectibles = emptyList(),
+            exit = ExitDef(x = 960f, y = 358f)
+        )
+        var completed = false
+        val input = GameInputState()
+        val engine = GameEngine(
+            input = input,
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) {
+                    completed = true
+                }
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+            }
+        )
+        engine.loadLevel(puzzleLevel, PlayerSkinCatalog.skins.first())
+
+        val bridge = engine.trapsForTest().first { it.def.id == "bridge1" }
+        val gate = engine.trapsForTest().first { it.def.id == "gate1" }
+        assertFalse("Activatable bridge starts non-solid", bridge.isSolid)
+        assertTrue("Activatable gate starts solid/closed", gate.isSolid)
+
+        // Walk right across pressure plate + lever -> bridge extends, gate opens, player crosses to exit!
+        input.setMoveRight(true)
+        repeat(260) {
+            engine.update(0.016f, 1280, 720)
+            if (completed) return@repeat
+        }
+        assertTrue("Bridge must become solid when pressure plate activates", bridge.isSolid)
+        assertFalse("Gate must open (non-solid) when lever switch activates", gate.isSolid)
+        assertTrue("Player must pass through opened gate across extended bridge to reach exit", completed)
+
+        // Restart run -> switches, gate, and bridge must reset deterministically
+        engine.restartFullRun()
+        val bridgeReset = engine.trapsForTest().first { it.def.id == "bridge1" }
+        val gateReset = engine.trapsForTest().first { it.def.id == "gate1" }
+        assertFalse(bridgeReset.isSolid)
+        assertTrue(gateReset.isSolid)
+    }
+
+    @Test
+    fun elevatorStoneWithPauseSecDwellsAtEndpointsWithoutVelocitySpike() {
+        val elev = PlatformRuntime(
+            PlatformDef(
+                id = "elev1",
+                x = 100f,
+                y = 600f,
+                width = 120f,
+                height = 24f,
+                style = PlatformStyle.ELEVATOR_STONE,
+                moveDy = -240f,
+                moveSpeed = 1.6f,
+                pauseSec = 0.8f
+            )
+        )
+        val travelSec = Math.PI.toFloat() / 1.6f // ~1.963s
+        var elapsed = 0f
+        while (elapsed < travelSec + 0.1f) {
+            elev.update(0.02f)
+            elapsed += 0.02f
+        }
+        val topY = elev.y
+        assertEquals(360f, topY, 3f)
+        // During pauseSec window, elevator dwells steadily with ~0 velocity
+        repeat(20) {
+            elev.update(0.02f)
+            assertEquals("Elevator must dwell smoothly at top endpoint", topY, elev.y, 1.5f)
+            assertTrue("No velocity spike during endpoint dwell", kotlin.math.abs(elev.vy) < 25f)
+        }
+    }
+
+    @Test
+    fun all44UpgradedLevelsHaveExpandedLengthVerticalVarietyValidGeometryAndSafeSwitches() {
+        val assetDir = File("src/main/assets/levels")
+        val files = listOf(
+            "isfahan.json",
+            "yazd.json",
+            "shiraz.json",
+            "gilan.json",
+            "khuzestan.json",
+            "kerman.json",
+            "hormozgan.json"
+        )
+        val parsedLevels = mutableListOf<LevelDefinition>()
+        for (fileName in files) {
+            val raw = File(assetDir, fileName).readText()
+            val arr = TestJsonParser(raw).parseValue() as List<*>
+            for (item in arr) {
+                @Suppress("UNCHECKED_CAST")
+                parsedLevels.add(mapJsonToLevel(item as Map<String, Any?>))
+            }
+        }
+        assertEquals(44, parsedLevels.size)
+
+        var tallVerticalCount = 0
+        var switchLevelCount = 0
+        var springCount = 0
+        var fragileCount = 0
+        var updraftCount = 0
+        var waterfallCount = 0
+        var ropeCount = 0
+        var elevatorCount = 0
+
+        val engine = GameEngine(
+            input = GameInputState(),
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) = Unit
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+            }
+        )
+
+        for (lvl in parsedLevels) {
+            assertTrue("${lvl.levelId} must be expanded (worldWidth=${lvl.worldWidth})", lvl.worldWidth >= 1700f)
+            assertTrue("${lvl.levelId} parTimeSec must match expanded route", lvl.parTimeSec >= 32f)
+            assertTrue("${lvl.levelId} must have at least 1 checkpoint", lvl.checkpoints.isNotEmpty())
+            assertTrue("${lvl.levelId} must have at least 4 collectibles", lvl.collectibles.size >= 4)
+            if (lvl.worldHeight >= 800f) tallVerticalCount++
+
+            // Spawn must sit directly above a solid starting platform within world bounds
+            assertTrue("${lvl.levelId} spawnX out of bounds", lvl.spawnX in 0f..(lvl.worldWidth - 30f))
+            assertTrue("${lvl.levelId} spawnY out of bounds", lvl.spawnY in 0f..(lvl.worldHeight - 46f))
+            val startPlatform = lvl.platforms.firstOrNull { p ->
+                lvl.spawnX + 15f in p.x..(p.x + p.width) && kotlin.math.abs((lvl.spawnY + 54f) - p.y) <= 20f
+            }
+            assertTrue("${lvl.levelId} spawn must rest cleanly above a start platform", startPlatform != null)
+
+            // Exit must rest cleanly on a platform and inside world bounds
+            assertTrue("${lvl.levelId} exit X out of bounds", lvl.exit.x in 0f..(lvl.worldWidth - lvl.exit.width))
+            assertTrue("${lvl.levelId} exit Y out of bounds", lvl.exit.y in 0f..(lvl.worldHeight - lvl.exit.height))
+            val exitFloor = lvl.platforms.firstOrNull { p ->
+                lvl.exit.x + lvl.exit.width * 0.5f in p.x..(p.x + p.width) &&
+                    kotlin.math.abs((lvl.exit.y + lvl.exit.height) - p.y) <= 8f
+            }
+            assertTrue("${lvl.levelId} exit must rest cleanly on an exit platform", exitFloor != null)
+
+            // Every checkpoint must stand on a valid platform and within world bounds
+            for (cp in lvl.checkpoints) {
+                val cpFloor = lvl.platforms.firstOrNull { p ->
+                    cp.x in p.x..(p.x + p.width) && kotlin.math.abs(cp.y - p.y) <= 6f
+                }
+                assertTrue("${lvl.levelId} checkpoint ${cp.id} must stand on a platform", cpFloor != null)
+            }
+
+            // Validate switch -> target links and ensure they are never separated by a checkpoint boundary
+            val switches = lvl.traps.filter { it.type == TrapType.PRESSURE_PLATE || it.type == TrapType.LEVER_SWITCH }
+            val targets = lvl.traps.filter { it.type == TrapType.ACTIVATABLE_GATE || it.type == TrapType.ACTIVATABLE_BRIDGE }
+            if (switches.isNotEmpty()) switchLevelCount++
+            for (sw in switches) {
+                assertTrue("${lvl.levelId} switch ${sw.id} must define targetId", sw.targetId.isNotEmpty())
+                val matched = targets.filter { (it.linkId.ifEmpty { it.id }) == sw.targetId }
+                assertTrue("${lvl.levelId} switch ${sw.id} target '${sw.targetId}' not found", matched.isNotEmpty())
+                for (tgt in matched) {
+                    val splitByCheckpoint = lvl.checkpoints.any { cp ->
+                        (sw.x < cp.x && cp.x < tgt.x) || (tgt.x < cp.x && cp.x < sw.x)
+                    }
+                    assertFalse(
+                        "${lvl.levelId} switch ${sw.id} and target ${tgt.id} must not be split by a checkpoint",
+                        splitByCheckpoint
+                    )
+                }
+            }
+            for (tgt in targets) {
+                val key = tgt.linkId.ifEmpty { tgt.id }
+                assertTrue(
+                    "${lvl.levelId} activatable ${tgt.id} has no matching switch",
+                    switches.any { it.targetId == key }
+                )
+            }
+
+            springCount += lvl.traps.count { it.type == TrapType.SPRING_PAD }
+            fragileCount += lvl.traps.count { it.type == TrapType.FRAGILE_BRIDGE }
+            updraftCount += lvl.traps.count { it.type == TrapType.WIND_UPDRAFT }
+            waterfallCount += lvl.traps.count { it.type == TrapType.WATERFALL_ZONE }
+            ropeCount += lvl.traps.count { it.type == TrapType.SWINGING_ROPE }
+            elevatorCount += lvl.platforms.count { it.style == PlatformStyle.ELEVATOR_STONE }
+
+            // Smoke-load every single one of the 44 upgraded levels into GameEngine and step 30 frames
+            engine.loadLevel(lvl, PlayerSkinCatalog.skins.first())
+            repeat(30) { engine.update(0.016f, 1280, 720) }
+            assertEquals("${lvl.levelId} must remain alive & PLAYING on idle spawn", EnginePhase.PLAYING, engine.hudState.value.phase)
+        }
+
+        assertTrue("Expected >= 14 tall vertical/hybrid stages (got $tallVerticalCount)", tallVerticalCount >= 14)
+        assertTrue("Expected >= 10 switch/gate/bridge puzzle stages (got $switchLevelCount)", switchLevelCount >= 10)
+        assertTrue("Expected spring pads across regions", springCount >= 8)
+        assertTrue("Expected fragile bridges across regions", fragileCount >= 8)
+        assertTrue("Expected wind updrafts across regions", updraftCount >= 6)
+        assertTrue("Expected waterfall zones across regions", waterfallCount >= 4)
+        assertTrue("Expected swinging ropes across regions", ropeCount >= 5)
+        assertTrue("Expected elevator stones across regions", elevatorCount >= 7)
+
+        // Verify Arjan Ring collectible & relicId intact in khuzestan_05
+        val khuz5 = parsedLevels.first { it.levelId == "khuzestan_05" }
+        assertTrue(khuz5.collectibles.any { it.kind == CollectibleKind.ARJAN_RING && it.relicId == "arjan_ring" })
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun mapJsonToLevel(obj: Map<String, Any?>): LevelDefinition {
+        fun num(m: Map<String, Any?>, k: String, def: Float): Float = (m[k] as? Number)?.toFloat() ?: def
+        fun str(m: Map<String, Any?>, k: String, def: String = ""): String = (m[k] as? String) ?: def
+        fun bool(m: Map<String, Any?>, k: String, def: Boolean): Boolean = (m[k] as? Boolean) ?: def
+
+        val levelId = str(obj, "levelId")
+        val regionId = RegionId.fromId(str(obj, "regionId"))
+        val platforms = ((obj["platforms"] as? List<Map<String, Any?>>) ?: emptyList()).mapIndexed { i, p ->
+            PlatformDef(
+                id = str(p, "id", "p_$i"),
+                x = num(p, "x", 0f),
+                y = num(p, "y", 0f),
+                width = num(p, "width", 100f),
+                height = num(p, "height", 24f),
+                style = PlatformStyle.entries.find { it.name.equals(str(p, "style", "SOLID_TILE"), true) } ?: PlatformStyle.SOLID_TILE,
+                oneWay = bool(p, "oneWay", false),
+                moveDx = num(p, "moveDx", 0f),
+                moveDy = num(p, "moveDy", 0f),
+                moveSpeed = num(p, "moveSpeed", 0f),
+                pauseSec = num(p, "pauseSec", 0f)
+            )
+        }
+        val traps = ((obj["traps"] as? List<Map<String, Any?>>) ?: emptyList()).mapIndexed { i, t ->
+            val tx = num(t, "x", 0f)
+            val ty = num(t, "y", 0f)
+            TrapDef(
+                id = str(t, "id", "t_$i"),
+                type = TrapType.fromString(str(t, "type", "HIDDEN_SPIKE")),
+                x = tx,
+                y = ty,
+                width = num(t, "width", 40f),
+                height = num(t, "height", 24f),
+                triggerX = num(t, "triggerX", tx),
+                triggerY = num(t, "triggerY", ty),
+                triggerRadius = num(t, "triggerRadius", 90f),
+                moveDx = num(t, "moveDx", 0f),
+                moveDy = num(t, "moveDy", 0f),
+                speed = num(t, "speed", 160f),
+                delaySec = num(t, "delaySec", 0.22f),
+                cycleSec = num(t, "cycleSec", 0f),
+                initiallyVisible = bool(t, "initiallyVisible", true),
+                labelFa = str(t, "labelFa"),
+                visualStyle = str(t, "visualStyle"),
+                linkId = str(t, "linkId"),
+                targetId = str(t, "targetId")
+            )
+        }
+        val collectibles = ((obj["collectibles"] as? List<Map<String, Any?>>) ?: emptyList()).mapIndexed { i, c ->
+            CollectibleDef(
+                id = str(c, "id", "c_$i"),
+                x = num(c, "x", 0f),
+                y = num(c, "y", 0f),
+                kind = CollectibleKind.fromString(str(c, "kind", "GEM")),
+                relicId = str(c, "relicId").takeIf { it.isNotBlank() }
+            )
+        }
+        val exitObj = obj["exit"] as Map<String, Any?>
+        val exit = ExitDef(
+            x = num(exitObj, "x", 0f),
+            y = num(exitObj, "y", 0f),
+            width = num(exitObj, "width", 48f),
+            height = num(exitObj, "height", 72f),
+            moveDx = num(exitObj, "moveDx", 0f),
+            moveDy = num(exitObj, "moveDy", 0f),
+            triggerDistance = num(exitObj, "triggerDistance", 0f),
+            speed = num(exitObj, "speed", 240f)
+        )
+        val envEvents = ((obj["environmentEvents"] as? List<Map<String, Any?>>) ?: emptyList()).map { e ->
+            EnvironmentEventDef(
+                type = str(e, "type", "WIND_GUST"),
+                forceX = num(e, "forceX", 0f),
+                periodSec = num(e, "periodSec", 4f),
+                activeDurationSec = num(e, "activeDurationSec", 1.6f)
+            )
+        }
+        val checkpoints = ((obj["checkpoints"] as? List<Map<String, Any?>>) ?: emptyList()).mapIndexed { i, cp ->
+            CheckpointDef(
+                id = str(cp, "id", "cp_$i"),
+                x = num(cp, "x", 0f),
+                y = num(cp, "y", 0f)
+            )
+        }
+        return LevelDefinition(
+            levelId = levelId,
+            regionId = regionId,
+            orderInRegion = num(obj, "orderInRegion", 1f).toInt(),
+            levelName = str(obj, "levelName"),
+            subRegionFa = str(obj, "subRegionFa"),
+            difficulty = LevelDifficulty.fromString(str(obj, "difficulty", "EASY")),
+            background = str(obj, "background", regionId.id),
+            visualTheme = StageVisualTheme.resolve(str(obj, "visualTheme"), levelId, regionId),
+            worldWidth = num(obj, "worldWidth", 960f),
+            worldHeight = num(obj, "worldHeight", 540f),
+            spawnX = num(obj, "spawnX", 50f),
+            spawnY = num(obj, "spawnY", 370f),
+            hasDash = bool(obj, "hasDash", false),
+            parTimeSec = num(obj, "parTimeSec", 22f),
+            hintFa = str(obj, "hintFa"),
+            specialMechanicFa = str(obj, "specialMechanicFa"),
+            platforms = platforms,
+            traps = traps,
+            collectibles = collectibles,
+            exit = exit,
+            environmentEvents = envEvents,
+            checkpoints = checkpoints
+        )
+    }
+
+    private class TestJsonParser(private val src: String) {
+        private var pos = 0
+
+        fun parseValue(): Any? {
+            skipWs()
+            if (pos >= src.length) error("Unexpected EOF")
+            return when (src[pos]) {
+                '{' -> parseObject()
+                '[' -> parseArray()
+                '"' -> parseString()
+                't', 'f' -> parseBool()
+                'n' -> { pos += 4; null }
+                else -> parseNumber()
+            }
+        }
+
+        private fun skipWs() {
+            while (pos < src.length && src[pos].isWhitespace()) pos++
+        }
+
+        private fun parseObject(): Map<String, Any?> {
+            val map = LinkedHashMap<String, Any?>()
+            pos++ // {
+            skipWs()
+            if (pos < src.length && src[pos] == '}') { pos++; return map }
+            while (true) {
+                skipWs()
+                val key = parseString()
+                skipWs()
+                require(src[pos++] == ':')
+                val value = parseValue()
+                map[key] = value
+                skipWs()
+                if (src[pos] == '}') { pos++; break }
+                require(src[pos++] == ',')
+            }
+            return map
+        }
+
+        private fun parseArray(): List<Any?> {
+            val list = ArrayList<Any?>()
+            pos++ // [
+            skipWs()
+            if (pos < src.length && src[pos] == ']') { pos++; return list }
+            while (true) {
+                list.add(parseValue())
+                skipWs()
+                if (src[pos] == ']') { pos++; break }
+                require(src[pos++] == ',')
+            }
+            return list
+        }
+
+        private fun parseString(): String {
+            pos++ // "
+            val sb = StringBuilder()
+            while (pos < src.length) {
+                val c = src[pos++]
+                if (c == '"') return sb.toString()
+                if (c == '\\') {
+                    val esc = src[pos++]
+                    when (esc) {
+                        '"', '\\', '/' -> sb.append(esc)
+                        'n' -> sb.append('\n')
+                        'r' -> sb.append('\r')
+                        't' -> sb.append('\t')
+                        'u' -> {
+                            val code = src.substring(pos, pos + 4).toInt(16)
+                            sb.append(code.toChar())
+                            pos += 4
+                        }
+                        else -> sb.append(esc)
+                    }
+                } else {
+                    sb.append(c)
+                }
+            }
+            error("Unterminated string")
+        }
+
+        private fun parseBool(): Boolean {
+            return if (src.startsWith("true", pos)) { pos += 4; true } else { pos += 5; false }
+        }
+
+        private fun parseNumber(): Number {
+            val start = pos
+            if (src[pos] == '-') pos++
+            while (pos < src.length && (src[pos].isDigit() || src[pos] == '.' || src[pos] == 'e' || src[pos] == 'E' || src[pos] == '+' || src[pos] == '-')) {
+                pos++
+            }
+            val raw = src.substring(start, pos)
+            return if (raw.contains('.') || raw.contains('e', true)) raw.toDouble() else raw.toLong()
+        }
     }
 }

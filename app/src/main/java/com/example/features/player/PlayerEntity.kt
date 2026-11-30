@@ -288,7 +288,10 @@ data class PlayerEntity(
     var isBackflipping: Boolean = false,
     var backflipTimer: Float = 0f,
     var backflipAngleDeg: Float = 0f,
-    var backflipDoneThisJump: Boolean = false
+    var backflipDoneThisJump: Boolean = false,
+    var attachedRopeId: String? = null,
+    var ropeCooldownTimer: Float = 0f,
+    var envLaunchNoCut: Boolean = false
 ) {
     fun resetTo(spawnX: Float, spawnY: Float) {
         x = spawnX
@@ -316,5 +319,8 @@ data class PlayerEntity(
         backflipTimer = 0f
         backflipAngleDeg = 0f
         backflipDoneThisJump = false
+        attachedRopeId = null
+        ropeCooldownTimer = 0f
+        envLaunchNoCut = false
     }
 }

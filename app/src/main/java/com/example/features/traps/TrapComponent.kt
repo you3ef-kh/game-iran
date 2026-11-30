@@ -7,6 +7,7 @@ import com.example.features.levels.TrapDef
 import com.example.features.levels.TrapType
 import com.example.features.player.PlayerEntity
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 
@@ -39,6 +40,15 @@ class TrapRuntime(
     private var impactFired: Boolean = false
     var hasLanded: Boolean = false
     var isJetActive: Boolean = false
+    var isActivatedBySwitch: Boolean = false
+    var linkedActive: Boolean = false
+    var currentRopeAngleRad: Float = 0f
+    var ropeAngularVelRad: Float = 0f
+    var ropeTipX: Float = def.x + def.width * 0.5f
+    var ropeTipY: Float = def.y + def.height
+    var cooldownTimer: Float = 0f
+
+    fun effectiveLinkKey(): String = def.linkId.ifEmpty { def.id }
 
     init {
         reset()
@@ -84,6 +94,13 @@ class TrapRuntime(
         impactFired = false
         hasLanded = false
         isJetActive = false
+        isActivatedBySwitch = false
+        linkedActive = false
+        currentRopeAngleRad = 0f
+        ropeAngularVelRad = 0f
+        ropeTipX = def.x + def.width * 0.5f
+        ropeTipY = def.y + def.height
+        cooldownTimer = 0f
         isVisible = when (def.type) {
             TrapType.INVISIBLE_PLATFORM -> false
             TrapType.HIDDEN_SPIKE -> false
@@ -92,7 +109,11 @@ class TrapRuntime(
         when (def.type) {
             TrapType.DISAPPEARING_GROUND,
             TrapType.FALLING_PLATFORM,
-            TrapType.SUDDEN_PIT -> {
+            TrapType.SUDDEN_PIT,
+            TrapType.SPRING_PAD,
+            TrapType.FRAGILE_BRIDGE,
+            TrapType.PRESSURE_PLATE,
+            TrapType.ACTIVATABLE_GATE -> {
                 isSolid = true
                 isDeadly = false
             }
@@ -117,7 +138,12 @@ class TrapRuntime(
             TrapType.FAKE_EXIT,
             TrapType.MOVING_EXIT,
             TrapType.DYNAMIC_ENVIRONMENT,
-            TrapType.FOUNTAIN_JET -> {
+            TrapType.FOUNTAIN_JET,
+            TrapType.WIND_UPDRAFT,
+            TrapType.WATERFALL_ZONE,
+            TrapType.SWINGING_ROPE,
+            TrapType.LEVER_SWITCH,
+            TrapType.ACTIVATABLE_BRIDGE -> {
                 isSolid = false
                 isDeadly = false
             }
@@ -201,7 +227,7 @@ class TrapRuntime(
                         vy = (vy + 980f * dt).coerceAtMost(650f)
                         y += vy * dt
                         vy = (y - prevY) / dt.coerceAtLeast(0.001f)
-                        if (y > 700f) {
+                        if (y > def.y + 420f) {
                             isSolid = false
                             isVisible = false
                         }
@@ -500,6 +526,199 @@ class TrapRuntime(
                 }
                 isSolid = false
                 isDeadly = false
+            }
+
+            TrapType.SPRING_PAD -> {
+                isSolid = true
+                isDeadly = false
+                if (cooldownTimer > 0f) {
+                    cooldownTimer = (cooldownTimer - dt).coerceAtLeast(0f)
+                }
+                if (animProgress > 0f) {
+                    animProgress = (animProgress - dt * 5f).coerceAtLeast(0f)
+                }
+            }
+
+            TrapType.FRAGILE_BRIDGE -> {
+                val breakDelay = maxOf(
+                    def.delaySec,
+                    when (levelDifficulty) {
+                        LevelDifficulty.EASY -> 0.55f
+                        LevelDifficulty.NORMAL -> 0.42f
+                        LevelDifficulty.HARD, LevelDifficulty.EXPERT -> 0.30f
+                    }
+                )
+                if (playerStoodOn && !triggered) {
+                    triggered = true
+                    stateTimer = 0f
+                    fireTelegraphOnce(onTelegraph)
+                }
+                if (triggered) {
+                    stateTimer += dt
+                    if (stateTimer < breakDelay) {
+                        telegraphProgress = (stateTimer / breakDelay).coerceIn(0f, 1f)
+                        shakeOffset = sin((stateTimer * 64f).toDouble()).toFloat() * 3.5f
+                        isSolid = true
+                        isVisible = true
+                    } else if (def.cycleSec > 0f && stateTimer >= breakDelay + def.cycleSec) {
+                        triggered = false
+                        telegraphFired = false
+                        activationFired = false
+                        telegraphProgress = 0f
+                        shakeOffset = 0f
+                        stateTimer = 0f
+                        isSolid = true
+                        isVisible = true
+                    } else {
+                        fireActivatedOnce(onTrapActivated)
+                        shakeOffset = 0f
+                        telegraphProgress = 0f
+                        isSolid = false
+                        isVisible = false
+                    }
+                }
+            }
+
+            TrapType.WIND_UPDRAFT -> {
+                stateTimer += dt
+                isSolid = false
+                isDeadly = false
+                if (def.cycleSec > 0f) {
+                    val phase = stateTimer % def.cycleSec
+                    val warnStart = def.cycleSec * 0.12f
+                    val activeStart = def.cycleSec * 0.28f
+                    val activeEnd = def.cycleSec * 0.90f
+                    when {
+                        phase in warnStart..activeStart -> {
+                            telegraphProgress = ((phase - warnStart) / (activeStart - warnStart)).coerceIn(0f, 1f)
+                            animProgress = 0.25f * telegraphProgress
+                            isJetActive = false
+                        }
+                        phase in activeStart..activeEnd -> {
+                            telegraphProgress = 0f
+                            animProgress = (animProgress + dt * 6f).coerceAtMost(1f)
+                            isJetActive = true
+                        }
+                        else -> {
+                            telegraphProgress = 0f
+                            animProgress = (animProgress - dt * 4f).coerceAtLeast(0f)
+                            isJetActive = false
+                        }
+                    }
+                } else {
+                    telegraphProgress = 0f
+                    animProgress = 1f
+                    isJetActive = true
+                }
+            }
+
+            TrapType.WATERFALL_ZONE -> {
+                stateTimer += dt
+                isSolid = false
+                isDeadly = false
+                if (def.cycleSec > 0f) {
+                    val phase = stateTimer % def.cycleSec
+                    val activeEnd = def.cycleSec * 0.72f
+                    isJetActive = phase < activeEnd
+                    animProgress = if (isJetActive) (animProgress + dt * 6f).coerceAtMost(1f) else (animProgress - dt * 5f).coerceAtLeast(0.15f)
+                    telegraphProgress = if (!isJetActive && phase > def.cycleSec * 0.85f) 1f else 0f
+                } else {
+                    isJetActive = true
+                    animProgress = 1f
+                    telegraphProgress = 0f
+                }
+            }
+
+            TrapType.SWINGING_ROPE -> {
+                stateTimer += dt
+                isSolid = false
+                isDeadly = false
+                val period = if (def.cycleSec > 0f) def.cycleSec else 2.4f
+                val maxAngle = if (def.moveDx != 0f) def.moveDx.coerceIn(0.25f, 1.15f) else 0.58f
+                val omega = (2f * Math.PI.toFloat()) / period
+                val len = def.height.coerceAtLeast(60f)
+                currentRopeAngleRad = sin((stateTimer * omega).toDouble()).toFloat() * maxAngle
+                ropeAngularVelRad = cos((stateTimer * omega).toDouble()).toFloat() * maxAngle * omega
+                val anchorX = def.x + def.width * 0.5f
+                val anchorY = def.y
+                ropeTipX = anchorX + sin(currentRopeAngleRad.toDouble()).toFloat() * len
+                ropeTipY = anchorY + cos(currentRopeAngleRad.toDouble()).toFloat() * len
+            }
+
+            TrapType.PRESSURE_PLATE -> {
+                isSolid = true
+                isDeadly = false
+                if (playerStoodOn) {
+                    if (!isActivatedBySwitch) {
+                        isActivatedBySwitch = true
+                        triggered = true
+                        fireActivatedOnce(onTrapActivated)
+                    }
+                    stateTimer = 0f
+                } else if (isActivatedBySwitch && def.cycleSec > 0f) {
+                    stateTimer += dt
+                    if (stateTimer >= def.cycleSec) {
+                        isActivatedBySwitch = false
+                        triggered = false
+                        activationFired = false
+                        stateTimer = 0f
+                    }
+                }
+                val targetAnim = if (isActivatedBySwitch) 1f else 0f
+                animProgress += (targetAnim - animProgress) * (dt * 12f).coerceAtMost(1f)
+            }
+
+            TrapType.LEVER_SWITCH -> {
+                isSolid = false
+                isDeadly = false
+                if (cooldownTimer > 0f) {
+                    cooldownTimer = (cooldownTimer - dt).coerceAtLeast(0f)
+                }
+                val overlapsLever = player.x + player.width > x - 4f &&
+                    player.x < x + width + 4f &&
+                    player.y + player.height > y - 4f &&
+                    player.y < y + height + 4f
+                if (overlapsLever && cooldownTimer <= 0f && !isActivatedBySwitch) {
+                    isActivatedBySwitch = true
+                    triggered = true
+                    cooldownTimer = 0.65f
+                    stateTimer = 0f
+                    fireActivatedOnce(onTrapActivated)
+                } else if (isActivatedBySwitch && def.cycleSec > 0f) {
+                    stateTimer += dt
+                    if (stateTimer >= def.cycleSec) {
+                        isActivatedBySwitch = false
+                        triggered = false
+                        activationFired = false
+                        stateTimer = 0f
+                    }
+                }
+                val targetAnim = if (isActivatedBySwitch) 1f else 0f
+                animProgress += (targetAnim - animProgress) * (dt * 10f).coerceAtMost(1f)
+            }
+
+            TrapType.ACTIVATABLE_GATE -> {
+                isDeadly = false
+                val targetAnim = if (linkedActive) 1f else 0f
+                if (animProgress < targetAnim) {
+                    animProgress = (animProgress + dt * 3.8f).coerceAtMost(targetAnim)
+                } else if (animProgress > targetAnim) {
+                    animProgress = (animProgress - dt * 3.8f).coerceAtLeast(targetAnim)
+                }
+                val openSlide = def.height * 0.88f * animProgress
+                y = def.y - openSlide
+                isSolid = animProgress < 0.72f
+            }
+
+            TrapType.ACTIVATABLE_BRIDGE -> {
+                isDeadly = false
+                val targetAnim = if (linkedActive) 1f else 0f
+                if (animProgress < targetAnim) {
+                    animProgress = (animProgress + dt * 4.2f).coerceAtMost(targetAnim)
+                } else if (animProgress > targetAnim) {
+                    animProgress = (animProgress - dt * 4.2f).coerceAtLeast(targetAnim)
+                }
+                isSolid = animProgress >= 0.35f
             }
         }
     }

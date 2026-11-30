@@ -63,7 +63,8 @@ class AssetLoader(private val context: Context) {
                     oneWay = p.optBoolean("oneWay", false),
                     moveDx = p.optDouble("moveDx", 0.0).toFloat(),
                     moveDy = p.optDouble("moveDy", 0.0).toFloat(),
-                    moveSpeed = p.optDouble("moveSpeed", 0.0).toFloat()
+                    moveSpeed = p.optDouble("moveSpeed", 0.0).toFloat(),
+                    pauseSec = p.optDouble("pauseSec", 0.0).toFloat()
                 )
             )
         }
@@ -92,7 +93,9 @@ class AssetLoader(private val context: Context) {
                     cycleSec = t.optDouble("cycleSec", 0.0).toFloat(),
                     initiallyVisible = t.optBoolean("initiallyVisible", true),
                     labelFa = t.optString("labelFa", ""),
-                    visualStyle = t.optString("visualStyle", "")
+                    visualStyle = t.optString("visualStyle", ""),
+                    linkId = t.optString("linkId", ""),
+                    targetId = t.optString("targetId", "")
                 )
             )
         }

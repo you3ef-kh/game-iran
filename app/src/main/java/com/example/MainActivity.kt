@@ -124,12 +124,20 @@ class MainActivity : ComponentActivity() {
                                 onAboutClick = { viewModel.navigateTo(AppScreen.About) }
                             )
 
-                            is AppScreen.SpouseChallenge -> SpouseChallengeScreen(
-                                profile = profile,
-                                challengeProgress = progressMap[SpouseDayChallenge.CHALLENGE_LEVEL_ID],
-                                onStartChallenge = { viewModel.startSpouseDayChallenge() },
-                                onBack = { viewModel.navigateTo(AppScreen.MainMenu) }
-                            )
+                            is AppScreen.SpouseChallenge -> {
+                                if (SpouseDayChallenge.IS_ENABLED) {
+                                    SpouseChallengeScreen(
+                                        profile = profile,
+                                        challengeProgress = progressMap[SpouseDayChallenge.CHALLENGE_LEVEL_ID],
+                                        onStartChallenge = { viewModel.startSpouseDayChallenge() },
+                                        onBack = { viewModel.navigateTo(AppScreen.MainMenu) }
+                                    )
+                                } else {
+                                    LaunchedEffect(Unit) {
+                                        viewModel.navigateTo(AppScreen.MainMenu)
+                                    }
+                                }
+                            }
 
                             is AppScreen.IranMap -> IranMapScreen(
                                 allLevels = viewModel.allLevels,

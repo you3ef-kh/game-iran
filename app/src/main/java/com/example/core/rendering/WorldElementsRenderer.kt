@@ -171,6 +171,42 @@ class WorldElementsRenderer {
                 return
             }
 
+            PlatformStyle.ELEVATOR_STONE -> {
+                // Draw elevator guide rail between endpoints when moving
+                if (p.def.moveDx != 0f || p.def.moveDy != 0f) {
+                    val startCx = p.def.x + p.width * 0.5f
+                    val startCy = p.def.y + p.height * 0.5f
+                    val endCx = startCx + p.def.moveDx
+                    val endCy = startCy + p.def.moveDy
+                    strokePaint.color = Color.argb(125, 25, 45, 58)
+                    strokePaint.strokeWidth = 6f
+                    canvas.drawLine(startCx, startCy, endCx, endCy, strokePaint)
+                    strokePaint.color = Color.argb(155, 72, 202, 228)
+                    strokePaint.strokeWidth = 2f
+                    canvas.drawLine(startCx, startCy, endCx, endCy, strokePaint)
+                }
+
+                rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
+                fillPaint.color = 0xFF5D6B73.toInt()
+                canvas.drawRoundRect(rect, 7f, 7f, fillPaint)
+                rect.set(p.x, p.y, p.x + p.width, p.y + minOf(10f, p.height))
+                fillPaint.color = 0xFF9BB0BA.toInt()
+                canvas.drawRoundRect(rect, 5f, 5f, fillPaint)
+
+                // Turquoise power strip + brass corner bolts
+                fillPaint.color = 0xFF00E5FF.toInt()
+                canvas.drawRect(p.x + 12f, p.y + p.height * 0.52f, p.x + p.width - 12f, p.y + p.height * 0.52f + 4f, fillPaint)
+                fillPaint.color = 0xFFFFCA3A.toInt()
+                canvas.drawCircle(p.x + 8f, p.y + p.height * 0.5f, 3f, fillPaint)
+                canvas.drawCircle(p.x + p.width - 8f, p.y + p.height * 0.5f, 3f, fillPaint)
+
+                rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
+                strokePaint.color = 0xFF18252D.toInt()
+                strokePaint.strokeWidth = 2.2f
+                canvas.drawRoundRect(rect, 7f, 7f, strokePaint)
+                return
+            }
+
             else -> {
                 rect.set(p.x, p.y, p.x + p.width, p.y + p.height)
                 val bodyColor = when (p.style) {
@@ -242,7 +278,8 @@ class WorldElementsRenderer {
 
         // Active shimmering vertical water plume (launches Arash upward)
         if (t.animProgress > 0.05f) {
-            val jetH = (t.height + 76f) * t.animProgress
+            val basePlume = if (t.def.moveDy < -10f) -t.def.moveDy else 76f
+            val jetH = (t.height + basePlume) * t.animProgress
             val topY = t.y + t.height - 14f - jetH
             fillPaint.color = Color.argb(185, 77, 208, 225)
             rect.set(drawX + 7f, topY, drawX + t.width - 7f, t.y + t.height - 14f)
@@ -253,6 +290,204 @@ class WorldElementsRenderer {
             canvas.drawCircle(drawX + t.width * 0.5f + shimmer, topY + 6f, 10f, fillPaint)
             canvas.drawCircle(drawX + t.width * 0.35f, topY + 14f, 5f, fillPaint)
             canvas.drawCircle(drawX + t.width * 0.65f, topY + 14f, 5f, fillPaint)
+        }
+    }
+
+    fun drawInteractiveMechanic(
+        canvas: Canvas,
+        t: TrapRuntime,
+        drawX: Float,
+        region: RegionInfo,
+        theme: StageVisualTheme,
+        worldTime: Float
+    ) {
+        when (t.def.type) {
+            TrapType.SPRING_PAD -> {
+                val compress = t.animProgress * 6f
+                // Base stone mount
+                fillPaint.color = 0xFF4A3728.toInt()
+                rect.set(drawX + 4f, t.y + t.height - 8f, drawX + t.width - 4f, t.y + t.height)
+                canvas.drawRoundRect(rect, 4f, 4f, fillPaint)
+                // Coiled brass spring zig-zag
+                strokePaint.color = 0xFFFFCA3A.toInt()
+                strokePaint.strokeWidth = 2.6f
+                val midX = drawX + t.width * 0.5f
+                val padTop = t.y + compress
+                canvas.drawLine(midX - 10f, t.y + t.height - 8f, midX + 10f, (padTop + t.y + t.height) * 0.5f, strokePaint)
+                canvas.drawLine(midX + 10f, (padTop + t.y + t.height) * 0.5f, midX - 10f, padTop + 8f, strokePaint)
+                // Top emerald-gold spring cushion
+                fillPaint.color = 0xFF2A9D8F.toInt()
+                rect.set(drawX, padTop, drawX + t.width, padTop + 10f)
+                canvas.drawRoundRect(rect, 5f, 5f, fillPaint)
+                fillPaint.color = 0xFFFFD166.toInt()
+                canvas.drawRect(drawX + 6f, padTop + 2f, drawX + t.width - 6f, padTop + 5f, fillPaint)
+                strokePaint.color = 0xFF18252D.toInt()
+                strokePaint.strokeWidth = 2f
+                canvas.drawRoundRect(rect, 5f, 5f, strokePaint)
+            }
+
+            TrapType.FRAGILE_BRIDGE -> {
+                rect.set(drawX, t.y, drawX + t.width, t.y + t.height)
+                fillPaint.color = 0xFF7D5333.toInt()
+                canvas.drawRoundRect(rect, 5f, 5f, fillPaint)
+                rect.set(drawX, t.y, drawX + t.width, t.y + minOf(9f, t.height))
+                fillPaint.color = if (t.telegraphProgress > 0.1f) 0xFFE76F51.toInt() else 0xFFB07848.toInt()
+                canvas.drawRoundRect(rect, 4f, 4f, fillPaint)
+                // Always show subtle fracture lines so fragile bridges are visually distinct
+                strokePaint.color = if (t.telegraphProgress > 0.1f) 0xFFFFF8EE.toInt() else 0xFF3E2212.toInt()
+                strokePaint.strokeWidth = 2f
+                canvas.drawLine(drawX + t.width * 0.28f, t.y + 2f, drawX + t.width * 0.36f, t.y + t.height - 3f, strokePaint)
+                canvas.drawLine(drawX + t.width * 0.65f, t.y + 2f, drawX + t.width * 0.57f, t.y + t.height - 3f, strokePaint)
+                rect.set(drawX, t.y, drawX + t.width, t.y + t.height)
+                strokePaint.color = 0xFF18252D.toInt()
+                canvas.drawRoundRect(rect, 5f, 5f, strokePaint)
+            }
+
+            TrapType.WIND_UPDRAFT -> {
+                // Carved Badgir / ground vent grille at bottom
+                fillPaint.color = 0xFF8C5A36.toInt()
+                rect.set(drawX + 4f, t.y + t.height - 10f, drawX + t.width - 4f, t.y + t.height)
+                canvas.drawRoundRect(rect, 4f, 4f, fillPaint)
+                if (t.telegraphProgress > 0.05f && !t.isJetActive) {
+                    fillPaint.color = Color.argb((110 * t.telegraphProgress).toInt().coerceIn(0, 140), 255, 224, 155)
+                    canvas.drawRect(drawX + 6f, t.y + t.height - 26f, drawX + t.width - 6f, t.y + t.height - 10f, fillPaint)
+                }
+                if (t.animProgress > 0.05f) {
+                    val alphaScale = t.animProgress
+                    fillPaint.color = Color.argb((38 * alphaScale).toInt().coerceIn(0, 60), 178, 247, 239)
+                    canvas.drawRect(drawX + 2f, t.y, drawX + t.width - 2f, t.y + t.height - 10f, fillPaint)
+                    strokePaint.color = Color.argb((175 * alphaScale).toInt().coerceIn(0, 200), 235, 252, 255)
+                    strokePaint.strokeWidth = 2.2f
+                    val colH = (t.height - 14f).coerceAtLeast(30f)
+                    for (s in 0..3) {
+                        val sx = drawX + 10f + s * ((t.width - 20f) / 3f)
+                        val progress = ((worldTime * 1.45f + s * 0.27f) % 1f)
+                        val syBottom = t.y + t.height - 14f - progress * colH
+                        val syTop = (syBottom - 26f).coerceAtLeast(t.y)
+                        val sway = sin((worldTime * 6f + s).toDouble()).toFloat() * 5f
+                        canvas.drawLine(sx, syBottom, sx + sway, syTop, strokePaint)
+                    }
+                }
+            }
+
+            TrapType.WATERFALL_ZONE -> {
+                val flowAlpha = if (t.isJetActive) 150 else 48
+                fillPaint.color = Color.argb(flowAlpha, 56, 189, 212)
+                canvas.drawRect(drawX, t.y, drawX + t.width, t.y + t.height, fillPaint)
+                if (t.isJetActive) {
+                    fillPaint.color = Color.argb(175, 224, 252, 255)
+                    val streams = (t.width / 16f).toInt().coerceIn(2, 6)
+                    for (i in 0 until streams) {
+                        val sx = drawX + 8f + i * ((t.width - 16f) / streams.coerceAtLeast(1))
+                        val dropY = t.y + ((worldTime * 260f + i * 42f) % t.height.coerceAtLeast(24f))
+                        val dropH = minOf(28f, t.y + t.height - dropY)
+                        canvas.drawRect(sx, dropY, sx + 4f, dropY + dropH, fillPaint)
+                    }
+                    val mistR = 12f + sin((worldTime * 7f).toDouble()).toFloat() * 3f
+                    canvas.drawCircle(drawX + t.width * 0.5f, t.y + t.height - 4f, mistR, fillPaint)
+                }
+            }
+
+            TrapType.SWINGING_ROPE -> {
+                val anchorX = t.def.x + t.def.width * 0.5f
+                val anchorY = t.def.y
+                // Anchor ring / wooden beam mount
+                fillPaint.color = 0xFF4A2E1A.toInt()
+                canvas.drawCircle(anchorX, anchorY, 6f, fillPaint)
+                fillPaint.color = 0xFFFFCA3A.toInt()
+                canvas.drawCircle(anchorX, anchorY, 3f, fillPaint)
+                // Braided hemp rope/vine
+                strokePaint.color = if (theme == StageVisualTheme.GILAN_HYRCANIAN_FOREST || theme == StageVisualTheme.GILAN_WATERFALL_RIVER) {
+                    0xFF2D7A4E.toInt()
+                } else {
+                    0xFFC28E5C.toInt()
+                }
+                strokePaint.strokeWidth = 4.2f
+                canvas.drawLine(anchorX, anchorY, t.ropeTipX, t.ropeTipY, strokePaint)
+                // Glowing grip knot at bottom tip
+                fillPaint.color = 0xFFFFD166.toInt()
+                canvas.drawCircle(t.ropeTipX, t.ropeTipY, 7f, fillPaint)
+                strokePaint.color = 0xFF18252D.toInt()
+                strokePaint.strokeWidth = 1.8f
+                canvas.drawCircle(t.ropeTipX, t.ropeTipY, 7f, strokePaint)
+            }
+
+            TrapType.PRESSURE_PLATE -> {
+                val depress = t.animProgress * 5f
+                fillPaint.color = 0xFF4A5568.toInt()
+                canvas.drawRect(drawX, t.y + t.height - 6f, drawX + t.width, t.y + t.height, fillPaint)
+                fillPaint.color = if (t.isActivatedBySwitch) 0xFF00E5FF.toInt() else 0xFFF4A261.toInt()
+                rect.set(drawX + 4f, t.y + depress, drawX + t.width - 4f, t.y + t.height - 4f)
+                canvas.drawRoundRect(rect, 4f, 4f, fillPaint)
+                strokePaint.color = 0xFF18252D.toInt()
+                strokePaint.strokeWidth = 1.8f
+                canvas.drawRoundRect(rect, 4f, 4f, strokePaint)
+            }
+
+            TrapType.LEVER_SWITCH -> {
+                val baseCx = drawX + t.width * 0.5f
+                val baseY = t.y + t.height
+                // Stone switch pedestal
+                fillPaint.color = 0xFF5C6B73.toInt()
+                rect.set(drawX + 4f, baseY - 12f, drawX + t.width - 4f, baseY)
+                canvas.drawRoundRect(rect, 4f, 4f, fillPaint)
+                // Tilting brass lever arm
+                val tiltDeg = -32f + t.animProgress * 64f
+                val rad = tiltDeg * Math.PI / 180.0
+                val tipX = baseCx + (sin(rad) * 26f).toFloat()
+                val tipY = baseY - 10f - (kotlin.math.cos(rad) * 26f).toFloat()
+                strokePaint.color = 0xFF2B2D42.toInt()
+                strokePaint.strokeWidth = 4.5f
+                canvas.drawLine(baseCx, baseY - 10f, tipX, tipY, strokePaint)
+                fillPaint.color = if (t.isActivatedBySwitch) 0xFF00E5FF.toInt() else 0xFFE63946.toInt()
+                canvas.drawCircle(tipX, tipY, 6.5f, fillPaint)
+                strokePaint.color = 0xFFFFF8EE.toInt()
+                strokePaint.strokeWidth = 1.5f
+                canvas.drawCircle(tipX, tipY, 6.5f, strokePaint)
+            }
+
+            TrapType.ACTIVATABLE_GATE -> {
+                // Arch lintel housing at top of gate's rest position
+                fillPaint.color = 0xFF37474F.toInt()
+                canvas.drawRect(drawX - 4f, t.def.y - 10f, drawX + t.width + 4f, t.def.y, fillPaint)
+                // Moving stone/iron portcullis gate slab
+                rect.set(drawX, t.y, drawX + t.width, t.y + t.height)
+                fillPaint.color = if (t.linkedActive) 0xFF264653.toInt() else 0xFF4A3728.toInt()
+                canvas.drawRoundRect(rect, 5f, 5f, fillPaint)
+                // Glowing turquoise seal rune
+                fillPaint.color = if (t.linkedActive) 0xFF00E5FF.toInt() else 0xFFF4A261.toInt()
+                canvas.drawRect(drawX + t.width * 0.35f, t.y + 8f, drawX + t.width * 0.65f, t.y + t.height - 8f, fillPaint)
+                strokePaint.color = 0xFF18252D.toInt()
+                strokePaint.strokeWidth = 2.2f
+                canvas.drawRoundRect(rect, 5f, 5f, strokePaint)
+            }
+
+            TrapType.ACTIVATABLE_BRIDGE -> {
+                // Anchor sockets on left and right
+                fillPaint.color = 0xFF4A5568.toInt()
+                canvas.drawRect(drawX - 4f, t.y - 4f, drawX + 8f, t.y + t.height + 4f, fillPaint)
+                canvas.drawRect(drawX + t.width - 8f, t.y - 4f, drawX + t.width + 4f, t.y + t.height + 4f, fillPaint)
+
+                if (t.animProgress > 0.05f) {
+                    val spanW = t.width * t.animProgress
+                    rect.set(drawX, t.y, drawX + spanW, t.y + t.height)
+                    fillPaint.color = region.palette.platformBodyColor
+                    canvas.drawRoundRect(rect, 6f, 6f, fillPaint)
+                    fillPaint.color = 0xFF00E5FF.toInt()
+                    canvas.drawRect(drawX + 4f, t.y + 2f, drawX + spanW - 4f, t.y + 7f, fillPaint)
+                    strokePaint.color = 0xFF18252D.toInt()
+                    strokePaint.strokeWidth = 2f
+                    canvas.drawRoundRect(rect, 6f, 6f, strokePaint)
+                } else {
+                    // Subtle ghostly outline showing where the activated bridge will extend
+                    strokePaint.color = Color.argb(110, 0, 229, 255)
+                    strokePaint.strokeWidth = 1.8f
+                    rect.set(drawX + 8f, t.y + 3f, drawX + t.width - 8f, t.y + t.height - 3f)
+                    canvas.drawRoundRect(rect, 4f, 4f, strokePaint)
+                }
+            }
+
+            else -> Unit
         }
     }
 

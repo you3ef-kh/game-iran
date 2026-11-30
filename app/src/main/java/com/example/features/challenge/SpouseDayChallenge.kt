@@ -14,11 +14,12 @@ import com.example.features.levels.TrapType
 import com.example.features.regions.RegionId
 
 /**
- * Self-contained Spouse's Day seasonal challenge for version 1.0.0.
- * Automatically active in this release with no user toggle; designed cleanly for manual removal
- * in a subsequent version if desired.
+ * Self-contained Spouse's Day seasonal challenge.
+ * Disabled in normal gameplay via IS_ENABLED = false while keeping its definition,
+ * screens, assets, reward IDs, and saved player progress intact for future reactivation.
  */
 object SpouseDayChallenge {
+    const val IS_ENABLED = false
     const val CHALLENGE_ID = "spouse_day_challenge"
     const val CHALLENGE_LEVEL_ID = "spouse_day_special"
     const val TITLE_FA = "چالش روز همسر"

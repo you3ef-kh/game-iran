@@ -7,31 +7,37 @@
     "difficulty": "EASY",
     "background": "kerman",
     "visualTheme": "KERMAN_ARG_BAM",
-    "worldWidth": 1180,
-    "worldHeight": 540,
+    "worldWidth": 1860,
+    "worldHeight": 640,
     "spawnX": 48,
-    "spawnY": 376,
+    "spawnY": 476,
     "hasDash": false,
-    "parTimeSec": 22,
-    "specialMechanicFa": "حصارهای خشتی بم و پل‌های فروریز",
-    "hintFa": "از فراز حصارهای خشتی ارگ بم عبور کن؛ طاق خشتی میانی پس از لمس فرومی‌ریزد!",
+    "parTimeSec": 36,
+    "specialMechanicFa": "حصارهای خشتی بم، سکوی فنری دیده‌بانی و پل شکننده",
+    "hintFa": "از فراز برج‌های خشتی ارگ بم عبور کن؛ سکوی فنری راه میان‌بر روی بارو را باز می‌کند!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 280, "height": 110, "style": "DESERT_BRICK" },
-      { "id": "p2", "x": 345, "y": 380, "width": 175, "height": 160, "style": "DESERT_BRICK" },
-      { "id": "p3", "x": 755, "y": 375, "width": 425, "height": 165, "style": "DESERT_BRICK" }
+      { "id": "p1", "x": 0, "y": 530, "width": 290, "height": 110, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 355, "y": 480, "width": 220, "height": 160, "style": "DESERT_BRICK" },
+      { "id": "p3_upper", "x": 585, "y": 310, "width": 230, "height": 24, "style": "DESERT_BRICK", "oneWay": true },
+      { "id": "p4_mid", "x": 850, "y": 465, "width": 310, "height": 175, "style": "DESERT_BRICK" },
+      { "id": "p5_end", "x": 1410, "y": 420, "width": 450, "height": 220, "style": "DESERT_BRICK" }
     ],
     "traps": [
-      { "id": "t1", "type": "FALLING_PLATFORM", "x": 585, "y": 360, "width": 115, "height": 24, "delaySec": 0.3 }
+      { "id": "t_spring", "type": "SPRING_PAD", "x": 495, "y": 460, "width": 56, "height": 20, "moveDy": -820 },
+      { "id": "t_fall", "type": "FALLING_PLATFORM", "x": 640, "y": 460, "width": 135, "height": 24, "delaySec": 0.36 },
+      { "id": "t_frag", "type": "FRAGILE_BRIDGE", "x": 1215, "y": 445, "width": 135, "height": 22, "delaySec": 0.42, "cycleSec": 1.8 },
+      { "id": "t_spike", "type": "HIDDEN_SPIKE", "x": 1575, "y": 392, "width": 46, "height": 28, "triggerX": 1555, "triggerY": 400, "triggerRadius": 90, "delaySec": 0.28 }
     ],
     "checkpoints": [
-      { "id": "cp1", "x": 800, "y": 375 }
+      { "id": "cp1", "x": 900, "y": 465 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 430, "y": 325, "kind": "PISTACHIO" },
-      { "id": "c2", "x": 642, "y": 308, "kind": "PISTACHIO" },
-      { "id": "c3", "x": 965, "y": 320, "kind": "GEM" }
+      { "id": "c1", "x": 430, "y": 425, "kind": "PISTACHIO" },
+      { "id": "c2", "x": 700, "y": 255, "kind": "PISTACHIO" },
+      { "id": "c3", "x": 1280, "y": 385, "kind": "GEM" },
+      { "id": "c4", "x": 1598, "y": 335, "kind": "PISTACHIO" }
     ],
-    "exit": { "x": 1090, "y": 303, "width": 48, "height": 72 }
+    "exit": { "x": 1760, "y": 348, "width": 48, "height": 72 }
   },
   {
     "levelId": "kerman_02",
@@ -41,32 +47,38 @@
     "difficulty": "MEDIUM",
     "background": "kerman",
     "visualTheme": "KERMAN_ARG_RAYEN",
-    "worldWidth": 1280,
-    "worldHeight": 540,
+    "worldWidth": 2160,
+    "worldHeight": 820,
     "spawnX": 48,
-    "spawnY": 376,
+    "spawnY": 636,
     "hasDash": false,
-    "parTimeSec": 25,
-    "specialMechanicFa": "برج‌های خشتی متحرک و تیغ پنهان",
-    "hintFa": "مراقب دیوارهای خشتی بالارونده و برق تیغ‌ها روی برج دوم باش!",
+    "parTimeSec": 44,
+    "specialMechanicFa": "برج‌های خشتی ارگ راین، آسانسور قلعه و اهرم دروازه",
+    "hintFa": "از دیوارهای خشتی بالا رونده رد شو، با آسانسور به حیاط بالای ارگ برو و اهرم دروازه را بکش!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 300, "height": 110, "style": "DESERT_BRICK" },
-      { "id": "p2", "x": 380, "y": 385, "width": 340, "height": 155, "style": "DESERT_BRICK" },
-      { "id": "p3", "x": 800, "y": 340, "width": 480, "height": 200, "style": "DESERT_BRICK" }
+      { "id": "p1", "x": 0, "y": 690, "width": 300, "height": 130, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 380, "y": 640, "width": 360, "height": 180, "style": "DESERT_BRICK" },
+      { "id": "p3_elev", "x": 815, "y": 640, "width": 135, "height": 26, "style": "ELEVATOR_STONE", "moveDx": 0, "moveDy": -240, "moveSpeed": 1.45, "pauseSec": 0.65 },
+      { "id": "p4_mid", "x": 1025, "y": 400, "width": 445, "height": 420, "style": "DESERT_BRICK" },
+      { "id": "p5_end", "x": 1560, "y": 360, "width": 600, "height": 460, "style": "DESERT_BRICK" }
     ],
     "traps": [
-      { "id": "t1", "type": "MOVING_WALL", "x": 525, "y": 265, "width": 44, "height": 120, "moveDx": 0, "moveDy": -80, "cycleSec": 2.3, "visualStyle": "bam_wall" },
-      { "id": "t2", "type": "HIDDEN_SPIKE", "x": 955, "y": 312, "width": 48, "height": 28, "triggerX": 935, "triggerY": 318, "triggerRadius": 88, "delaySec": 0.24 }
+      { "id": "t_mwall", "type": "MOVING_WALL", "x": 540, "y": 520, "width": 44, "height": 120, "moveDx": 0, "moveDy": -82, "cycleSec": 2.3, "visualStyle": "bam_wall" },
+      { "id": "t_lever", "type": "LEVER_SWITCH", "x": 1355, "y": 356, "width": 44, "height": 44, "targetId": "rayen_gate" },
+      { "id": "t_gate", "type": "ACTIVATABLE_GATE", "x": 1685, "y": 240, "width": 36, "height": 120, "linkId": "rayen_gate" },
+      { "id": "t_spike", "type": "HIDDEN_SPIKE", "x": 1875, "y": 332, "width": 48, "height": 28, "triggerX": 1855, "triggerY": 340, "triggerRadius": 88, "delaySec": 0.24 }
     ],
     "checkpoints": [
-      { "id": "cp1", "x": 830, "y": 340 }
+      { "id": "cp1", "x": 695, "y": 640 },
+      { "id": "cp2", "x": 1075, "y": 400 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 547, "y": 210, "kind": "PISTACHIO" },
-      { "id": "c2", "x": 665, "y": 330, "kind": "GEM" },
-      { "id": "c3", "x": 1075, "y": 285, "kind": "PISTACHIO" }
+      { "id": "c1", "x": 562, "y": 465, "kind": "PISTACHIO" },
+      { "id": "c2", "x": 882, "y": 355, "kind": "GEM" },
+      { "id": "c3", "x": 1225, "y": 345, "kind": "PISTACHIO" },
+      { "id": "c4", "x": 1898, "y": 275, "kind": "GEM" }
     ],
-    "exit": { "x": 1185, "y": 268, "width": 48, "height": 72 }
+    "exit": { "x": 2060, "y": 288, "width": 48, "height": 72 }
   },
   {
     "levelId": "kerman_03",
@@ -76,34 +88,41 @@
     "difficulty": "MEDIUM",
     "background": "kerman",
     "visualTheme": "KERMAN_SHAZDEH_GARDEN",
-    "worldWidth": 1380,
-    "worldHeight": 540,
+    "worldWidth": 2560,
+    "worldHeight": 960,
     "spawnX": 48,
-    "spawnY": 376,
+    "spawnY": 776,
     "hasDash": true,
-    "parTimeSec": 26,
-    "specialMechanicFa": "فواره‌های آب باغ شازده و طبقات پلکانی",
-    "hintFa": "بر فراز فواره‌های فیروزه‌ای باغ شازده بپر تا جریان آب تو را به تراس بالاتر پرتاب کند!",
+    "parTimeSec": 52,
+    "specialMechanicFa": "تراس‌های پلکانی و فواره‌های آبشارگونه باغ شازده ماهان",
+    "hintFa": "از حوضچه‌های پایینی باغ شازده با فواره‌های فیروزه‌ای پله‌پله تا کوشک بالایی اوج بگیر!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 310, "height": 110, "style": "STONE_PILLAR" },
-      { "id": "p2", "x": 380, "y": 300, "width": 270, "height": 240, "style": "STONE_PILLAR" },
-      { "id": "p3", "x": 720, "y": 350, "width": 230, "height": 190, "style": "STONE_PILLAR" },
-      { "id": "p4", "x": 1005, "y": 215, "width": 375, "height": 325, "style": "STONE_PILLAR" }
+      { "id": "p1", "x": 0, "y": 830, "width": 325, "height": 130, "style": "STONE_PILLAR" },
+      { "id": "p2_t1", "x": 395, "y": 680, "width": 310, "height": 280, "style": "STONE_PILLAR" },
+      { "id": "p3_t2", "x": 775, "y": 540, "width": 320, "height": 420, "style": "STONE_PILLAR" },
+      { "id": "p4_t3", "x": 1165, "y": 405, "width": 340, "height": 555, "style": "STONE_PILLAR" },
+      { "id": "p5_pool", "x": 1595, "y": 455, "width": 255, "height": 505, "style": "STONE_PILLAR" },
+      { "id": "p6_kooshk", "x": 1920, "y": 265, "width": 640, "height": 695, "style": "STONE_PILLAR" }
     ],
     "traps": [
-      { "id": "t1", "type": "FOUNTAIN_JET", "x": 225, "y": 410, "width": 48, "height": 20, "cycleSec": 2.4 },
-      { "id": "t2", "type": "FOUNTAIN_JET", "x": 855, "y": 330, "width": 48, "height": 20, "cycleSec": 2.3 },
-      { "id": "t3", "type": "MOVING_OBSTACLE", "x": 1085, "y": 165, "width": 34, "height": 34, "moveDx": 110, "moveDy": 0, "cycleSec": 2.2 }
+      { "id": "t_f1", "type": "FOUNTAIN_JET", "x": 235, "y": 810, "width": 48, "height": 20, "cycleSec": 2.3, "moveDy": -135, "speed": 755 },
+      { "id": "t_f2", "type": "FOUNTAIN_JET", "x": 630, "y": 660, "width": 48, "height": 20, "cycleSec": 2.3, "moveDy": -135, "speed": 755 },
+      { "id": "t_f3", "type": "FOUNTAIN_JET", "x": 1020, "y": 520, "width": 48, "height": 20, "cycleSec": 2.3, "moveDy": -135, "speed": 755 },
+      { "id": "t_f4", "type": "FOUNTAIN_JET", "x": 1775, "y": 435, "width": 48, "height": 20, "cycleSec": 2.2, "moveDy": -150, "speed": 790 },
+      { "id": "t_obs", "type": "MOVING_OBSTACLE", "x": 2110, "y": 215, "width": 36, "height": 36, "moveDx": 155, "moveDy": 0, "cycleSec": 2.1 }
     ],
     "checkpoints": [
-      { "id": "cp1", "x": 755, "y": 350 }
+      { "id": "cp1", "x": 835, "y": 540 },
+      { "id": "cp2", "x": 1650, "y": 455 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 249, "y": 255, "kind": "NARCISSUS" },
-      { "id": "c2", "x": 515, "y": 245, "kind": "GEM" },
-      { "id": "c3", "x": 879, "y": 175, "kind": "GEM" }
+      { "id": "c1", "x": 259, "y": 670, "kind": "NARCISSUS" },
+      { "id": "c2", "x": 654, "y": 520, "kind": "GEM" },
+      { "id": "c3", "x": 1044, "y": 380, "kind": "NARCISSUS" },
+      { "id": "c4", "x": 1799, "y": 270, "kind": "GEM" },
+      { "id": "c5", "x": 2188, "y": 155, "kind": "GEM" }
     ],
-    "exit": { "x": 1290, "y": 143, "width": 48, "height": 72 }
+    "exit": { "x": 2445, "y": 193, "width": 48, "height": 72 }
   },
   {
     "levelId": "kerman_04",
@@ -113,37 +132,43 @@
     "difficulty": "HARD",
     "background": "kerman",
     "visualTheme": "KERMAN_KALUTS",
-    "worldWidth": 1420,
-    "worldHeight": 540,
+    "worldWidth": 2760,
+    "worldHeight": 840,
     "spawnX": 48,
-    "spawnY": 376,
+    "spawnY": 656,
     "hasDash": true,
-    "parTimeSec": 29,
-    "specialMechanicFa": "طوفان شن کویر لوت و صخره‌های ناپایدار",
-    "hintFa": "هنگام وزش طوفان شن، قبل از پرش روی صخره‌های ناپایدار با Dash تعادل خودت را حفظ کن!",
+    "parTimeSec": 54,
+    "specialMechanicFa": "طوفان شن کویر لوت، بادهای صعودی دره کلوت و صخره‌های ناپایدار",
+    "hintFa": "هنگام طوفان شن با صبر روی صخره‌های ناپدیدشونده بپر و از جریان باد دره کلوت برای صعود استفاده کن!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 265, "height": 110, "style": "DESERT_BRICK" },
-      { "id": "p2", "x": 620, "y": 385, "width": 235, "height": 155, "style": "DESERT_BRICK" },
-      { "id": "p3", "x": 925, "y": 355, "width": 495, "height": 185, "style": "DESERT_BRICK" }
+      { "id": "p1", "x": 0, "y": 710, "width": 270, "height": 130, "style": "DESERT_BRICK" },
+      { "id": "p2", "x": 635, "y": 660, "width": 250, "height": 180, "style": "DESERT_BRICK" },
+      { "id": "p3_kalut", "x": 1015, "y": 430, "width": 310, "height": 410, "style": "DESERT_BRICK" },
+      { "id": "p4_mesa", "x": 1625, "y": 390, "width": 300, "height": 450, "style": "DESERT_BRICK" },
+      { "id": "p5_end", "x": 2030, "y": 350, "width": 730, "height": 490, "style": "DESERT_BRICK" }
     ],
     "traps": [
-      { "id": "t1", "type": "DISAPPEARING_GROUND", "x": 330, "y": 405, "width": 100, "height": 24, "cycleSec": 2.8 },
-      { "id": "t2", "type": "DISAPPEARING_GROUND", "x": 470, "y": 395, "width": 100, "height": 24, "cycleSec": 2.8 },
-      { "id": "t3", "type": "TRIGGERED_TRAP", "x": 1095, "y": 327, "width": 48, "height": 28, "triggerX": 1040, "triggerY": 332, "triggerRadius": 88, "moveDx": -75, "moveDy": 0, "speed": 245, "delaySec": 0.2 },
-      { "id": "t4", "type": "HIDDEN_SPIKE", "x": 1220, "y": 327, "width": 46, "height": 28, "triggerX": 1200, "triggerY": 332, "triggerRadius": 82, "delaySec": 0.2 }
+      { "id": "t_dis1", "type": "DISAPPEARING_GROUND", "x": 335, "y": 685, "width": 105, "height": 24, "cycleSec": 2.8 },
+      { "id": "t_dis2", "type": "DISAPPEARING_GROUND", "x": 480, "y": 670, "width": 105, "height": 24, "cycleSec": 2.8 },
+      { "id": "t_wind", "type": "WIND_UPDRAFT", "x": 900, "y": 370, "width": 100, "height": 295, "cycleSec": 3.5 },
+      { "id": "t_frag", "type": "FRAGILE_BRIDGE", "x": 1410, "y": 410, "width": 140, "height": 22, "delaySec": 0.30, "cycleSec": 1.4 },
+      { "id": "t_trig", "type": "TRIGGERED_TRAP", "x": 2270, "y": 322, "width": 48, "height": 28, "triggerX": 2205, "triggerY": 330, "triggerRadius": 88, "moveDx": -80, "moveDy": 0, "speed": 250, "delaySec": 0.18 },
+      { "id": "t_spike", "type": "HIDDEN_SPIKE", "x": 2435, "y": 322, "width": 46, "height": 28, "triggerX": 2410, "triggerY": 330, "triggerRadius": 85, "delaySec": 0.18 }
     ],
     "environmentEvents": [
-      { "type": "SAND_STORM", "forceX": -135, "periodSec": 4.5, "activeDurationSec": 1.6 }
+      { "type": "SAND_STORM", "forceX": -130, "periodSec": 4.6, "activeDurationSec": 1.5 }
     ],
     "checkpoints": [
-      { "id": "cp1", "x": 660, "y": 385 }
+      { "id": "cp1", "x": 680, "y": 660 },
+      { "id": "cp2", "x": 1680, "y": 390 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 380, "y": 345, "kind": "PISTACHIO" },
-      { "id": "c2", "x": 740, "y": 330, "kind": "GEM" },
-      { "id": "c3", "x": 1120, "y": 270, "kind": "GEM" }
+      { "id": "c1", "x": 388, "y": 625, "kind": "PISTACHIO" },
+      { "id": "c2", "x": 950, "y": 495, "kind": "GEM" },
+      { "id": "c3", "x": 1480, "y": 350, "kind": "PISTACHIO" },
+      { "id": "c4", "x": 2295, "y": 265, "kind": "GEM" }
     ],
-    "exit": { "x": 1330, "y": 283, "width": 48, "height": 72 }
+    "exit": { "x": 2655, "y": 278, "width": 48, "height": 72 }
   },
   {
     "levelId": "kerman_05",
@@ -153,33 +178,41 @@
     "difficulty": "HARD",
     "background": "kerman",
     "visualTheme": "KERMAN_MEYMAND",
-    "worldWidth": 1440,
-    "worldHeight": 540,
+    "worldWidth": 2800,
+    "worldHeight": 900,
     "spawnX": 48,
-    "spawnY": 376,
+    "spawnY": 726,
     "hasDash": true,
-    "parTimeSec": 30,
-    "specialMechanicFa": "غارهای صخره‌ای، ریزش سنگ و سکوی مخفی",
-    "hintFa": "مراقب ریزش سنگ سقف غار و دروازه قلابی طبقه پایین باش؛ مسیر واقعی از بالای غار می‌گذرد!",
+    "parTimeSec": 56,
+    "specialMechanicFa": "غارهای چندطبقه میمند، صفحه فشار دروازه سنگی، ریزش سنگ و سکوی مخفی",
+    "hintFa": "از غارهای دست‌کند میمند با آسانسور سنگی بالا برو، صفحه فشار غار را فعال کن و مراقب دروازه قلابی باش!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 270, "height": 110, "style": "STONE_PILLAR" },
-      { "id": "p2", "x": 350, "y": 385, "width": 265, "height": 155, "style": "STONE_PILLAR" },
-      { "id": "p3", "x": 685, "y": 335, "width": 210, "height": 205, "style": "STONE_PILLAR" },
-      { "id": "p4", "x": 1165, "y": 255, "width": 275, "height": 285, "style": "STONE_PILLAR" }
+      { "id": "p1", "x": 0, "y": 780, "width": 275, "height": 120, "style": "STONE_PILLAR" },
+      { "id": "p2", "x": 355, "y": 730, "width": 270, "height": 170, "style": "STONE_PILLAR" },
+      { "id": "p3_cave1", "x": 700, "y": 675, "width": 265, "height": 225, "style": "STONE_PILLAR" },
+      { "id": "p4_elev", "x": 1035, "y": 675, "width": 135, "height": 26, "style": "ELEVATOR_STONE", "moveDx": 0, "moveDy": -275, "moveSpeed": 1.5, "pauseSec": 0.7 },
+      { "id": "p5_cave2", "x": 1245, "y": 400, "width": 360, "height": 500, "style": "STONE_PILLAR" },
+      { "id": "p6_bridge", "x": 1875, "y": 370, "width": 270, "height": 530, "style": "STONE_PILLAR" },
+      { "id": "p7_end", "x": 2415, "y": 285, "width": 385, "height": 615, "style": "STONE_PILLAR" }
     ],
     "traps": [
-      { "id": "t1", "type": "FALLING_CEILING", "x": 450, "y": 145, "width": 66, "height": 68, "triggerX": 430, "triggerY": 360, "triggerRadius": 95, "moveDy": 172, "delaySec": 0.2 },
-      { "id": "t2", "type": "FAKE_EXIT", "x": 810, "y": 263, "width": 48, "height": 72, "labelFa": "این غار بن‌بست بود!" },
-      { "id": "t3", "type": "INVISIBLE_PLATFORM", "x": 965, "y": 285, "width": 135, "height": 22 }
+      { "id": "t_ceil", "type": "FALLING_CEILING", "x": 455, "y": 480, "width": 68, "height": 68, "triggerX": 435, "triggerY": 695, "triggerRadius": 95, "moveDy": 182, "delaySec": 0.22 },
+      { "id": "t_fake", "type": "FAKE_EXIT", "x": 865, "y": 603, "width": 48, "height": 72, "labelFa": "این غار بن‌بست بود!" },
+      { "id": "t_plate", "type": "PRESSURE_PLATE", "x": 1465, "y": 386, "width": 64, "height": 14, "targetId": "meymand_gate" },
+      { "id": "t_frag", "type": "FRAGILE_BRIDGE", "x": 1675, "y": 385, "width": 135, "height": 22, "delaySec": 0.30, "cycleSec": 1.4 },
+      { "id": "t_gate", "type": "ACTIVATABLE_GATE", "x": 2005, "y": 250, "width": 36, "height": 120, "linkId": "meymand_gate" },
+      { "id": "t_inv", "type": "INVISIBLE_PLATFORM", "x": 2215, "y": 315, "width": 135, "height": 22 }
     ],
     "checkpoints": [
-      { "id": "cp1", "x": 725, "y": 335 }
+      { "id": "cp1", "x": 745, "y": 675 },
+      { "id": "cp2", "x": 1300, "y": 400 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 482, "y": 325, "kind": "PISTACHIO" },
-      { "id": "c2", "x": 1030, "y": 230, "kind": "GEM" },
-      { "id": "c3", "x": 1245, "y": 198, "kind": "GEM" }
+      { "id": "c1", "x": 490, "y": 670, "kind": "PISTACHIO" },
+      { "id": "c2", "x": 1102, "y": 350, "kind": "GEM" },
+      { "id": "c3", "x": 1742, "y": 325, "kind": "PISTACHIO" },
+      { "id": "c4", "x": 2280, "y": 260, "kind": "GEM" }
     ],
-    "exit": { "x": 1345, "y": 183, "width": 48, "height": 72 }
+    "exit": { "x": 2690, "y": 213, "width": 48, "height": 72 }
   }
 ]

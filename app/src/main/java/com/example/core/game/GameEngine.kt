@@ -8,6 +8,7 @@ import com.example.core.physics.PhysicsSystem
 import com.example.core.rendering.GameRenderer
 import com.example.core.rendering.Particle
 import com.example.features.levels.LevelDefinition
+import com.example.features.levels.TrapType
 import com.example.features.obstacles.CollectibleRuntime
 import com.example.features.obstacles.PlatformRuntime
 import com.example.features.player.CharacterGender
@@ -60,6 +61,10 @@ class GameEngine(
     private val soundEngine: SoundEngine,
     private val listener: GameSessionListener
 ) {
+    companion object {
+        const val VIEWPORT_WORLD_HEIGHT = 540f
+    }
+
     private val physics = PhysicsSystem()
     private val collision = CollisionSystem()
     private val renderer by lazy { GameRenderer() }
@@ -95,12 +100,18 @@ class GameEngine(
     private var deathsInRun: Int = 0
     private var gemsCollected: Int = 0
     private var cameraX: Float = 0f
+    private var cameraY: Float = 0f
+    private var cameraLookAheadX: Float = 0f
+    private var cameraLookAheadY: Float = 0f
+    private var lastViewWidth: Int = 1280
+    private var lastViewHeight: Int = 720
     private var cameraShake: Float = 0f
     private var activeWindForceX: Float = 0f
     private var activeWaterCurrentActive: Boolean = false
     private var activeSandstormActive: Boolean = false
     private var activeEnvLabelFa: String = ""
     private var fountainSoundCooldown: Float = 0f
+    private var windSoundCooldown: Float = 0f
 
     private val _hudState = MutableStateFlow(HudSnapshot())
     val hudState: StateFlow<HudSnapshot> = _hudState.asStateFlow()
@@ -212,21 +223,39 @@ class GameEngine(
 
         deathAnimTimer = 0f
         cameraShake = 0f
-        cameraX = (spawnX - 240f).coerceAtLeast(0f)
+        snapCameraToSpawnLocked(lvl, spawnX, spawnY)
         activeWindForceX = 0f
         activeWaterCurrentActive = false
         activeSandstormActive = false
         activeEnvLabelFa = ""
         fountainSoundCooldown = 0f
+        windSoundCooldown = 0f
         phase = EnginePhase.PLAYING
         respawnEpoch++
         // Guarantee completely stationary player with zero carried touches or buffered jumps
         input.clearAll()
     }
 
+    private fun snapCameraToSpawnLocked(lvl: LevelDefinition, spawnX: Float, spawnY: Float) {
+        val effW = lastViewWidth.coerceAtLeast(640)
+        val effH = lastViewHeight.coerceAtLeast(360)
+        val scale = effH.toFloat() / VIEWPORT_WORLD_HEIGHT
+        val viewWorldW = (effW.toFloat() / scale).coerceAtLeast(320f)
+        val maxCamX = (lvl.worldWidth - viewWorldW).coerceAtLeast(0f)
+        val maxCamY = (lvl.worldHeight - VIEWPORT_WORLD_HEIGHT).coerceAtLeast(0f)
+        cameraLookAheadX = 0f
+        cameraLookAheadY = 0f
+        cameraX = (spawnX + player.width * 0.5f - viewWorldW * 0.38f).coerceIn(0f, maxCamX)
+        cameraY = (spawnY + player.height * 0.5f - VIEWPORT_WORLD_HEIGHT * 0.62f).coerceIn(0f, maxCamY)
+    }
+
     fun update(dt: Float, viewWidth: Int, viewHeight: Int) {
         synchronized(lock) {
             val lvl = currentLevel ?: return
+            if (viewWidth > 0 && viewHeight > 0) {
+                lastViewWidth = viewWidth
+                lastViewHeight = viewHeight
+            }
             val clampedDt = dt.coerceIn(0.001f, 0.033f)
             worldTime += clampedDt
 
@@ -264,6 +293,9 @@ class GameEngine(
             if (fountainSoundCooldown > 0f) {
                 fountainSoundCooldown = (fountainSoundCooldown - clampedDt).coerceAtLeast(0f)
             }
+            if (windSoundCooldown > 0f) {
+                windSoundCooldown = (windSoundCooldown - clampedDt).coerceAtLeast(0f)
+            }
 
             // 1. Environment events (Yazd wind gusts, Kerman Shahdad sandstorms, Khuzestan/Hormozgan water currents)
             activeWindForceX = 0f
@@ -299,34 +331,70 @@ class GameEngine(
             for (c in collectibles) c.update(clampedDt)
 
             val riding = player.ridingPlatform
-            if (player.isGrounded && riding != null) {
+            if (player.isGrounded && riding != null && player.attachedRopeId == null) {
                 player.x += riding.deltaX
                 player.y += riding.deltaY
             }
 
-            // 3. Step player physics (supports Coyote Time, Jump Buffer, Air Jump Boost, Backflip)
+            // 3. Step player physics (or handle swinging rope hang/release)
             val prevX = player.x
             val prevY = player.y
-            val physEvents = physics.stepPreCollision(
-                player = player,
-                input = input,
-                dt = clampedDt,
-                allowDash = lvl.hasDash,
-                windForceX = activeWindForceX,
-                difficulty = lvl.difficulty,
-                allowAirBoost = true
-            )
-            if (physEvents.jumped) {
-                soundEngine.playJump()
-                spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height, 6, 0xFFFFF8EE.toInt())
+            var justReleasedRope = false
+            if (player.attachedRopeId != null) {
+                val activeRope = traps.find { it.def.id == player.attachedRopeId && it.def.type == TrapType.SWINGING_ROPE }
+                if (activeRope == null) {
+                    player.attachedRopeId = null
+                } else {
+                    player.ropeCooldownTimer = (player.ropeCooldownTimer - clampedDt).coerceAtLeast(0f)
+                    player.isGrounded = false
+                    player.canAirBoost = true
+                    player.airBoostUsed = false
+                    player.isBackflipping = false
+                    player.backflipAngleDeg = 0f
+                    if (input.consumeJumpJustPressed()) {
+                        val len = activeRope.def.height.coerceAtLeast(60f)
+                        val swingVx = cos(activeRope.currentRopeAngleRad.toDouble()).toFloat() * len * activeRope.ropeAngularVelRad
+                        val dir = when {
+                            input.rightHeld && !input.leftHeld -> 1f
+                            input.leftHeld && !input.rightHeld -> -1f
+                            swingVx >= 0f -> 1f
+                            else -> -1f
+                        }
+                        player.attachedRopeId = null
+                        player.ropeCooldownTimer = 0.36f
+                        player.facingRight = dir > 0f
+                        player.vx = (swingVx * 0.72f + dir * 245f).coerceIn(-390f, 390f)
+                        player.vy = -565f
+                        player.envLaunchNoCut = true
+                        justReleasedRope = true
+                        soundEngine.playJump()
+                        spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height * 0.5f, 8, 0xFFFFF8EE.toInt())
+                    }
+                }
             }
-            if (physEvents.airBoosted) {
-                soundEngine.playAirBoost()
-                spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height * 0.8f, 10, 0xFF4DD0E1.toInt())
-            }
-            if (physEvents.dashed) {
-                soundEngine.playDash()
-                spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height * 0.5f, 10, 0xFF00E5FF.toInt())
+
+            if (player.attachedRopeId == null && !justReleasedRope) {
+                val physEvents = physics.stepPreCollision(
+                    player = player,
+                    input = input,
+                    dt = clampedDt,
+                    allowDash = lvl.hasDash,
+                    windForceX = activeWindForceX,
+                    difficulty = lvl.difficulty,
+                    allowAirBoost = true
+                )
+                if (physEvents.jumped) {
+                    soundEngine.playJump()
+                    spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height, 6, 0xFFFFF8EE.toInt())
+                }
+                if (physEvents.airBoosted) {
+                    soundEngine.playAirBoost()
+                    spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height * 0.8f, 10, 0xFF4DD0E1.toInt())
+                }
+                if (physEvents.dashed) {
+                    soundEngine.playDash()
+                    spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height * 0.5f, 10, 0xFF00E5FF.toInt())
+                }
             }
 
             // 4. Resolve collisions (always uses unrotated player hitbox)
@@ -354,7 +422,8 @@ class GameEngine(
                 }
             }
 
-            // 6. Update traps & exit reactions (strict one-shot callbacks for telegraph/activation/impact)
+            // 6. Update traps, sync switch-to-gate/bridge links, and update rope attach position
+            syncSwitchTargetsLocked()
             for (t in traps) {
                 t.update(
                     dt = clampedDt,
@@ -364,8 +433,21 @@ class GameEngine(
                         soundEngine.playTrapTelegraph()
                     },
                     onTrapActivated = {
-                        soundEngine.playTrapActivate()
-                        cameraShake = maxOf(cameraShake, 2.2f)
+                        when (t.def.type) {
+                            TrapType.PRESSURE_PLATE,
+                            TrapType.LEVER_SWITCH -> {
+                                soundEngine.playSwitchToggle()
+                                spawnDustBurst(t.x + t.width * 0.5f, t.y + t.height * 0.4f, 12, 0xFF00E5FF.toInt())
+                            }
+                            TrapType.FRAGILE_BRIDGE -> {
+                                soundEngine.playBridgeCrack()
+                                spawnDustBurst(t.x + t.width * 0.5f, t.y + t.height * 0.5f, 10, 0xFFD99B66.toInt())
+                            }
+                            else -> {
+                                soundEngine.playTrapActivate()
+                                cameraShake = maxOf(cameraShake, 2.2f)
+                            }
+                        }
                     },
                     onImpact = {
                         soundEngine.playStoneImpact()
@@ -374,8 +456,39 @@ class GameEngine(
                     }
                 )
             }
+            syncSwitchTargetsLocked()
             activeExit.update(clampedDt, player) {
                 soundEngine.playTrapActivate()
+            }
+
+            // Latch onto nearby swinging rope or keep player synced to active rope tip
+            if (player.attachedRopeId == null && outcome.nearbyRope != null) {
+                player.attachedRopeId = outcome.nearbyRope.def.id
+                player.isGrounded = false
+                player.canAirBoost = true
+                player.airBoostUsed = false
+                player.isBackflipping = false
+                player.backflipAngleDeg = 0f
+                input.consumeJumpJustPressed()
+            }
+            val currentRopeId = player.attachedRopeId
+            if (currentRopeId != null) {
+                val rope = traps.find { it.def.id == currentRopeId && it.def.type == TrapType.SWINGING_ROPE }
+                if (rope != null) {
+                    player.x = rope.ropeTipX - player.width * 0.5f
+                    player.y = rope.ropeTipY - player.height * 0.35f
+                    player.vx = 0f
+                    player.vy = 0f
+                    if (input.rightHeld && !input.leftHeld) {
+                        player.facingRight = true
+                    } else if (input.leftHeld && !input.rightHeld) {
+                        player.facingRight = false
+                    } else if (kotlin.math.abs(rope.ropeAngularVelRad) > 0.05f) {
+                        player.facingRight = rope.ropeAngularVelRad > 0f
+                    }
+                } else {
+                    player.attachedRopeId = null
+                }
             }
 
             // 7. Post-collision animation & landing sound
@@ -387,17 +500,64 @@ class GameEngine(
 
             // 7b. Bagh-e Shazdeh / Water Fountain Jet vertical launch
             if (outcome.launchedByFountain) {
-                if (player.vy > -650f) {
-                    player.vy = -685f
+                val targetVy = outcome.fountainLaunchVy
+                if (player.vy > targetVy + 35f) {
+                    player.vy = targetVy
                     player.isGrounded = false
                     player.canAirBoost = true
                     player.airBoostUsed = false
                     player.coyoteTimer = 0f
+                    player.envLaunchNoCut = true
                 }
                 if (fountainSoundCooldown <= 0f) {
                     fountainSoundCooldown = 0.28f
                     soundEngine.playFountainBoost()
                     spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height, 10, 0xFF4DD0E1.toInt())
+                }
+            }
+
+            // 7c. Spring Pad bounce launch
+            val spring = outcome.bouncedOnSpring
+            if (spring != null && spring.cooldownTimer <= 0f) {
+                val launchVy = if (spring.def.moveDy < -100f) spring.def.moveDy else -820f
+                player.vy = launchVy
+                player.isGrounded = false
+                player.coyoteTimer = 0f
+                player.canAirBoost = true
+                player.airBoostUsed = false
+                player.envLaunchNoCut = true
+                spring.cooldownTimer = 0.16f
+                spring.animProgress = 1f
+                soundEngine.playSpringBounce()
+                spawnDustBurst(spring.x + spring.width * 0.5f, spring.y, 12, 0xFFFFCA3A.toInt())
+            }
+
+            // 7d. Wind Updraft (Badgir / thermal lift)
+            val updraft = outcome.activeUpdraft
+            if (updraft != null && player.attachedRopeId == null) {
+                val liftStrength = if (updraft.def.moveDy < -10f) -updraft.def.moveDy else 2250f
+                val maxUpSpeed = if (updraft.def.speed > 200f) updraft.def.speed else 410f
+                player.vy = (player.vy - liftStrength * clampedDt).coerceIn(-maxUpSpeed, 180f)
+                if (updraft.def.moveDx != 0f) {
+                    player.vx = (player.vx + updraft.def.moveDx * clampedDt).coerceIn(-360f, 360f)
+                }
+                player.isGrounded = false
+                player.canAirBoost = true
+                player.airBoostUsed = false
+                player.envLaunchNoCut = true
+                if (windSoundCooldown <= 0f) {
+                    windSoundCooldown = 0.55f
+                    soundEngine.playWindGust()
+                }
+            }
+
+            // 7e. Waterfall Zone cascade push
+            val waterfall = outcome.activeWaterfall
+            if (waterfall != null && player.attachedRopeId == null) {
+                val pushY = if (waterfall.def.moveDy != 0f) waterfall.def.moveDy else 300f
+                player.vy = (player.vy + pushY * clampedDt).coerceAtMost(PhysicsSystem.MAX_FALL_SPEED)
+                if (waterfall.def.moveDx != 0f) {
+                    player.vx = (player.vx + waterfall.def.moveDx * clampedDt).coerceIn(-340f, 340f)
                 }
             }
 
@@ -439,16 +599,89 @@ class GameEngine(
                 return
             }
 
-            // 11. Smooth camera horizontal follow
-            if (viewHeight > 0) {
-                val scale = viewHeight.toFloat() / lvl.worldHeight
-                val viewWorldW = viewWidth.toFloat() / scale
-                val targetCamX = (player.x + player.width * 0.5f - viewWorldW * 0.42f)
-                    .coerceIn(0f, (lvl.worldWidth - viewWorldW).coerceAtLeast(0f))
-                cameraX += (targetCamX - cameraX) * (clampedDt * 8f).coerceAtMost(1f)
+            // 11. Hybrid Smooth Camera Follow (horizontal + vertical with dead-zones, look-ahead, and strict bounds clamping)
+            val effW = if (viewWidth > 0) viewWidth else lastViewWidth
+            val effH = if (viewHeight > 0) viewHeight else lastViewHeight
+            if (effH > 0) {
+                val scale = effH.toFloat() / VIEWPORT_WORLD_HEIGHT
+                val viewWorldW = effW.toFloat() / scale
+                val maxCamX = (lvl.worldWidth - viewWorldW).coerceAtLeast(0f)
+                val maxCamY = (lvl.worldHeight - VIEWPORT_WORLD_HEIGHT).coerceAtLeast(0f)
+
+                val playerCenterX = player.x + player.width * 0.5f
+                val playerCenterY = player.y + player.height * 0.5f
+
+                val targetLookX = when {
+                    player.vx > 45f -> 56f
+                    player.vx < -45f -> -46f
+                    else -> if (player.facingRight) 26f else -26f
+                }
+                cameraLookAheadX += (targetLookX - cameraLookAheadX) * (clampedDt * 4.5f).coerceAtMost(1f)
+
+                val relX = playerCenterX - cameraX
+                val deadLeft = viewWorldW * 0.34f
+                val deadRight = viewWorldW * 0.52f
+                val desiredCamX = when {
+                    relX > deadRight -> playerCenterX - deadRight + cameraLookAheadX * 0.45f
+                    relX < deadLeft -> playerCenterX - deadLeft + cameraLookAheadX * 0.45f
+                    else -> cameraX + cameraLookAheadX * 0.08f
+                }.coerceIn(0f, maxCamX)
+                cameraX += (desiredCamX - cameraX) * (clampedDt * 7.5f).coerceAtMost(1f)
+                cameraX = cameraX.coerceIn(0f, maxCamX)
+
+                if (maxCamY > 0.5f) {
+                    val targetLookY = when {
+                        player.vy > 220f -> 48f
+                        player.vy < -260f -> -32f
+                        else -> 0f
+                    }
+                    cameraLookAheadY += (targetLookY - cameraLookAheadY) * (clampedDt * 4.2f).coerceAtMost(1f)
+
+                    val relY = playerCenterY - cameraY
+                    val deadTop = VIEWPORT_WORLD_HEIGHT * 0.32f
+                    val deadBottom = VIEWPORT_WORLD_HEIGHT * 0.66f
+                    val desiredCamY = when {
+                        relY < deadTop -> playerCenterY - deadTop + cameraLookAheadY * 0.35f
+                        relY > deadBottom -> playerCenterY - deadBottom + cameraLookAheadY * 0.35f
+                        else -> cameraY
+                    }.coerceIn(0f, maxCamY)
+                    val yBlend = if (player.vy > 260f) 9.5f else 6.5f
+                    cameraY += (desiredCamY - cameraY) * (clampedDt * yBlend).coerceAtMost(1f)
+                    cameraY = cameraY.coerceIn(0f, maxCamY)
+                } else {
+                    cameraY = 0f
+                }
             }
 
             emitHudLocked()
+        }
+    }
+
+    private fun syncSwitchTargetsLocked() {
+        var hasSwitch = false
+        for (i in traps.indices) {
+            val t = traps[i]
+            if (t.def.type == TrapType.PRESSURE_PLATE || t.def.type == TrapType.LEVER_SWITCH) {
+                hasSwitch = true
+                break
+            }
+        }
+        if (!hasSwitch) return
+        val activeTargets = HashSet<String>(4)
+        for (i in traps.indices) {
+            val t = traps[i]
+            if ((t.def.type == TrapType.PRESSURE_PLATE || t.def.type == TrapType.LEVER_SWITCH) &&
+                t.isActivatedBySwitch &&
+                t.def.targetId.isNotEmpty()
+            ) {
+                activeTargets.add(t.def.targetId)
+            }
+        }
+        for (i in traps.indices) {
+            val t = traps[i]
+            if (t.def.type == TrapType.ACTIVATABLE_GATE || t.def.type == TrapType.ACTIVATABLE_BRIDGE) {
+                t.linkedActive = activeTargets.contains(t.effectiveLinkKey())
+            }
         }
     }
 
@@ -485,6 +718,7 @@ class GameEngine(
                 exit = activeExit,
                 particles = particles,
                 cameraX = cameraX,
+                cameraY = cameraY,
                 cameraShake = cameraShake,
                 windForceX = activeWindForceX,
                 worldTime = worldTime,
@@ -504,8 +738,17 @@ class GameEngine(
     /** Test-friendly helper to inspect current camera shake intensity */
     internal fun cameraShakeForTest(): Float = cameraShake
 
+    /** Test-friendly helper to inspect current horizontal camera position */
+    internal fun cameraXForTest(): Float = cameraX
+
+    /** Test-friendly helper to inspect current vertical camera position */
+    internal fun cameraYForTest(): Float = cameraY
+
     /** Test-friendly helper to inspect runtime platform positions */
     internal fun platformsForTest(): List<PlatformRuntime> = platforms.toList()
+
+    /** Test-friendly helper to inspect runtime trap/mechanic states */
+    internal fun trapsForTest(): List<TrapRuntime> = traps.toList()
 
     private fun spawnDustBurst(cx: Float, cy: Float, count: Int, color: Int) {
         for (i in 0 until count) {

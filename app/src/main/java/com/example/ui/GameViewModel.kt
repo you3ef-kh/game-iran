@@ -119,6 +119,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
     }
 
     fun navigateTo(screen: AppScreen) {
+        if (screen is AppScreen.SpouseChallenge && !SpouseDayChallenge.IS_ENABLED) {
+            return
+        }
         soundEngine.playClick()
         _currentScreen.value = screen
         if (screen !is AppScreen.Gameplay) {
@@ -130,16 +133,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
     }
 
     fun continueLastUnlocked() {
-        val targetId = playerProfile.value.lastUnlockedLevelId
+        val rawId = playerProfile.value.lastUnlockedLevelId
+        val targetId = if (SpouseDayChallenge.isChallengeLevel(rawId) && !SpouseDayChallenge.IS_ENABLED) {
+            allLevels.firstOrNull()?.levelId ?: return
+        } else {
+            rawId
+        }
         startLevel(targetId)
     }
 
     fun startSpouseDayChallenge() {
+        if (!SpouseDayChallenge.IS_ENABLED) return
         startLevel(SpouseDayChallenge.CHALLENGE_LEVEL_ID)
     }
 
     fun startLevel(levelId: String) {
-        val level = if (SpouseDayChallenge.isChallengeLevel(levelId)) {
+        val level = if (SpouseDayChallenge.isChallengeLevel(levelId) && SpouseDayChallenge.IS_ENABLED) {
             SpouseDayChallenge.challengeLevel
         } else {
             allLevels.find { it.levelId == levelId } ?: allLevels.firstOrNull() ?: return

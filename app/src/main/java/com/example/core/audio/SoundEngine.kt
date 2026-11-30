@@ -94,6 +94,30 @@ class SoundEngine {
         scope.launch { playSweep(startFreq = 240.0, endFreq = 860.0, durationMs = 160, volume = 0.20f) }
     }
 
+    fun playSpringBounce() {
+        if (!sfxEnabled) return
+        scope.launch { playSweep(startFreq = 220.0, endFreq = 840.0, durationMs = 140, volume = 0.24f) }
+    }
+
+    fun playSwitchToggle() {
+        if (!sfxEnabled) return
+        scope.launch {
+            playPluckedTone(440.0, 75, 0.22f)
+            delay(45)
+            playPluckedTone(660.0, 110, 0.22f)
+        }
+    }
+
+    fun playBridgeCrack() {
+        if (!sfxEnabled) return
+        scope.launch { playSweep(startFreq = 290.0, endFreq = 110.0, durationMs = 135, volume = 0.22f) }
+    }
+
+    fun playWindGust() {
+        if (!sfxEnabled) return
+        scope.launch { playSweep(startFreq = 170.0, endFreq = 310.0, durationMs = 170, volume = 0.14f) }
+    }
+
     fun playRelicDiscovery() {
         if (!sfxEnabled) return
         scope.launch {

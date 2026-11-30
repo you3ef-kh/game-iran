@@ -246,19 +246,21 @@ fun MainMenuScreen(
                             modifier = Modifier.weight(1f),
                             testTag = "menu_continue_button"
                         )
-                        PrimaryGameButton(
-                            text = if (challengeCompleted) {
-                                "${SpouseDayChallenge.TITLE_FA} ✓"
-                            } else {
-                                SpouseDayChallenge.TITLE_FA
-                            },
-                            icon = Icons.Default.Favorite,
-                            onClick = onChallengeClick,
-                            containerColor = Color(0xFFB5385A),
-                            contentColor = Color.White,
-                            modifier = Modifier.weight(1.1f),
-                            testTag = "menu_spouse_challenge_button"
-                        )
+                        if (SpouseDayChallenge.IS_ENABLED) {
+                            PrimaryGameButton(
+                                text = if (challengeCompleted) {
+                                    "${SpouseDayChallenge.TITLE_FA} ✓"
+                                } else {
+                                    SpouseDayChallenge.TITLE_FA
+                                },
+                                icon = Icons.Default.Favorite,
+                                onClick = onChallengeClick,
+                                containerColor = Color(0xFFB5385A),
+                                contentColor = Color.White,
+                                modifier = Modifier.weight(1.1f),
+                                testTag = "menu_spouse_challenge_button"
+                            )
+                        }
                     }
 
                     Row(

@@ -21,6 +21,7 @@ class PlatformRuntime(val def: PlatformDef) {
     var bendOffsetY: Float = 0f
     var playerStanding: Boolean = false
     private var phase: Float = 0f
+    private var cycleTime: Float = 0f
     private var wavePhase: Float = (def.x * 0.02f)
 
     fun update(dt: Float) {
@@ -30,8 +31,24 @@ class PlatformRuntime(val def: PlatformDef) {
         var nextY = def.y
 
         if ((def.moveDx != 0f || def.moveDy != 0f) && def.moveSpeed > 0f) {
-            phase += dt * def.moveSpeed
-            val factor = (1f - cos(phase.toDouble()).toFloat()) * 0.5f
+            val factor = if (def.pauseSec > 0f) {
+                cycleTime += dt
+                val travelTime = Math.PI.toFloat() / def.moveSpeed
+                val totalCycle = 2f * (travelTime + def.pauseSec)
+                val t = if (totalCycle > 0f) cycleTime % totalCycle else 0f
+                when {
+                    t < travelTime -> (1f - cos((t * def.moveSpeed).toDouble()).toFloat()) * 0.5f
+                    t < travelTime + def.pauseSec -> 1f
+                    t < 2f * travelTime + def.pauseSec -> {
+                        val u = t - travelTime - def.pauseSec
+                        (1f + cos((u * def.moveSpeed).toDouble()).toFloat()) * 0.5f
+                    }
+                    else -> 0f
+                }
+            } else {
+                phase += dt * def.moveSpeed
+                (1f - cos(phase.toDouble()).toFloat()) * 0.5f
+            }
             nextX += def.moveDx * factor
             nextY += def.moveDy * factor
         }
@@ -72,6 +89,7 @@ class PlatformRuntime(val def: PlatformDef) {
         bendOffsetY = 0f
         playerStanding = false
         phase = 0f
+        cycleTime = 0f
         wavePhase = (def.x * 0.02f)
     }
 }

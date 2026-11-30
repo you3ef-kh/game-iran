@@ -7,32 +7,37 @@
     "difficulty": "EASY",
     "background": "hormozgan",
     "visualTheme": "HORMOZGAN_HARBOR",
-    "worldWidth": 1180,
-    "worldHeight": 540,
+    "worldWidth": 1900,
+    "worldHeight": 580,
     "spawnX": 48,
-    "spawnY": 376,
+    "spawnY": 406,
     "hasDash": false,
-    "parTimeSec": 22,
-    "specialMechanicFa": "اسکله چوبی، قایق صیادی و تور آویزان",
-    "hintFa": "از روی اسکله و قایق موج‌سوار بپر و هنگام بالا رفتن تور صیادی از زیر آن عبور کن!",
+    "parTimeSec": 36,
+    "specialMechanicFa": "اسکله چوبی، طناب دکل لنج، قایق صیادی و تور آویزان",
+    "hintFa": "از روی اسکله و قایق موج‌سوار بپر، طناب دکل لنج را بگیر و از زیر تور صیادی عبور کن!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 285, "height": 110, "style": "WOOD_DOCK" },
-      { "id": "p2", "x": 350, "y": 405, "width": 150, "height": 26, "style": "FLOATING_RAFT" },
-      { "id": "p3", "x": 565, "y": 385, "width": 230, "height": 155, "style": "WOOD_DOCK" },
-      { "id": "p4", "x": 855, "y": 405, "width": 325, "height": 135, "style": "WOOD_DOCK" }
+      { "id": "p1", "x": 0, "y": 460, "width": 285, "height": 120, "style": "WOOD_DOCK" },
+      { "id": "p2_raft", "x": 350, "y": 435, "width": 155, "height": 26, "style": "FLOATING_RAFT" },
+      { "id": "p3_dock", "x": 570, "y": 415, "width": 250, "height": 165, "style": "WOOD_DOCK" },
+      { "id": "p4_pier", "x": 1125, "y": 420, "width": 265, "height": 160, "style": "WOOD_DOCK" },
+      { "id": "p5_end", "x": 1460, "y": 430, "width": 440, "height": 150, "style": "WOOD_DOCK" }
     ],
     "traps": [
-      { "id": "t1", "type": "MOVING_WALL", "x": 965, "y": 295, "width": 44, "height": 110, "moveDx": 0, "moveDy": -82, "cycleSec": 2.4, "visualStyle": "fishing_net" }
+      { "id": "t_rope", "type": "SWINGING_ROPE", "x": 965, "y": 225, "width": 20, "height": 145, "moveDx": 0.58, "cycleSec": 2.4 },
+      { "id": "t_net", "type": "MOVING_WALL", "x": 1605, "y": 320, "width": 44, "height": 110, "moveDx": 0, "moveDy": -82, "cycleSec": 2.4, "visualStyle": "fishing_net" }
     ],
     "checkpoints": [
-      { "id": "cp1", "x": 615, "y": 385 }
+      { "id": "cp1", "x": 620, "y": 415 },
+      { "id": "cp2", "x": 1175, "y": 420 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 425, "y": 350, "kind": "FISH_SHRIMP" },
-      { "id": "c2", "x": 685, "y": 330, "kind": "SHELL" },
-      { "id": "c3", "x": 1045, "y": 350, "kind": "GEM" }
+      { "id": "c1", "x": 425, "y": 380, "kind": "FISH_SHRIMP" },
+      { "id": "c2", "x": 695, "y": 360, "kind": "SHELL" },
+      { "id": "c3", "x": 975, "y": 355, "kind": "PEARL" },
+      { "id": "c4", "x": 1255, "y": 365, "kind": "FISH_SHRIMP" },
+      { "id": "c5", "x": 1715, "y": 370, "kind": "GEM" }
     ],
-    "exit": { "x": 1095, "y": 333, "width": 48, "height": 72 }
+    "exit": { "x": 1800, "y": 358, "width": 48, "height": 72 }
   },
   {
     "levelId": "hormozgan_02",
@@ -42,37 +47,43 @@
     "difficulty": "MEDIUM",
     "background": "hormozgan",
     "visualTheme": "HORMOZGAN_QESHM",
-    "worldWidth": 1340,
-    "worldHeight": 540,
+    "worldWidth": 2400,
+    "worldHeight": 900,
     "spawnX": 48,
-    "spawnY": 376,
+    "spawnY": 726,
     "hasDash": true,
-    "parTimeSec": 26,
-    "specialMechanicFa": "جنگل حرا و دره‌های چاهکوه قشم",
-    "hintFa": "از شاخه‌های درختان حرا روی آب به سمت صخره‌های چاهکوه بپر!",
+    "parTimeSec": 48,
+    "specialMechanicFa": "جنگل حرا، صعود در تنگه چاهکوه قشم با سکوی فنری و جریان باد",
+    "hintFa": "از شاخه‌های حرا عبور کن و با سکوی فنری و جریان باد از دیواره تنگه چاهکوه قشم بالا برو!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 265, "height": 110, "style": "CORAL_ROCK" },
-      { "id": "p2", "x": 325, "y": 380, "width": 140, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
-      { "id": "p3", "x": 525, "y": 335, "width": 145, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
-      { "id": "p4", "x": 745, "y": 390, "width": 235, "height": 150, "style": "CORAL_ROCK" },
-      { "id": "p5", "x": 1045, "y": 350, "width": 295, "height": 190, "style": "CORAL_ROCK" }
+      { "id": "p1", "x": 0, "y": 780, "width": 265, "height": 120, "style": "CORAL_ROCK" },
+      { "id": "p2_b1", "x": 330, "y": 730, "width": 145, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
+      { "id": "p3_b2", "x": 540, "y": 680, "width": 150, "height": 24, "style": "BENDING_BRANCH", "oneWay": true },
+      { "id": "p4_canyon", "x": 760, "y": 730, "width": 285, "height": 170, "style": "CORAL_ROCK" },
+      { "id": "p5_ledge", "x": 1115, "y": 540, "width": 265, "height": 360, "style": "CORAL_ROCK" },
+      { "id": "p6_rim", "x": 1510, "y": 310, "width": 295, "height": 590, "style": "CORAL_ROCK" },
+      { "id": "p7_end", "x": 1890, "y": 275, "width": 510, "height": 625, "style": "CORAL_ROCK" }
     ],
     "traps": [
-      { "id": "t1", "type": "HIDDEN_SPIKE", "x": 850, "y": 362, "width": 48, "height": 28, "triggerX": 830, "triggerY": 366, "triggerRadius": 85, "delaySec": 0.22 },
-      { "id": "t2", "type": "MOVING_OBSTACLE", "x": 1110, "y": 300, "width": 36, "height": 36, "moveDx": 0, "moveDy": -82, "cycleSec": 2.1 }
+      { "id": "t_spring", "type": "SPRING_PAD", "x": 970, "y": 710, "width": 56, "height": 20, "moveDy": -840 },
+      { "id": "t_wind", "type": "WIND_UPDRAFT", "x": 1395, "y": 250, "width": 95, "height": 295 },
+      { "id": "t_spike", "type": "HIDDEN_SPIKE", "x": 1640, "y": 282, "width": 48, "height": 28, "triggerX": 1620, "triggerY": 290, "triggerRadius": 88, "delaySec": 0.22 },
+      { "id": "t_obs", "type": "MOVING_OBSTACLE", "x": 2030, "y": 225, "width": 36, "height": 36, "moveDx": 145, "moveDy": 0, "cycleSec": 2.1 }
     ],
     "environmentEvents": [
-      { "type": "WATER_CURRENT", "forceX": 95, "periodSec": 4.8, "activeDurationSec": 1.5 }
+      { "type": "WATER_CURRENT", "forceX": 90, "periodSec": 5.0, "activeDurationSec": 1.5 }
     ],
     "checkpoints": [
-      { "id": "cp1", "x": 785, "y": 390 }
+      { "id": "cp1", "x": 805, "y": 730 },
+      { "id": "cp2", "x": 1555, "y": 310 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 395, "y": 328, "kind": "SHELL" },
-      { "id": "c2", "x": 595, "y": 282, "kind": "PEARL" },
-      { "id": "c3", "x": 1170, "y": 295, "kind": "GEM" }
+      { "id": "c1", "x": 402, "y": 675, "kind": "SHELL" },
+      { "id": "c2", "x": 615, "y": 625, "kind": "PEARL" },
+      { "id": "c3", "x": 1442, "y": 395, "kind": "PEARL" },
+      { "id": "c4", "x": 2105, "y": 170, "kind": "GEM" }
     ],
-    "exit": { "x": 1245, "y": 278, "width": 48, "height": 72 }
+    "exit": { "x": 2295, "y": 203, "width": 48, "height": 72 }
   },
   {
     "levelId": "hormozgan_03",
@@ -82,34 +93,40 @@
     "difficulty": "HARD",
     "background": "hormozgan",
     "visualTheme": "HORMOZGAN_HORMOZ",
-    "worldWidth": 1400,
-    "worldHeight": 540,
+    "worldWidth": 2600,
+    "worldHeight": 820,
     "spawnX": 48,
-    "spawnY": 376,
+    "spawnY": 636,
     "hasDash": true,
-    "parTimeSec": 28,
-    "specialMechanicFa": "صخره‌های خاک سرخ و تله سنگی جزیره",
-    "hintFa": "مراقب ریزش تخته سنگ‌های خاک سرخ جزیره هرمز و مسیرهای ناپدیدشونده باش!",
+    "parTimeSec": 52,
+    "specialMechanicFa": "صخره‌های خاک سرخ، پل شکننده، اهرم پل و ریزش سنگ سرخ",
+    "hintFa": "در ساحل سرخ هرمز از روی صخره‌های شکننده عبور کن و اهرم ساحل میانی را برای پل دره رنگین‌کمان بکش!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 270, "height": 110, "style": "RED_SOIL" },
-      { "id": "p2", "x": 605, "y": 385, "width": 255, "height": 155, "style": "RED_SOIL" },
-      { "id": "p3", "x": 925, "y": 340, "width": 475, "height": 200, "style": "RED_SOIL" }
+      { "id": "p1", "x": 0, "y": 690, "width": 270, "height": 130, "style": "RED_SOIL" },
+      { "id": "p2_cliff", "x": 635, "y": 635, "width": 310, "height": 185, "style": "RED_SOIL" },
+      { "id": "p3_valley", "x": 1030, "y": 565, "width": 350, "height": 255, "style": "RED_SOIL" },
+      { "id": "p4_ridge", "x": 1620, "y": 520, "width": 330, "height": 300, "style": "RED_SOIL" },
+      { "id": "p5_end", "x": 2035, "y": 465, "width": 565, "height": 355, "style": "RED_SOIL" }
     ],
     "traps": [
-      { "id": "t1", "type": "DISAPPEARING_GROUND", "x": 330, "y": 405, "width": 95, "height": 24, "cycleSec": 2.8 },
-      { "id": "t2", "type": "DISAPPEARING_GROUND", "x": 465, "y": 395, "width": 95, "height": 24, "cycleSec": 2.8 },
-      { "id": "t3", "type": "FALLING_CEILING", "x": 700, "y": 140, "width": 66, "height": 68, "triggerX": 685, "triggerY": 360, "triggerRadius": 95, "moveDy": 177, "delaySec": 0.22, "visualStyle": "red_rock" },
-      { "id": "t4", "type": "TRIGGERED_TRAP", "x": 1150, "y": 312, "width": 48, "height": 28, "triggerX": 1090, "triggerY": 316, "triggerRadius": 85, "moveDx": -75, "moveDy": 0, "speed": 245, "delaySec": 0.2 }
+      { "id": "t_dis1", "type": "DISAPPEARING_GROUND", "x": 335, "y": 665, "width": 100, "height": 24, "cycleSec": 2.8 },
+      { "id": "t_frag1", "type": "FRAGILE_BRIDGE", "x": 480, "y": 650, "width": 115, "height": 22, "delaySec": 0.30, "cycleSec": 1.4 },
+      { "id": "t_ceil", "type": "FALLING_CEILING", "x": 760, "y": 385, "width": 68, "height": 68, "triggerX": 740, "triggerY": 605, "triggerRadius": 95, "moveDy": 182, "delaySec": 0.20, "visualStyle": "red_rock" },
+      { "id": "t_lever", "type": "LEVER_SWITCH", "x": 1275, "y": 521, "width": 44, "height": 44, "targetId": "hormoz_bridge" },
+      { "id": "t_abridge", "type": "ACTIVATABLE_BRIDGE", "x": 1380, "y": 545, "width": 240, "height": 24, "linkId": "hormoz_bridge" },
+      { "id": "t_trig", "type": "TRIGGERED_TRAP", "x": 2235, "y": 437, "width": 48, "height": 28, "triggerX": 2170, "triggerY": 445, "triggerRadius": 88, "moveDx": -80, "moveDy": 0, "speed": 250, "delaySec": 0.18 }
     ],
     "checkpoints": [
-      { "id": "cp1", "x": 635, "y": 385 }
+      { "id": "cp1", "x": 675, "y": 635 },
+      { "id": "cp2", "x": 1665, "y": 520 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 378, "y": 345, "kind": "SHELL" },
-      { "id": "c2", "x": 785, "y": 328, "kind": "PEARL" },
-      { "id": "c3", "x": 1185, "y": 255, "kind": "GEM" }
+      { "id": "c1", "x": 385, "y": 605, "kind": "SHELL" },
+      { "id": "c2", "x": 792, "y": 575, "kind": "PEARL" },
+      { "id": "c3", "x": 1500, "y": 490, "kind": "PEARL" },
+      { "id": "c4", "x": 2255, "y": 380, "kind": "GEM" }
     ],
-    "exit": { "x": 1300, "y": 268, "width": 48, "height": 72 }
+    "exit": { "x": 2495, "y": 393, "width": 48, "height": 72 }
   },
   {
     "levelId": "hormozgan_04",
@@ -119,37 +136,45 @@
     "difficulty": "HARD",
     "background": "hormozgan",
     "visualTheme": "HORMOZGAN_KISH",
-    "worldWidth": 1460,
-    "worldHeight": 540,
+    "worldWidth": 2860,
+    "worldHeight": 900,
     "spawnX": 48,
-    "spawnY": 376,
+    "spawnY": 726,
     "hasDash": true,
-    "parTimeSec": 30,
-    "specialMechanicFa": "مرجان‌های کیش، فواره دریایی و اسکله موج‌شکن",
-    "hintFa": "از روی قایق به فواره دریایی بپر تا به صخره مرجانی مرتفع و دروازه کیش برسی!",
+    "parTimeSec": 58,
+    "specialMechanicFa": "مرجان‌های کیش، آبفشان دریایی، طناب کشتی و سکوی مخفی",
+    "hintFa": "فینال خلیج فارس! از قایق‌ها و آبفشان دریایی کیش به صخره‌های مرجانی صعود کن، با طناب بپر و بر فراز سکوهای درخشان به پیروزی برس!",
     "platforms": [
-      { "id": "p1", "x": 0, "y": 430, "width": 255, "height": 110, "style": "CORAL_ROCK" },
-      { "id": "p2", "x": 320, "y": 405, "width": 145, "height": 26, "style": "FLOATING_RAFT" },
-      { "id": "p3", "x": 540, "y": 395, "width": 260, "height": 145, "style": "CORAL_ROCK" },
-      { "id": "p4", "x": 885, "y": 265, "width": 575, "height": 275, "style": "CORAL_ROCK" }
+      { "id": "p1", "x": 0, "y": 780, "width": 255, "height": 120, "style": "CORAL_ROCK" },
+      { "id": "p2_raft", "x": 325, "y": 755, "width": 150, "height": 26, "style": "FLOATING_RAFT" },
+      { "id": "p3_reef", "x": 550, "y": 745, "width": 265, "height": 155, "style": "CORAL_ROCK" },
+      { "id": "p4_high", "x": 890, "y": 535, "width": 270, "height": 365, "style": "CORAL_ROCK" },
+      { "id": "p5_mid", "x": 1460, "y": 510, "width": 280, "height": 390, "style": "CORAL_ROCK" },
+      { "id": "p6_upper", "x": 1815, "y": 335, "width": 270, "height": 565, "style": "CORAL_ROCK" },
+      { "id": "p7_end", "x": 2385, "y": 295, "width": 475, "height": 605, "style": "CORAL_ROCK" }
     ],
     "traps": [
-      { "id": "t1", "type": "FOUNTAIN_JET", "x": 730, "y": 375, "width": 48, "height": 20, "cycleSec": 2.3 },
-      { "id": "t2", "type": "MOVING_OBSTACLE", "x": 1030, "y": 215, "width": 36, "height": 36, "moveDx": 150, "moveDy": 0, "cycleSec": 2.1 },
-      { "id": "t3", "type": "INVISIBLE_PLATFORM", "x": 1160, "y": 175, "width": 115, "height": 22 }
+      { "id": "t_f1", "type": "FOUNTAIN_JET", "x": 745, "y": 725, "width": 48, "height": 20, "cycleSec": 2.3, "moveDy": -145, "speed": 775 },
+      { "id": "t_rope", "type": "SWINGING_ROPE", "x": 1310, "y": 325, "width": 20, "height": 150, "moveDx": 0.65, "cycleSec": 2.4 },
+      { "id": "t_f2", "type": "FOUNTAIN_JET", "x": 1670, "y": 490, "width": 48, "height": 20, "cycleSec": 2.2, "moveDy": -140, "speed": 765 },
+      { "id": "t_obs", "type": "MOVING_OBSTACLE", "x": 1910, "y": 285, "width": 36, "height": 36, "moveDx": 145, "moveDy": 0, "cycleSec": 2.1 },
+      { "id": "t_waterfall", "type": "WATERFALL_ZONE", "x": 2205, "y": 140, "width": 68, "height": 235, "moveDx": 0, "moveDy": 260, "cycleSec": 3.4 },
+      { "id": "t_inv", "type": "INVISIBLE_PLATFORM", "x": 2165, "y": 310, "width": 135, "height": 22 }
     ],
     "environmentEvents": [
-      { "type": "WATER_CURRENT", "forceX": -115, "periodSec": 4.8, "activeDurationSec": 1.6 }
+      { "type": "WATER_CURRENT", "forceX": -105, "periodSec": 5.0, "activeDurationSec": 1.6 }
     ],
     "checkpoints": [
-      { "id": "cp1", "x": 585, "y": 395 }
+      { "id": "cp1", "x": 595, "y": 745 },
+      { "id": "cp2", "x": 1510, "y": 510 }
     ],
     "collectibles": [
-      { "id": "c1", "x": 392, "y": 350, "kind": "FISH_SHRIMP" },
-      { "id": "c2", "x": 754, "y": 240, "kind": "PEARL" },
-      { "id": "c3", "x": 1220, "y": 125, "kind": "PEARL" },
-      { "id": "c4", "x": 1310, "y": 210, "kind": "GEM" }
+      { "id": "c1", "x": 400, "y": 700, "kind": "FISH_SHRIMP" },
+      { "id": "c2", "x": 769, "y": 575, "kind": "PEARL" },
+      { "id": "c3", "x": 1320, "y": 470, "kind": "PEARL" },
+      { "id": "c4", "x": 2232, "y": 255, "kind": "PEARL" },
+      { "id": "c5", "x": 2520, "y": 240, "kind": "GEM" }
     ],
-    "exit": { "x": 1365, "y": 193, "width": 48, "height": 72 }
+    "exit": { "x": 2750, "y": 223, "width": 48, "height": 72 }
   }
 ]

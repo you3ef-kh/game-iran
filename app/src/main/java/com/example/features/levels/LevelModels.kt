@@ -121,7 +121,8 @@ enum class PlatformStyle {
     BENDING_BRANCH,
     WOOD_DOCK,
     CORAL_ROCK,
-    RED_SOIL
+    RED_SOIL,
+    ELEVATOR_STONE
 }
 
 data class PlatformDef(
@@ -134,7 +135,8 @@ data class PlatformDef(
     val oneWay: Boolean = false,
     val moveDx: Float = 0f,
     val moveDy: Float = 0f,
-    val moveSpeed: Float = 0f
+    val moveSpeed: Float = 0f,
+    val pauseSec: Float = 0f
 )
 
 enum class TrapType {
@@ -150,7 +152,16 @@ enum class TrapType {
     INVISIBLE_PLATFORM,
     MOVING_EXIT,
     DYNAMIC_ENVIRONMENT,
-    FOUNTAIN_JET;
+    FOUNTAIN_JET,
+    SPRING_PAD,
+    FRAGILE_BRIDGE,
+    WIND_UPDRAFT,
+    WATERFALL_ZONE,
+    SWINGING_ROPE,
+    PRESSURE_PLATE,
+    LEVER_SWITCH,
+    ACTIVATABLE_GATE,
+    ACTIVATABLE_BRIDGE;
 
     companion object {
         fun fromString(raw: String): TrapType =
@@ -175,7 +186,9 @@ data class TrapDef(
     val cycleSec: Float = 0f,
     val initiallyVisible: Boolean = true,
     val labelFa: String = "",
-    val visualStyle: String = ""
+    val visualStyle: String = "",
+    val linkId: String = "",
+    val targetId: String = ""
 )
 
 enum class CollectibleKind(val titleFa: String) {

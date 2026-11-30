@@ -190,8 +190,9 @@ class ProvinceLandmarkRenderer {
     fun drawWaterCurrentOverlay(
         canvas: Canvas,
         cameraX: Float,
+        cameraY: Float,
         viewWorldW: Float,
-        worldH: Float,
+        viewWorldH: Float,
         forceX: Float,
         worldTime: Float
     ) {
@@ -201,7 +202,7 @@ class ProvinceLandmarkRenderer {
         for (i in 0..8) {
             val offset = ((worldTime * 360f * dir + i * 145f) % (viewWorldW + 140f) + (viewWorldW + 140f)) % (viewWorldW + 140f)
             val sx = cameraX + offset - 70f
-            val sy = worldH - 175f + (i % 4) * 38f
+            val sy = cameraY + viewWorldH - 175f + (i % 4) * 38f
             canvas.drawLine(sx, sy, sx + 48f * dir, sy + sin((worldTime * 4f + i).toDouble()).toFloat() * 4f, strokePaint)
         }
     }
@@ -209,20 +210,21 @@ class ProvinceLandmarkRenderer {
     fun drawSandstormOverlay(
         canvas: Canvas,
         cameraX: Float,
+        cameraY: Float,
         viewWorldW: Float,
-        worldH: Float,
+        viewWorldH: Float,
         forceX: Float,
         worldTime: Float
     ) {
         val dir = if (forceX >= 0f) 1f else -1f
         fillPaint.color = Color.argb(38, 244, 178, 92)
-        canvas.drawRect(cameraX - 20f, 0f, cameraX + viewWorldW + 20f, worldH, fillPaint)
+        canvas.drawRect(cameraX - 20f, cameraY - 20f, cameraX + viewWorldW + 20f, cameraY + viewWorldH + 20f, fillPaint)
         strokePaint.color = Color.argb(145, 255, 214, 145)
         strokePaint.strokeWidth = 2.4f
         for (i in 0..10) {
             val offset = ((worldTime * 480f * dir + i * 125f) % (viewWorldW + 150f) + (viewWorldW + 150f)) % (viewWorldW + 150f)
             val sx = cameraX + offset - 75f
-            val sy = 50f + (i * 52f) % (worldH - 100f)
+            val sy = cameraY + 50f + (i * 52f) % (viewWorldH - 100f)
             canvas.drawLine(sx, sy, sx + 68f * dir, sy + 5f, strokePaint)
         }
     }
