@@ -1,5 +1,6 @@
 package com.example.core.game
 
+import android.content.Context
 import android.graphics.Canvas
 import com.example.core.audio.SoundEngine
 import com.example.core.collision.CollisionSystem
@@ -708,6 +709,10 @@ class GameEngine(
         spawnDustBurst(player.x + player.width * 0.5f, player.y + player.height * 0.5f, 18, 0xFFE63946.toInt())
         emitHudLocked()
         listener.onPlayerDied(deathsInRun)
+    }
+
+    fun preloadSceneAssets(context: Context) {
+        renderer.preloadAssets(context)
     }
 
     fun render(canvas: Canvas, viewWidth: Int, viewHeight: Int) {

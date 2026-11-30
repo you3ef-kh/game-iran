@@ -219,6 +219,25 @@ fun StageThumbnailArt(
                     )
                 }
             }
+            StageVisualTheme.ISFAHAN_SIO_SE_POL -> {
+                drawRect(Color(0xFF1E9BB5), Offset(0f, h * 0.66f), Size(w, h * 0.14f))
+                drawRect(Color(0xFFFFD166).copy(alpha = 0.55f), Offset(w * 0.68f, h * 0.68f), Size(w * 0.18f, h * 0.04f))
+                drawRect(Color(0xFFD98A52), Offset(w * 0.06f, h * 0.42f), Size(w * 0.88f, h * 0.28f))
+                drawRect(Color(0xFFEBA86F), Offset(w * 0.05f, h * 0.40f), Size(w * 0.90f, h * 0.05f))
+                for (i in 0..4) {
+                    drawRoundRect(
+                        color = Color(0xFF3E2924),
+                        topLeft = Offset(w * (0.11f + i * 0.165f), h * 0.53f),
+                        size = Size(w * 0.10f, h * 0.17f),
+                        cornerRadius = CornerRadius(10f, 10f)
+                    )
+                    drawRect(
+                        color = Color(0xFF7D4930),
+                        topLeft = Offset(w * (0.125f + i * 0.165f), h * 0.44f),
+                        size = Size(w * 0.07f, h * 0.06f)
+                    )
+                }
+            }
             StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> {
                 for (i in 0..2) {
                     val cx = w * (0.24f + i * 0.26f)
@@ -574,6 +593,7 @@ fun StageThumbnailArt(
 private fun themeColors(theme: StageVisualTheme, palette: RegionThemePalette): Pair<Color, Color> = when (theme) {
     StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> Color(0xFF0E3B52) to Color(0xFF287D93)
     StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> Color(0xFF0D445E) to Color(0xFF47A1B3)
+    StageVisualTheme.ISFAHAN_SIO_SE_POL -> Color(0xFF42679E) to Color(0xFFF6A564)
     StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> Color(0xFF2D2532) to Color(0xFF8C6147)
     StageVisualTheme.YAZD_MUD_ALLEYS -> Color(0xFF5D2A1F) to Color(0xFFD9874E)
     StageVisualTheme.YAZD_BADGIR_SKYLINE -> Color(0xFF6B2D26) to Color(0xFFE07A3C)

@@ -23,6 +23,7 @@ class GameSurfaceView(
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
+        engine.preloadSceneAssets(context.applicationContext)
         synchronized(loopLock) {
             surfaceReady = true
             startLoopLocked()

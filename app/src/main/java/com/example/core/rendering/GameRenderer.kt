@@ -1,5 +1,6 @@
 package com.example.core.rendering
 
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -48,6 +49,7 @@ class GameRenderer {
     private val newProvinceLandmarkRenderer = NewProvinceLandmarkRenderer()
     private val urbanAndWildlifeRenderer = UrbanAndWildlifeRenderer()
     private val worldElementsRenderer = WorldElementsRenderer()
+    private val siOSePolRenderer = SiOSePolRenderer()
     private val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -70,6 +72,10 @@ class GameRenderer {
 
     companion object {
         const val VIEWPORT_WORLD_HEIGHT = 540f
+    }
+
+    fun preloadAssets(context: Context) {
+        siOSePolRenderer.preload(context.applicationContext)
     }
 
     fun render(
@@ -160,6 +166,15 @@ class GameRenderer {
         val maxVisY = cameraY + VIEWPORT_WORLD_HEIGHT + 180f
 
         // 3b. World-space urban & roadside props behind platforms
+        if (theme == StageVisualTheme.ISFAHAN_SIO_SE_POL) {
+            siOSePolRenderer.drawWorldEnvironmentBehindPlatforms(
+                canvas = canvas,
+                cameraX = cameraX,
+                viewWorldW = visibleWorldWidth,
+                worldTime = worldTime,
+                ambientEffectsEnabled = ambientEffectsEnabled
+            )
+        }
         for (prop in urbanProps) {
             if (prop.x + prop.def.width >= minVisX - 80f && prop.x <= maxVisX + 80f &&
                 prop.y + prop.def.height >= minVisY && prop.y <= maxVisY
@@ -297,6 +312,7 @@ class GameRenderer {
             StageVisualTheme.YAZD_BADGIR_SKYLINE -> 0xFF6B2D26.toInt() to 0xFFE07A3C.toInt()
             StageVisualTheme.YAZD_DESERT_MIRAGE -> 0xFF8C3B22.toInt() to 0xFFF4BD68.toInt()
             StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> 0xFF0D445E.toInt() to 0xFF47A1B3.toInt()
+            StageVisualTheme.ISFAHAN_SIO_SE_POL -> siOSePolRenderer.skyColors()
             StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> 0xFF2D2532.toInt() to 0xFF8C6147.toInt()
             else -> region.palette.skyTopColor to region.palette.skyBottomColor
         }
@@ -312,6 +328,18 @@ class GameRenderer {
         worldTime: Float,
         ambientEffectsEnabled: Boolean
     ) {
+        if (theme == StageVisualTheme.ISFAHAN_SIO_SE_POL) {
+            siOSePolRenderer.drawParallaxBackdrop(
+                canvas = canvas,
+                cameraX = cameraX,
+                viewWorldW = viewWorldW,
+                worldH = worldH,
+                worldTime = worldTime,
+                ambientEffectsEnabled = ambientEffectsEnabled
+            )
+            return
+        }
+
         // Sun / Moon glow
         val sunX = viewWorldW * 0.78f - cameraX * 0.04f
         val sunY = if (theme == StageVisualTheme.SHIRAZ_HAFEZIEH) 128f else 102f
@@ -832,6 +860,10 @@ class GameRenderer {
     // --- PLATFORMS, CHECKPOINTS, TRAPS & STAGE-AUTHENTIC PORTALS ---
 
     private fun drawPlatform(canvas: Canvas, p: PlatformRuntime, region: RegionInfo, theme: StageVisualTheme, worldTime: Float) {
+        if (theme == StageVisualTheme.ISFAHAN_SIO_SE_POL) {
+            siOSePolRenderer.drawPlatform(canvas, p)
+            return
+        }
         if (!urbanAndWildlifeRenderer.drawCustomPlatform(canvas, p, worldTime)) {
             worldElementsRenderer.drawPlatform(canvas, p, region, theme)
         }

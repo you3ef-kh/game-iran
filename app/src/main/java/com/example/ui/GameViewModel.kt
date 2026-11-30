@@ -16,6 +16,7 @@ import com.example.data.local.SettingsEntity
 import com.example.data.repositories.GameRepository
 import com.example.features.challenge.SpouseDayChallenge
 import com.example.features.levels.LevelDefinition
+import com.example.features.levels.StageVisualTheme
 import com.example.features.monetization.AdResult
 import com.example.features.monetization.AdService
 import com.example.features.monetization.OfflineBazaarMyketAdService
@@ -164,6 +165,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
         _completionSummary.value = null
         _showGameOverModal.value = false
         _revealedHint.value = null
+        if (level.visualTheme == StageVisualTheme.ISFAHAN_SIO_SE_POL) {
+            gameEngine.preloadSceneAssets(getApplication())
+        }
         gameEngine.loadLevel(level, skin, gender)
         _currentScreen.value = AppScreen.Gameplay(level.levelId)
         val region = RegionCatalog.getById(level.regionId)

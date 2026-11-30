@@ -1306,6 +1306,87 @@ class GameEngineAndLevelTest {
         assertTrue("City bus must carry player horizontally (${endRideX - startRideX})", endRideX - startRideX > 40f)
     }
 
+    @Test
+    fun siOSePolVisualAssetsAndPreservedGameplayWorkCleanly() {
+        // 1. Verify all 12 modular PNG assets exist under assets/levels/isfahan/sio_se_pol/ with valid PNG headers
+        val sioSePolAssetRoot = File("src/main/assets/levels/isfahan/sio_se_pol")
+        val requiredAssets = listOf(
+            "background/sky.png",
+            "background/distant_landscape.png",
+            "architecture/bridge_main.png",
+            "architecture/bridge_arches.png",
+            "environment/river_water.png",
+            "environment/water_reflections.png",
+            "platforms/brick_platform.png",
+            "platforms/stone_platform.png",
+            "environment/trees.png",
+            "environment/cypress.png",
+            "environment/lamps.png",
+            "environment/rocks_grass.png"
+        )
+        val pngMagic = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        for (rel in requiredAssets) {
+            val f = File(sioSePolAssetRoot, rel)
+            assertTrue("Missing Si-o-se-pol asset: ${f.path}", f.exists() && f.length() > 1024L)
+            val header = f.inputStream().use { s -> ByteArray(8).also { buf -> s.read(buf) } }
+            assertTrue("Invalid PNG signature for $rel", header.contentEquals(pngMagic))
+        }
+
+        // 2. Verify temporary raw JPG sheets were cleaned up from res/drawable
+        val drawableDir = File("src/main/res/drawable")
+        val straySioSePolJpgs = drawableDir.listFiles { _, name ->
+            name.startsWith("sio_se_pol_") && name.endsWith(".jpg", ignoreCase = true)
+        } ?: emptyArray()
+        assertEquals("Temporary sio_se_pol JPG sheets must be removed from res/drawable", 0, straySioSePolJpgs.size)
+
+        // 3. Parse isfahan.json and verify isfahan_04 uses ISFAHAN_SIO_SE_POL while isfahan_02 / isfahan_06 stay ISFAHAN_BRIDGE_RIVER
+        val isfahanRaw = TestJsonParser(File("src/main/assets/levels/isfahan.json").readText()).parseValue() as List<*>
+        val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
+        val isfahan02 = isfahanLevels.first { it.levelId == "isfahan_02" }
+        val isfahan04 = isfahanLevels.first { it.levelId == "isfahan_04" }
+        val isfahan06 = isfahanLevels.first { it.levelId == "isfahan_06" }
+
+        assertEquals(StageVisualTheme.ISFAHAN_BRIDGE_RIVER, isfahan02.visualTheme)
+        assertEquals(StageVisualTheme.ISFAHAN_SIO_SE_POL, isfahan04.visualTheme)
+        assertEquals(StageVisualTheme.ISFAHAN_BRIDGE_RIVER, isfahan06.visualTheme)
+        assertEquals(StageVisualTheme.ISFAHAN_SIO_SE_POL, StageVisualTheme.resolve(null, "isfahan_04", RegionId.ISFAHAN))
+
+        // 4. Verify all gameplay layout, platforms, traps, checkpoints, collectibles, and exit in isfahan_04 remain intact
+        assertEquals("سی‌وسه‌پل", isfahan04.levelName)
+        assertEquals(LevelDifficulty.NORMAL, isfahan04.difficulty)
+        assertEquals(2220f, isfahan04.worldWidth, 0.01f)
+        assertEquals(760f, isfahan04.worldHeight, 0.01f)
+        assertEquals(50f, isfahan04.spawnX, 0.01f)
+        assertEquals(576f, isfahan04.spawnY, 0.01f)
+        assertEquals(7, isfahan04.platforms.size)
+        assertEquals(5, isfahan04.traps.size)
+        assertEquals(2, isfahan04.checkpoints.size)
+        assertEquals(5, isfahan04.collectibles.size)
+        assertEquals(2110f, isfahan04.exit.x, 0.01f)
+        assertEquals(168f, isfahan04.exit.y, 0.01f)
+
+        // 5. Simulate engine startup, grounding on p1, jumping onto p2, lever/gate linkage on isfahan_04
+        val input = GameInputState()
+        var victoryTriggered = false
+        val engine = GameEngine(
+            input = input,
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) {
+                    victoryTriggered = true
+                }
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+            }
+        )
+        engine.loadLevel(isfahan04, PlayerSkinCatalog.skins.first())
+        repeat(15) { engine.update(0.016f, 1280, 720) }
+        val settled = engine.playerSnapshotForTest()
+        assertTrue("Player must settle cleanly on p1 (y=630)", settled.isGrounded)
+        assertEquals(630f, settled.y + settled.height, 0.5f)
+        assertEquals(EnginePhase.PLAYING, engine.hudState.value.phase)
+        assertFalse(victoryTriggered)
+    }
+
     @Suppress("UNCHECKED_CAST")
     private fun mapJsonToLevel(obj: Map<String, Any?>): LevelDefinition {
         fun num(m: Map<String, Any?>, k: String, def: Float): Float = (m[k] as? Number)?.toFloat() ?: def

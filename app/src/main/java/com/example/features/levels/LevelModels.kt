@@ -25,6 +25,7 @@ enum class LevelDifficulty(
 enum class StageVisualTheme {
     ISFAHAN_NAQSH_E_JAHAN,
     ISFAHAN_BRIDGE_RIVER,
+    ISFAHAN_SIO_SE_POL,
     ISFAHAN_BAZAAR_ARCHES,
     YAZD_MUD_ALLEYS,
     YAZD_BADGIR_SKYLINE,
@@ -86,7 +87,8 @@ enum class StageVisualTheme {
             }
             return when (levelId) {
                 "isfahan_01", "isfahan_03", "isfahan_07" -> ISFAHAN_NAQSH_E_JAHAN
-                "isfahan_02", "isfahan_04", "isfahan_06" -> ISFAHAN_BRIDGE_RIVER
+                "isfahan_02", "isfahan_06" -> ISFAHAN_BRIDGE_RIVER
+                "isfahan_04" -> ISFAHAN_SIO_SE_POL
                 "isfahan_05" -> ISFAHAN_BAZAAR_ARCHES
                 "yazd_01", "yazd_06" -> YAZD_MUD_ALLEYS
                 "yazd_02", "yazd_05", "yazd_07" -> YAZD_BADGIR_SKYLINE
