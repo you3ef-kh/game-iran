@@ -50,6 +50,7 @@ class GameRenderer {
     private val urbanAndWildlifeRenderer = UrbanAndWildlifeRenderer()
     private val worldElementsRenderer = WorldElementsRenderer()
     private val siOSePolRenderer = SiOSePolRenderer()
+    private val isfahanHeritageRenderer = IsfahanHeritageRenderer()
     private val tehranMiladRenderer = TehranMiladRenderer()
     private val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -66,6 +67,7 @@ class GameRenderer {
     private val path = Path()
 
     private var cachedSkyTheme: StageVisualTheme? = null
+    private var cachedSkyLevelId: String? = null
     private var cachedSkyWidth: Int = -1
     private var cachedSkyHeight: Int = -1
     private var cachedSkyTopColor: Int = Color.BLACK
@@ -79,9 +81,13 @@ class GameRenderer {
         val appContext = context.applicationContext
         when (theme) {
             StageVisualTheme.ISFAHAN_SIO_SE_POL -> siOSePolRenderer.preload(appContext)
+            StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN,
+            StageVisualTheme.ISFAHAN_BRIDGE_RIVER,
+            StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> isfahanHeritageRenderer.preload(appContext)
             StageVisualTheme.TEHRAN_MILAD_SKYLINE -> tehranMiladRenderer.preload(appContext)
             null -> {
                 siOSePolRenderer.preload(appContext)
+                isfahanHeritageRenderer.preload(appContext)
                 tehranMiladRenderer.preload(appContext)
             }
             else -> Unit
@@ -131,12 +137,13 @@ class GameRenderer {
         fillPaint.alpha = 255
         strokePaint.alpha = 255
 
-        // 1. Invalidate sky gradient on theme OR surface resize + hard-clear Surface buffer via PorterDuff.Mode.SRC
-        if (cachedSkyTheme != theme || cachedSkyWidth != canvasW || cachedSkyHeight != canvasH || cachedSkyShader == null) {
+        // 1. Invalidate sky gradient on theme/level OR surface resize + hard-clear Surface buffer via PorterDuff.Mode.SRC
+        if (cachedSkyTheme != theme || cachedSkyLevelId != level.levelId || cachedSkyWidth != canvasW || cachedSkyHeight != canvasH || cachedSkyShader == null) {
             cachedSkyTheme = theme
+            cachedSkyLevelId = level.levelId
             cachedSkyWidth = canvasW
             cachedSkyHeight = canvasH
-            val (topCol, botCol) = skyColorsForTheme(theme, region)
+            val (topCol, botCol) = skyColorsForTheme(theme, region, level.levelId)
             cachedSkyTopColor = topCol
             cachedSkyShader = LinearGradient(
                 0f, 0f, 0f, canvasH.toFloat(),
@@ -158,6 +165,7 @@ class GameRenderer {
             canvas = canvas,
             region = region,
             theme = theme,
+            levelId = level.levelId,
             cameraX = cameraX,
             viewWorldW = visibleWorldWidth,
             worldH = parallaxWorldH,
@@ -176,8 +184,8 @@ class GameRenderer {
         val maxVisY = cameraY + VIEWPORT_WORLD_HEIGHT + 180f
 
         // 3b. World-space urban & roadside props behind platforms
-        when (theme) {
-            StageVisualTheme.ISFAHAN_SIO_SE_POL -> {
+        when {
+            theme == StageVisualTheme.ISFAHAN_SIO_SE_POL -> {
                 siOSePolRenderer.drawWorldEnvironmentBehindPlatforms(
                     canvas = canvas,
                     cameraX = cameraX,
@@ -186,22 +194,37 @@ class GameRenderer {
                     ambientEffectsEnabled = ambientEffectsEnabled
                 )
             }
-            StageVisualTheme.TEHRAN_MILAD_SKYLINE -> {
+            isfahanHeritageRenderer.supportsTheme(theme) -> {
+                isfahanHeritageRenderer.drawWorldEnvironmentBehindPlatforms(
+                    canvas = canvas,
+                    theme = theme,
+                    levelId = level.levelId,
+                    cameraX = cameraX,
+                    viewWorldW = visibleWorldWidth,
+                    worldTime = worldTime,
+                    ambientEffectsEnabled = ambientEffectsEnabled
+                )
+            }
+            theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE -> {
                 tehranMiladRenderer.drawWorldEnvironmentBehindPlatforms(
                     canvas = canvas,
                     cameraX = cameraX,
                     viewWorldW = visibleWorldWidth
                 )
             }
-            else -> Unit
         }
         for (prop in urbanProps) {
             if (prop.x + prop.def.width >= minVisX - 80f && prop.x <= maxVisX + 80f &&
                 prop.y + prop.def.height >= minVisY && prop.y <= maxVisY
             ) {
-                val handledByTehran = theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE &&
-                    tehranMiladRenderer.drawUrbanProp(canvas, prop, worldTime, ambientEffectsEnabled)
-                if (!handledByTehran) {
+                val handledByCustom = when {
+                    theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE ->
+                        tehranMiladRenderer.drawUrbanProp(canvas, prop, worldTime, ambientEffectsEnabled)
+                    isfahanHeritageRenderer.supportsTheme(theme) ->
+                        isfahanHeritageRenderer.drawUrbanProp(canvas, prop, worldTime, ambientEffectsEnabled)
+                    else -> false
+                }
+                if (!handledByCustom) {
                     urbanAndWildlifeRenderer.drawUrbanProp(canvas, prop, worldTime)
                 }
             }
@@ -212,7 +235,7 @@ class GameRenderer {
             if (p.x + p.width >= minVisX && p.x <= maxVisX &&
                 p.y + p.height >= minVisY && p.y <= maxVisY
             ) {
-                drawPlatform(canvas, p, region, theme, worldTime)
+                drawPlatform(canvas, p, region, theme, level.levelId, worldTime)
             }
         }
 
@@ -324,7 +347,8 @@ class GameRenderer {
         }
     }
 
-    private fun skyColorsForTheme(theme: StageVisualTheme, region: RegionInfo): Pair<Int, Int> {
+    private fun skyColorsForTheme(theme: StageVisualTheme, region: RegionInfo, levelId: String): Pair<Int, Int> {
+        isfahanHeritageRenderer.skyColors(theme, levelId)?.let { return it }
         if (theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE) {
             return tehranMiladRenderer.skyColors()
         }
@@ -349,6 +373,7 @@ class GameRenderer {
         canvas: Canvas,
         region: RegionInfo,
         theme: StageVisualTheme,
+        levelId: String,
         cameraX: Float,
         viewWorldW: Float,
         worldH: Float,
@@ -364,6 +389,19 @@ class GameRenderer {
                 worldTime = worldTime,
                 ambientEffectsEnabled = ambientEffectsEnabled
             )
+            return
+        }
+        if (isfahanHeritageRenderer.drawParallaxBackdrop(
+                canvas = canvas,
+                theme = theme,
+                levelId = levelId,
+                cameraX = cameraX,
+                viewWorldW = viewWorldW,
+                worldH = worldH,
+                worldTime = worldTime,
+                ambientEffectsEnabled = ambientEffectsEnabled
+            )
+        ) {
             return
         }
         if (theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE) {
@@ -897,9 +935,19 @@ class GameRenderer {
 
     // --- PLATFORMS, CHECKPOINTS, TRAPS & STAGE-AUTHENTIC PORTALS ---
 
-    private fun drawPlatform(canvas: Canvas, p: PlatformRuntime, region: RegionInfo, theme: StageVisualTheme, worldTime: Float) {
+    private fun drawPlatform(
+        canvas: Canvas,
+        p: PlatformRuntime,
+        region: RegionInfo,
+        theme: StageVisualTheme,
+        levelId: String,
+        worldTime: Float
+    ) {
         if (theme == StageVisualTheme.ISFAHAN_SIO_SE_POL) {
             siOSePolRenderer.drawPlatform(canvas, p)
+            return
+        }
+        if (isfahanHeritageRenderer.drawPlatform(canvas, p, theme, levelId)) {
             return
         }
         if (theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE && tehranMiladRenderer.drawPlatform(canvas, p, worldTime)) {
@@ -1107,6 +1155,12 @@ class GameRenderer {
         region: RegionInfo,
         theme: StageVisualTheme
     ) {
+        if (isfahanHeritageRenderer.drawArchitecturalBlock(canvas, t, drawX, theme)) {
+            if (t.isDeadly) {
+                drawPersianSpikes(canvas, drawX + 2f, t.y + t.height - 10f, t.width - 4f, 10f, 0xFFE63946.toInt())
+            }
+            return
+        }
         if (worldElementsRenderer.drawCustomVisualBlock(canvas, t, drawX, region, theme)) {
             if (t.isDeadly) {
                 drawPersianSpikes(canvas, drawX + 2f, t.y + t.height - 10f, t.width - 4f, 10f, 0xFFE63946.toInt())
@@ -1217,6 +1271,9 @@ class GameRenderer {
         if (!isFake && theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE &&
             tehranMiladRenderer.drawExitPortal(canvas, x, y, width, height, pulsePhase)
         ) {
+            return
+        }
+        if (!isFake && isfahanHeritageRenderer.drawExitPortal(canvas, x, y, width, height, pulsePhase, theme)) {
             return
         }
         val pulse = 1f + sin(pulsePhase.toDouble()).toFloat() * 0.06f

@@ -1469,6 +1469,109 @@ class GameEngineAndLevelTest {
         assertTrue("Moving taxi hazard t_taxi must remain active", taxi.isVisible && taxi.x != 1655f)
     }
 
+    @Test
+    fun isfahanHeritageAssetsAndPreservedGameplayWorkCleanly() {
+        val isfahanRoot = File("src/main/assets/levels/isfahan")
+        val expectedAssets = listOf(
+            "naqsh_e_jahan/backdrop_square.png",
+            "naqsh_e_jahan/shah_mosque_portal.png",
+            "naqsh_e_jahan/lotfollah_dome.png",
+            "naqsh_e_jahan/mosque_dome_minarets.png",
+            "naqsh_e_jahan/ali_qapu.png",
+            "naqsh_e_jahan/market_stall.png",
+            "naqsh_e_jahan/tile_panel_square.png",
+            "naqsh_e_jahan/platform_tile_strip.png",
+            "naqsh_e_jahan/platform_tile_block.png",
+            "khaju_bridge/backdrop_khaju.png",
+            "khaju_bridge/backdrop_riverside.png",
+            "khaju_bridge/bridge_arch_wide.png",
+            "khaju_bridge/bridge_arch_double.png",
+            "khaju_bridge/bridge_arch_narrow.png",
+            "khaju_bridge/bridge_pier.png",
+            "khaju_bridge/bridge_pier_stepped.png",
+            "khaju_bridge/river_water_strip.png",
+            "khaju_bridge/grass_stone_platform.png",
+            "khaju_bridge/grass_stone_small.png",
+            "khaju_bridge/stone_block.png",
+            "khaju_bridge/river_wave_1.png",
+            "khaju_bridge/river_wave_2.png",
+            "khaju_bridge/river_wave_3.png",
+            "khaju_bridge/wooden_raft.png",
+            "khaju_bridge/river_boat.png",
+            "bazaar_arches/backdrop_bazaar.png",
+            "bazaar_arches/bazaar_arch_1.png",
+            "bazaar_arches/bazaar_arch_2.png",
+            "bazaar_arches/bazaar_door_1.png",
+            "bazaar_arches/bazaar_door_2.png",
+            "bazaar_arches/bazaar_portal_exit.png",
+            "bazaar_arches/bazaar_door_blue.png",
+            "bazaar_arches/bazaar_tile_panel.png",
+            "bazaar_arches/lantern_hanging.png",
+            "bazaar_arches/bazaar_platform_ledge.png",
+            "bazaar_arches/bazaar_steps.png",
+            "bazaar_arches/bazaar_stone_block.png",
+            "shared/tree_plane.png",
+            "shared/cypress_tall.png",
+            "shared/street_lamp.png",
+            "shared/park_bench.png",
+            "shared/rocks_grass.png",
+            "shared/reeds_tuft.png"
+        )
+        assertEquals(43, expectedAssets.size)
+        val pngMagic = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        for (rel in expectedAssets) {
+            val f = File(isfahanRoot, rel)
+            assertTrue("Missing Isfahan heritage asset: ${f.path}", f.exists() && f.length() > 512L)
+            val header = f.inputStream().use { s -> ByteArray(8).also { buf -> s.read(buf) } }
+            assertTrue("Invalid PNG signature for $rel", header.contentEquals(pngMagic))
+        }
+
+        val isfahanRaw = TestJsonParser(File("src/main/assets/levels/isfahan.json").readText()).parseValue() as List<*>
+        val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
+        assertEquals(7, isfahanLevels.size)
+
+        val expectedThemes = mapOf(
+            "isfahan_01" to StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN,
+            "isfahan_02" to StageVisualTheme.ISFAHAN_BRIDGE_RIVER,
+            "isfahan_03" to StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN,
+            "isfahan_04" to StageVisualTheme.ISFAHAN_SIO_SE_POL,
+            "isfahan_05" to StageVisualTheme.ISFAHAN_BAZAAR_ARCHES,
+            "isfahan_06" to StageVisualTheme.ISFAHAN_BRIDGE_RIVER,
+            "isfahan_07" to StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN
+        )
+        for (lvl in isfahanLevels) {
+            assertEquals("Unexpected visualTheme for ${lvl.levelId}", expectedThemes[lvl.levelId], lvl.visualTheme)
+        }
+
+        val input = GameInputState()
+        val engine = GameEngine(
+            input = input,
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) = Unit
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+            }
+        )
+
+        val expectedStartFloorY = mapOf(
+            "isfahan_01" to 430f,
+            "isfahan_02" to 430f,
+            "isfahan_03" to 530f,
+            "isfahan_04" to 630f,
+            "isfahan_05" to 680f,
+            "isfahan_06" to 560f,
+            "isfahan_07" to 780f
+        )
+        for (lvl in isfahanLevels) {
+            engine.loadLevel(lvl, PlayerSkinCatalog.skins.first())
+            repeat(20) { engine.update(0.016f, 1280, 720) }
+            val snap = engine.playerSnapshotForTest()
+            assertTrue("${lvl.levelId} player must settle grounded on p1", snap.isGrounded)
+            assertEquals("${lvl.levelId} start platform floor Y must be preserved", expectedStartFloorY.getValue(lvl.levelId), snap.y + snap.height, 0.5f)
+            assertEquals(EnginePhase.PLAYING, engine.hudState.value.phase)
+        }
+    }
+
     @Suppress("UNCHECKED_CAST")
     private fun mapJsonToLevel(obj: Map<String, Any?>): LevelDefinition {
         fun num(m: Map<String, Any?>, k: String, def: Float): Float = (m[k] as? Number)?.toFloat() ?: def

@@ -202,19 +202,25 @@ fun StageThumbnailArt(
         // Individual unique miniature landmark silhouette per StageVisualTheme
         when (theme) {
             StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> {
-                drawCircle(Color(0xFF00A8B5), h * 0.20f, Offset(w * 0.52f, h * 0.54f))
-                drawRect(Color(0xFF143446), Offset(w * 0.34f, h * 0.52f), Size(w * 0.36f, h * 0.26f))
-                drawRect(Color(0xFF143446), Offset(w * 0.26f, h * 0.30f), Size(w * 0.06f, h * 0.48f))
-                drawRect(Color(0xFF143446), Offset(w * 0.70f, h * 0.30f), Size(w * 0.06f, h * 0.48f))
+                // Sandstone Safavid arcades, Shah Mosque turquoise dome + twin minarets & reflecting pool
+                drawRect(Color(0xFF2395B0), Offset(0f, h * 0.70f), Size(w, h * 0.08f))
+                drawRect(Color(0xFFD9A066), Offset(w * 0.08f, h * 0.50f), Size(w * 0.84f, h * 0.22f))
+                drawCircle(Color(0xFF00A8B5), h * 0.19f, Offset(w * 0.50f, h * 0.44f))
+                drawRect(Color(0xFF1A658E), Offset(w * 0.36f, h * 0.44f), Size(w * 0.28f, h * 0.28f))
+                drawRect(Color(0xFF1A658E), Offset(w * 0.28f, h * 0.24f), Size(w * 0.05f, h * 0.48f))
+                drawRect(Color(0xFF1A658E), Offset(w * 0.67f, h * 0.24f), Size(w * 0.05f, h * 0.48f))
+                drawRect(Color(0xFFC88B52), Offset(w * 0.76f, h * 0.34f), Size(w * 0.14f, h * 0.38f))
             }
             StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> {
-                drawRect(Color(0xFF289CB5), Offset(0f, h * 0.68f), Size(w, h * 0.14f))
-                drawRect(Color(0xFF16425B), Offset(w * 0.10f, h * 0.44f), Size(w * 0.80f, h * 0.28f))
+                // Warm Khaju Bridge terracotta arches over turquoise Zayandeh Rud water
+                drawRect(Color(0xFF1E9BB5), Offset(0f, h * 0.68f), Size(w, h * 0.14f))
+                drawRect(Color(0xFFD99559), Offset(w * 0.08f, h * 0.44f), Size(w * 0.84f, h * 0.28f))
+                drawRect(Color(0xFFE7AE76), Offset(w * 0.40f, h * 0.34f), Size(w * 0.20f, h * 0.12f))
                 for (i in 0..3) {
                     drawRoundRect(
-                        color = Color(0xFF4AD0E8),
-                        topLeft = Offset(w * (0.16f + i * 0.19f), h * 0.53f),
-                        size = Size(w * 0.11f, h * 0.20f),
+                        color = Color(0xFF42271B),
+                        topLeft = Offset(w * (0.14f + i * 0.195f), h * 0.54f),
+                        size = Size(w * 0.12f, h * 0.18f),
                         cornerRadius = CornerRadius(10f, 10f)
                     )
                 }
@@ -239,10 +245,12 @@ fun StageThumbnailArt(
                 }
             }
             StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> {
+                // Vaulted Safavid brick bazaar arcades with glowing hanging lanterns
                 for (i in 0..2) {
                     val cx = w * (0.24f + i * 0.26f)
-                    drawCircle(Color(0xFF7D533E), h * 0.17f, Offset(cx, h * 0.48f))
-                    drawRect(Color(0xFFFFD166).copy(alpha = 0.28f), Offset(cx - w * 0.04f, h * 0.30f), Size(w * 0.08f, h * 0.48f))
+                    drawCircle(Color(0xFF9C5E3B), h * 0.17f, Offset(cx, h * 0.48f))
+                    drawRect(Color(0xFFFFD166).copy(alpha = 0.30f), Offset(cx - w * 0.04f, h * 0.30f), Size(w * 0.08f, h * 0.48f))
+                    drawCircle(Color(0xFFFFCA3A), 4f, Offset(cx, h * 0.50f))
                 }
             }
             StageVisualTheme.YAZD_MUD_ALLEYS -> {
@@ -591,10 +599,10 @@ fun StageThumbnailArt(
 }
 
 private fun themeColors(theme: StageVisualTheme, palette: RegionThemePalette): Pair<Color, Color> = when (theme) {
-    StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> Color(0xFF0E3B52) to Color(0xFF287D93)
-    StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> Color(0xFF0D445E) to Color(0xFF47A1B3)
+    StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> Color(0xFF2B7BB2) to Color(0xFFC8E9FA)
+    StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> Color(0xFF1F5D82) to Color(0xFFEBAE74)
     StageVisualTheme.ISFAHAN_SIO_SE_POL -> Color(0xFF42679E) to Color(0xFFF6A564)
-    StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> Color(0xFF2D2532) to Color(0xFF8C6147)
+    StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> Color(0xFF251B28) to Color(0xFF7D4B34)
     StageVisualTheme.YAZD_MUD_ALLEYS -> Color(0xFF5D2A1F) to Color(0xFFD9874E)
     StageVisualTheme.YAZD_BADGIR_SKYLINE -> Color(0xFF6B2D26) to Color(0xFFE07A3C)
     StageVisualTheme.YAZD_DESERT_MIRAGE -> Color(0xFF8C3B22) to Color(0xFFF4BD68)
