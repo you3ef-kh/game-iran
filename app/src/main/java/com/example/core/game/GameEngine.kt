@@ -712,7 +712,8 @@ class GameEngine(
     }
 
     fun preloadSceneAssets(context: Context) {
-        renderer.preloadAssets(context)
+        val theme = synchronized(lock) { currentLevel?.visualTheme }
+        renderer.preloadAssets(context, theme)
     }
 
     fun render(canvas: Canvas, viewWidth: Int, viewHeight: Int) {

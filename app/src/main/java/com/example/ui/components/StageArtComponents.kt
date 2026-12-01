@@ -625,7 +625,7 @@ private fun themeColors(theme: StageVisualTheme, palette: RegionThemePalette): P
     StageVisualTheme.HORMOZGAN_QESHM -> Color(0xFF14525B) to Color(0xFF8BD8C4)
     StageVisualTheme.HORMOZGAN_HORMOZ -> Color(0xFF6B2125) to Color(0xFFE58C65)
     StageVisualTheme.HORMOZGAN_KISH -> Color(0xFF1D4E73) to Color(0xFFF49D78)
-    StageVisualTheme.TEHRAN_MILAD_SKYLINE -> Color(0xFF1A2A4A) to Color(0xFF5FA8D3)
+    StageVisualTheme.TEHRAN_MILAD_SKYLINE -> Color(0xFF283E78) to Color(0xFFF4B886)
     StageVisualTheme.TEHRAN_AZADI_SQUARE -> Color(0xFF23395B) to Color(0xFFE69F66)
     StageVisualTheme.TEHRAN_GOLESTAN_PALACE -> Color(0xFF1F4E5F) to Color(0xFFD4A373)
     StageVisualTheme.TEHRAN_DARBAND -> Color(0xFF224B42) to Color(0xFF82C4B0)

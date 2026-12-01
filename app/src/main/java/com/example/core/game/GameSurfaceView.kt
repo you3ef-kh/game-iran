@@ -23,7 +23,6 @@ class GameSurfaceView(
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
-        engine.preloadSceneAssets(context.applicationContext)
         synchronized(loopLock) {
             surfaceReady = true
             startLoopLocked()
@@ -59,7 +58,7 @@ class GameSurfaceView(
 
     private fun startLoopLocked() {
         if (gameThread?.running == true) return
-        val thread = GameLoopThread(holder, engine, this)
+        val thread = GameLoopThread(holder, engine, this, context.applicationContext)
         thread.running = true
         gameThread = thread
         thread.start()
@@ -89,13 +88,15 @@ class GameSurfaceView(
     private class GameLoopThread(
         private val surfaceHolder: SurfaceHolder,
         private val engine: GameEngine,
-        private val surfaceView: SurfaceView
+        private val surfaceView: SurfaceView,
+        private val appContext: Context
     ) : Thread("IranAdventureGameLoop") {
 
         @Volatile
         var running: Boolean = false
 
         override fun run() {
+            engine.preloadSceneAssets(appContext)
             val targetFrameNs = 16_666_667L // 60 FPS
             var lastTimeNs = System.nanoTime()
 

@@ -1387,6 +1387,88 @@ class GameEngineAndLevelTest {
         assertFalse(victoryTriggered)
     }
 
+    @Test
+    fun tehranMiladHighwayAssetsAndGameplayPreserved() {
+        val assetRoot = File("src/main/assets/levels/tehran/milad_highway")
+        val expectedAssets = listOf(
+            "background/alborz_mountains.png",
+            "background/distant_skyline.png",
+            "architecture/milad_tower.png",
+            "architecture/mid_highway_viaduct.png",
+            "architecture/exit_portal.png",
+            "platforms/road_asphalt_cap.png",
+            "platforms/highway_wall_tile.png",
+            "platforms/rooftop_building.png",
+            "platforms/pedestrian_bridge.png",
+            "platforms/construction_lift.png",
+            "vehicles/city_bus.png",
+            "vehicles/taxi_hazard.png",
+            "props/traffic_light.png",
+            "props/metro_sign.png",
+            "props/construction_crane.png",
+            "props/street_lamp.png",
+            "props/apartment_block.png",
+            "props/trees.png",
+            "props/jersey_barrier.png",
+            "props/highway_sign_gantry.png"
+        )
+        val pngMagic = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        for (rel in expectedAssets) {
+            val f = File(assetRoot, rel)
+            assertTrue("Missing Tehran Milad asset: ${f.path}", f.exists() && f.length() > 512L)
+            val header = f.inputStream().use { s -> ByteArray(8).also { buf -> s.read(buf) } }
+            assertTrue("Invalid PNG signature for $rel", header.contentEquals(pngMagic))
+        }
+
+        val tehranRaw = TestJsonParser(File("src/main/assets/levels/tehran.json").readText()).parseValue() as List<*>
+        val tehranLevels = tehranRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
+        val tehran01 = tehranLevels.first { it.levelId == "tehran_01" }
+        val tehran02 = tehranLevels.first { it.levelId == "tehran_02" }
+        val tehran03 = tehranLevels.first { it.levelId == "tehran_03" }
+        val tehran04 = tehranLevels.first { it.levelId == "tehran_04" }
+        val tehran05 = tehranLevels.first { it.levelId == "tehran_05" }
+
+        assertEquals(StageVisualTheme.TEHRAN_MILAD_SKYLINE, tehran01.visualTheme)
+        assertEquals(StageVisualTheme.TEHRAN_AZADI_SQUARE, tehran02.visualTheme)
+        assertEquals(StageVisualTheme.TEHRAN_GOLESTAN_PALACE, tehran03.visualTheme)
+        assertEquals(StageVisualTheme.TEHRAN_DARBAND, tehran04.visualTheme)
+        assertEquals(StageVisualTheme.TEHRAN_TOCHAL_PEAKS, tehran05.visualTheme)
+
+        assertEquals("برج میلاد و بزرگراه تهران", tehran01.levelName)
+        assertEquals(LevelDifficulty.EASY, tehran01.difficulty)
+        assertEquals(1980f, tehran01.worldWidth, 0.01f)
+        assertEquals(560f, tehran01.worldHeight, 0.01f)
+        assertEquals(48f, tehran01.spawnX, 0.01f)
+        assertEquals(384f, tehran01.spawnY, 0.01f)
+        assertEquals(6, tehran01.platforms.size)
+        assertEquals(1, tehran01.traps.size)
+        assertEquals(1, tehran01.checkpoints.size)
+        assertEquals(5, tehran01.collectibles.size)
+        assertEquals(6, tehran01.urbanProps.size)
+        assertEquals(1885f, tehran01.exit.x, 0.01f)
+        assertEquals(288f, tehran01.exit.y, 0.01f)
+
+        val input = GameInputState()
+        val engine = GameEngine(
+            input = input,
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) = Unit
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+            }
+        )
+        engine.loadLevel(tehran01, PlayerSkinCatalog.skins.first())
+        repeat(20) { engine.update(0.016f, 1280, 720) }
+        val settled = engine.playerSnapshotForTest()
+        assertTrue("Player must settle cleanly on tehran_01 p1 (y=430)", settled.isGrounded)
+        assertEquals(430f, settled.y + settled.height, 0.5f)
+        assertEquals(EnginePhase.PLAYING, engine.hudState.value.phase)
+        val bus = engine.platformsForTest().first { it.def.id == "p2_bus" }
+        assertTrue("Moving bus p2_bus must remain active", bus.x > 400f)
+        val taxi = engine.trapsForTest().first { it.def.id == "t_taxi" }
+        assertTrue("Moving taxi hazard t_taxi must remain active", taxi.isVisible && taxi.x != 1655f)
+    }
+
     @Suppress("UNCHECKED_CAST")
     private fun mapJsonToLevel(obj: Map<String, Any?>): LevelDefinition {
         fun num(m: Map<String, Any?>, k: String, def: Float): Float = (m[k] as? Number)?.toFloat() ?: def

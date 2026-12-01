@@ -50,6 +50,7 @@ class GameRenderer {
     private val urbanAndWildlifeRenderer = UrbanAndWildlifeRenderer()
     private val worldElementsRenderer = WorldElementsRenderer()
     private val siOSePolRenderer = SiOSePolRenderer()
+    private val tehranMiladRenderer = TehranMiladRenderer()
     private val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -74,8 +75,17 @@ class GameRenderer {
         const val VIEWPORT_WORLD_HEIGHT = 540f
     }
 
-    fun preloadAssets(context: Context) {
-        siOSePolRenderer.preload(context.applicationContext)
+    fun preloadAssets(context: Context, theme: StageVisualTheme? = null) {
+        val appContext = context.applicationContext
+        when (theme) {
+            StageVisualTheme.ISFAHAN_SIO_SE_POL -> siOSePolRenderer.preload(appContext)
+            StageVisualTheme.TEHRAN_MILAD_SKYLINE -> tehranMiladRenderer.preload(appContext)
+            null -> {
+                siOSePolRenderer.preload(appContext)
+                tehranMiladRenderer.preload(appContext)
+            }
+            else -> Unit
+        }
     }
 
     fun render(
@@ -166,20 +176,34 @@ class GameRenderer {
         val maxVisY = cameraY + VIEWPORT_WORLD_HEIGHT + 180f
 
         // 3b. World-space urban & roadside props behind platforms
-        if (theme == StageVisualTheme.ISFAHAN_SIO_SE_POL) {
-            siOSePolRenderer.drawWorldEnvironmentBehindPlatforms(
-                canvas = canvas,
-                cameraX = cameraX,
-                viewWorldW = visibleWorldWidth,
-                worldTime = worldTime,
-                ambientEffectsEnabled = ambientEffectsEnabled
-            )
+        when (theme) {
+            StageVisualTheme.ISFAHAN_SIO_SE_POL -> {
+                siOSePolRenderer.drawWorldEnvironmentBehindPlatforms(
+                    canvas = canvas,
+                    cameraX = cameraX,
+                    viewWorldW = visibleWorldWidth,
+                    worldTime = worldTime,
+                    ambientEffectsEnabled = ambientEffectsEnabled
+                )
+            }
+            StageVisualTheme.TEHRAN_MILAD_SKYLINE -> {
+                tehranMiladRenderer.drawWorldEnvironmentBehindPlatforms(
+                    canvas = canvas,
+                    cameraX = cameraX,
+                    viewWorldW = visibleWorldWidth
+                )
+            }
+            else -> Unit
         }
         for (prop in urbanProps) {
             if (prop.x + prop.def.width >= minVisX - 80f && prop.x <= maxVisX + 80f &&
                 prop.y + prop.def.height >= minVisY && prop.y <= maxVisY
             ) {
-                urbanAndWildlifeRenderer.drawUrbanProp(canvas, prop, worldTime)
+                val handledByTehran = theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE &&
+                    tehranMiladRenderer.drawUrbanProp(canvas, prop, worldTime, ambientEffectsEnabled)
+                if (!handledByTehran) {
+                    urbanAndWildlifeRenderer.drawUrbanProp(canvas, prop, worldTime)
+                }
             }
         }
 
@@ -230,7 +254,7 @@ class GameRenderer {
             if (t.x + t.width >= minVisX && t.x <= maxVisX &&
                 botY >= minVisY && topY <= maxVisY
             ) {
-                drawTrap(canvas, t, region, theme, worldTime)
+                drawTrap(canvas, t, region, theme, worldTime, ambientEffectsEnabled)
             }
         }
 
@@ -301,6 +325,9 @@ class GameRenderer {
     }
 
     private fun skyColorsForTheme(theme: StageVisualTheme, region: RegionInfo): Pair<Int, Int> {
+        if (theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE) {
+            return tehranMiladRenderer.skyColors()
+        }
         newProvinceLandmarkRenderer.skyColorsForTheme(theme)?.let { return it }
         provinceLandmarkRenderer.skyColorsForNewThemes(theme, region)?.let { return it }
         return when (theme) {
@@ -330,6 +357,17 @@ class GameRenderer {
     ) {
         if (theme == StageVisualTheme.ISFAHAN_SIO_SE_POL) {
             siOSePolRenderer.drawParallaxBackdrop(
+                canvas = canvas,
+                cameraX = cameraX,
+                viewWorldW = viewWorldW,
+                worldH = worldH,
+                worldTime = worldTime,
+                ambientEffectsEnabled = ambientEffectsEnabled
+            )
+            return
+        }
+        if (theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE) {
+            tehranMiladRenderer.drawParallaxBackdrop(
                 canvas = canvas,
                 cameraX = cameraX,
                 viewWorldW = viewWorldW,
@@ -864,6 +902,9 @@ class GameRenderer {
             siOSePolRenderer.drawPlatform(canvas, p)
             return
         }
+        if (theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE && tehranMiladRenderer.drawPlatform(canvas, p, worldTime)) {
+            return
+        }
         if (!urbanAndWildlifeRenderer.drawCustomPlatform(canvas, p, worldTime)) {
             worldElementsRenderer.drawPlatform(canvas, p, region, theme)
         }
@@ -889,7 +930,14 @@ class GameRenderer {
         canvas.drawCircle(x, y - 74f, 6f, fillPaint)
     }
 
-    private fun drawTrap(canvas: Canvas, t: TrapRuntime, region: RegionInfo, theme: StageVisualTheme, worldTime: Float) {
+    private fun drawTrap(
+        canvas: Canvas,
+        t: TrapRuntime,
+        region: RegionInfo,
+        theme: StageVisualTheme,
+        worldTime: Float,
+        ambientEffectsEnabled: Boolean = true
+    ) {
         // Multi-stage warning BEFORE spikes shoot out:
         // Stage 0 (proximityShimmer) -> ground seam glint
         // Stage 1 (telegraphProgress > 0) -> ground cracks + amber glow + tremor
@@ -982,7 +1030,9 @@ class GameRenderer {
             }
 
             TrapType.MOVING_OBSTACLE -> {
-                if (!urbanAndWildlifeRenderer.drawCustomMovingHazard(canvas, t, drawX, worldTime)) {
+                val handledByTehran = theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE &&
+                    tehranMiladRenderer.drawMovingHazard(canvas, t, drawX, ambientEffectsEnabled)
+                if (!handledByTehran && !urbanAndWildlifeRenderer.drawCustomMovingHazard(canvas, t, drawX, worldTime)) {
                     // 8-pointed Persian Shamsa Sunburst Bronze Blade
                     val cx = drawX + t.width * 0.5f
                     val cy = t.y + t.height * 0.5f
@@ -1164,6 +1214,11 @@ class GameRenderer {
         region: RegionInfo,
         theme: StageVisualTheme
     ) {
+        if (!isFake && theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE &&
+            tehranMiladRenderer.drawExitPortal(canvas, x, y, width, height, pulsePhase)
+        ) {
+            return
+        }
         val pulse = 1f + sin(pulsePhase.toDouble()).toFloat() * 0.06f
         val cx = x + width * 0.5f
         val cy = y + height * 0.5f

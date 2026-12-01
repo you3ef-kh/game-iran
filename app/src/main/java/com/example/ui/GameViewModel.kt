@@ -165,9 +165,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
         _completionSummary.value = null
         _showGameOverModal.value = false
         _revealedHint.value = null
-        if (level.visualTheme == StageVisualTheme.ISFAHAN_SIO_SE_POL) {
-            gameEngine.preloadSceneAssets(getApplication())
-        }
         gameEngine.loadLevel(level, skin, gender)
         _currentScreen.value = AppScreen.Gameplay(level.levelId)
         val region = RegionCatalog.getById(level.regionId)
