@@ -73,6 +73,7 @@ import com.example.core.game.HudSnapshot
 import com.example.core.input.GameInputState
 import com.example.features.challenge.SpouseDayChallenge
 import com.example.features.levels.LevelDefinition
+import com.example.features.regionsession.RegionSessionState
 import com.example.ui.CompletionSummary
 import com.example.ui.components.GlassPanel
 import com.example.ui.components.PrimaryGameButton
@@ -94,6 +95,7 @@ fun GameplayScreen(
     engine: GameEngine,
     input: GameInputState,
     hud: HudSnapshot,
+    regionSession: RegionSessionState? = null,
     hapticsEnabled: Boolean,
     controlScale: Float = 1.0f,
     completionSummary: CompletionSummary?,
@@ -177,8 +179,9 @@ fun GameplayScreen(
                 }
             }
     ) {
-        // Native SurfaceView 60 FPS Canvas (recreated cleanly per levelId to prevent ghost buffer overlap)
-        key(level.levelId) {
+        // Native SurfaceView 60 FPS Canvas (kept stable across Region Session segments; recreated cleanly per standalone levelId)
+        val surfaceKey = regionSession?.sessionId ?: level.levelId
+        key(surfaceKey) {
             AndroidView(
                 factory = { ctx ->
                     GameSurfaceView(ctx, engine).also { surfaceRef = it }
@@ -206,10 +209,13 @@ fun GameplayScreen(
                     border = BorderStroke(1.dp, TurquoisePrimary.copy(alpha = 0.5f))
                 ) {
                     Text(
-                        text = if (SpouseDayChallenge.isChallengeLevel(level.levelId)) {
-                            SpouseDayChallenge.TITLE_FA
-                        } else {
-                            "${level.orderInRegion}. ${level.levelName}"
+                        text = when {
+                            regionSession != null ->
+                                "بخش ${regionSession.activeSegmentIndex}/${regionSession.totalSegments}: ${regionSession.activeSegmentTitleFa}"
+                            SpouseDayChallenge.isChallengeLevel(level.levelId) ->
+                                SpouseDayChallenge.TITLE_FA
+                            else ->
+                                "${level.orderInRegion}. ${level.levelName}"
                         },
                         style = MaterialTheme.typography.titleMedium,
                         color = SandCream,
@@ -486,10 +492,10 @@ fun GameplayScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = if (completionSummary.isChallenge) {
-                                "تبریک! چالش روز همسر تکمیل شد"
-                            } else {
-                                "آفرین! مرحله تکمیل شد"
+                            text = when {
+                                completionSummary.isChallenge -> "تبریک! چالش روز همسر تکمیل شد"
+                                completionSummary.isRegionSession -> "آفرین! سفر پیوسته استان تکمیل شد"
+                                else -> "آفرین! مرحله تکمیل شد"
                             },
                             style = MaterialTheme.typography.headlineLarge,
                             color = SaffronGold

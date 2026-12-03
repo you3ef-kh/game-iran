@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
                 val settings by viewModel.settings.collectAsStateWithLifecycle()
                 val activeLevel by viewModel.activeLevel.collectAsStateWithLifecycle()
                 val hud by viewModel.hudState.collectAsStateWithLifecycle()
+                val regionSession by viewModel.regionSessionState.collectAsStateWithLifecycle()
                 val completionSummary by viewModel.completionSummary.collectAsStateWithLifecycle()
                 val showGameOverModal by viewModel.showGameOverModal.collectAsStateWithLifecycle()
                 val revealedHint by viewModel.revealedHint.collectAsStateWithLifecycle()
@@ -165,6 +166,8 @@ class MainActivity : ComponentActivity() {
                                     levels = regionLevels,
                                     progressMap = progressMap,
                                     arjanRingFound = profile.unlockedRelicsCsv.contains("arjan_ring"),
+                                    hasRegionAdventure = viewModel.hasRegionAdventure(target.regionId),
+                                    onStartRegionAdventure = { viewModel.startRegionSession(target.regionId) },
                                     onSelectLevel = { levelId -> viewModel.startLevel(levelId) },
                                     onBack = { viewModel.navigateTo(AppScreen.RegionSelection) }
                                 )
@@ -177,6 +180,7 @@ class MainActivity : ComponentActivity() {
                                     engine = viewModel.gameEngine,
                                     input = viewModel.inputState,
                                     hud = hud,
+                                    regionSession = regionSession,
                                     hapticsEnabled = settings.hapticsEnabled,
                                     controlScale = settings.controlScale,
                                     completionSummary = completionSummary,

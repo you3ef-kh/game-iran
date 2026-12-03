@@ -60,7 +60,7 @@ class CollisionSystem {
         platforms: List<PlatformRuntime>,
         traps: List<TrapRuntime>,
         collectibles: List<CollectibleRuntime>,
-        exit: ExitRuntime,
+        exit: ExitRuntime?,
         worldWidth: Float
     ): CollisionOutcome {
         activeSolidCount = 0
@@ -250,7 +250,7 @@ class CollisionSystem {
         }
 
         // 5. Real Exit portal check
-        val reachedExit = overlaps(
+        val reachedExit = exit != null && overlaps(
             player.x + 4f,
             player.y + 4f,
             player.width - 8f,

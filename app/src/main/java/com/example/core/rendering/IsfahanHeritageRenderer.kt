@@ -37,7 +37,6 @@ class IsfahanHeritageRenderer {
         const val SHAH_MOSQUE_PORTAL = "levels/isfahan/naqsh_e_jahan/shah_mosque_portal.png"
         const val LOTFOLLAH_DOME = "levels/isfahan/naqsh_e_jahan/lotfollah_dome.png"
         const val MOSQUE_DOME_MINARETS = "levels/isfahan/naqsh_e_jahan/mosque_dome_minarets.png"
-        const val ALI_QAPU = "levels/isfahan/naqsh_e_jahan/ali_qapu.png"
         const val MARKET_STALL = "levels/isfahan/naqsh_e_jahan/market_stall.png"
         const val TILE_PANEL_SQUARE = "levels/isfahan/naqsh_e_jahan/tile_panel_square.png"
         const val PLATFORM_TILE_STRIP = "levels/isfahan/naqsh_e_jahan/platform_tile_strip.png"
@@ -89,7 +88,6 @@ class IsfahanHeritageRenderer {
         var shahMosquePortal: Bitmap? = null
         var lotfollahDome: Bitmap? = null
         var mosqueDomeMinarets: Bitmap? = null
-        var aliQapu: Bitmap? = null
         var marketStall: Bitmap? = null
         var tilePanelSquare: Bitmap? = null
         var platformTileStrip: Bitmap? = null
@@ -184,7 +182,6 @@ class IsfahanHeritageRenderer {
             assets.shahMosquePortal = decode(AssetPaths.SHAH_MOSQUE_PORTAL)
             assets.lotfollahDome = decode(AssetPaths.LOTFOLLAH_DOME)
             assets.mosqueDomeMinarets = decode(AssetPaths.MOSQUE_DOME_MINARETS)
-            assets.aliQapu = decode(AssetPaths.ALI_QAPU)
             assets.marketStall = decode(AssetPaths.MARKET_STALL)
             assets.tilePanelSquare = decode(AssetPaths.TILE_PANEL_SQUARE)
             assets.platformTileStrip = decode(AssetPaths.PLATFORM_TILE_STRIP)
@@ -548,7 +545,8 @@ class IsfahanHeritageRenderer {
         cameraX: Float,
         viewWorldW: Float,
         worldTime: Float,
-        ambientEffectsEnabled: Boolean
+        ambientEffectsEnabled: Boolean,
+        skipChasmWater: Boolean = false
     ): Boolean {
         if (!supportsTheme(theme)) return false
         val minVisX = cameraX - 240f
@@ -557,7 +555,9 @@ class IsfahanHeritageRenderer {
         when (levelId) {
             "isfahan_01" -> {
                 // Courtyard reflecting canal across low chasm gaps (y=468..560)
-                drawChasmRiver(canvas, cameraX, viewWorldW, surfaceY = 472f, bottomY = 560f, worldTime = worldTime, ambient = ambientEffectsEnabled)
+                if (!skipChasmWater) {
+                    drawChasmRiver(canvas, cameraX, viewWorldW, surfaceY = 472f, bottomY = 560f, worldTime = worldTime, ambient = ambientEffectsEnabled)
+                }
                 // p1 (0..390, y=430, spawn 56, bench 195)
                 drawProp(canvas, assets.treePlane, x = -18f, bottomY = 434f, width = 128f, height = 146f, minVisX = minVisX, maxVisX = maxVisX)
                 drawProp(canvas, assets.rocksGrass, x = 96f, bottomY = 433f, width = 82f, height = 28f, minVisX = minVisX, maxVisX = maxVisX)
@@ -569,6 +569,21 @@ class IsfahanHeritageRenderer {
                 // p5 (1455..1760, y=415, spike2 1545, exit 1670)
                 drawProp(canvas, assets.cypressTall, x = 1468f, bottomY = 418f, width = 44f, height = 152f, minVisX = minVisX, maxVisX = maxVisX)
                 drawProp(canvas, assets.rocksGrass, x = 1602f, bottomY = 418f, width = 76f, height = 26f, minVisX = minVisX, maxVisX = maxVisX)
+            }
+
+            "isfahan_seg_2" -> {
+                // Connected Region Session Segment 2 (reusing Naqsh-e Jahan plaza compatible dressing)
+                if (!skipChasmWater) {
+                    drawChasmRiver(canvas, cameraX, viewWorldW, surfaceY = 472f, bottomY = 560f, worldTime = worldTime, ambient = ambientEffectsEnabled)
+                }
+                // p1 (0..340, y=415)
+                drawProp(canvas, assets.tilePanelSquare, x = 28f, bottomY = 417f, width = 62f, height = 44f, minVisX = minVisX, maxVisX = maxVisX)
+                drawProp(canvas, assets.marketStall, x = 228f, bottomY = 417f, width = 92f, height = 60f, minVisX = minVisX, maxVisX = maxVisX)
+                // p2 (420..640, y=375)
+                drawProp(canvas, assets.cypressTall, x = 582f, bottomY = 378f, width = 42f, height = 148f, minVisX = minVisX, maxVisX = maxVisX)
+                // p4_end (920..1280, y=385)
+                drawProp(canvas, assets.rocksGrass, x = 930f, bottomY = 388f, width = 78f, height = 26f, minVisX = minVisX, maxVisX = maxVisX)
+                drawProp(canvas, assets.treePlane, x = 1072f, bottomY = 389f, width = 114f, height = 130f, minVisX = minVisX, maxVisX = maxVisX)
             }
 
             "isfahan_02" -> {
@@ -656,9 +671,8 @@ class IsfahanHeritageRenderer {
                 drawProp(canvas, assets.bazaarArch1, x = 1286f, bottomY = 463f, width = 82f, height = 72f, minVisX = minVisX, maxVisX = maxVisX, useMutedPaint = true)
                 // p6_terrace (1825..2135, y=350, cp2 1850, plate 1890, spring 2055)
                 drawProp(canvas, assets.tilePanelSquare, x = 1974f, bottomY = 352f, width = 66f, height = 46f, minVisX = minVisX, maxVisX = maxVisX)
-                // p7_final (2215..2920, y=240, gate 2310, obs 2475..2630, exit 2690) — Ali Qapu Palace backdrop crown!
+                // p7_final (2215..2920, y=240, gate 2310, obs 2475..2630, exit 2690)
                 drawProp(canvas, assets.cypressTall, x = 2405f, bottomY = 243f, width = 44f, height = 154f, minVisX = minVisX, maxVisX = maxVisX)
-                drawProp(canvas, assets.aliQapu, x = 2456f, bottomY = 244f, width = 200f, height = 226f, minVisX = minVisX, maxVisX = maxVisX, useMutedPaint = true)
                 drawProp(canvas, assets.treePlane, x = 2786f, bottomY = 244f, width = 120f, height = 138f, minVisX = minVisX, maxVisX = maxVisX)
             }
         }

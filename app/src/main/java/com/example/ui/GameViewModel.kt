@@ -24,6 +24,9 @@ import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerSkinCatalog
 import com.example.features.regions.RegionCatalog
 import com.example.features.regions.RegionId
+import com.example.features.regionsession.RegionDefinition
+import com.example.features.regionsession.RegionSessionCatalog
+import com.example.features.regionsession.RegionSessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -56,7 +59,8 @@ data class CompletionSummary(
     val hasNextLevel: Boolean,
     val nextLevelId: String?,
     val isChallenge: Boolean = false,
-    val challengeRewardGranted: Boolean = false
+    val challengeRewardGranted: Boolean = false,
+    val isRegionSession: Boolean = false
 )
 
 class GameViewModel(application: Application) : AndroidViewModel(application), GameSessionListener {
@@ -86,6 +90,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
         repository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsEntity())
 
     val hudState: StateFlow<HudSnapshot> = gameEngine.hudState
+    val regionSessionState: StateFlow<RegionSessionState?> = gameEngine.regionSessionState
 
     private val _currentScreen = MutableStateFlow<AppScreen>(AppScreen.Splash)
     val currentScreen: StateFlow<AppScreen> = _currentScreen.asStateFlow()
@@ -127,6 +132,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
         _currentScreen.value = screen
         if (screen !is AppScreen.Gameplay) {
             soundEngine.stopMusic()
+            gameEngine.clearSession()
             _completionSummary.value = null
             _showGameOverModal.value = false
             _revealedHint.value = null
@@ -174,14 +180,40 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
         }
     }
 
+    fun hasRegionAdventure(regionId: RegionId): Boolean =
+        RegionSessionCatalog.buildForRegion(regionId, allLevels) != null
+
+    fun startRegionSession(regionId: RegionId) {
+        val regionDef = RegionSessionCatalog.buildForRegion(regionId, allLevels) ?: return
+        val profile = playerProfile.value
+        val skin = PlayerSkinCatalog.resolveEffectiveSkin(
+            selectedSkinId = profile.selectedSkinId,
+            regionId = regionId,
+            autoRegionalOutfit = profile.autoRegionalOutfit
+        )
+        val gender = CharacterGender.fromId(profile.selectedGender)
+        val synthetic = regionDef.toSyntheticLevelDefinition()
+        _activeLevel.value = synthetic
+        _completionSummary.value = null
+        _showGameOverModal.value = false
+        _revealedHint.value = null
+        gameEngine.loadRegionSession(regionDef, skin, gender)
+        _currentScreen.value = AppScreen.Gameplay(regionDef.sessionId)
+        val regionInfo = RegionCatalog.getById(regionId)
+        soundEngine.startRegionMusic(regionInfo.musicScaleMode)
+    }
+
     fun restartCurrentLevel() {
         soundEngine.playClick()
         _completionSummary.value = null
         _showGameOverModal.value = false
         val level = _activeLevel.value ?: return
+        val activeRegionSession = regionSessionState.value
         gameEngine.restartFullRun()
-        viewModelScope.launch {
-            repository.recordAttemptStarted(level)
+        if (activeRegionSession == null) {
+            viewModelScope.launch {
+                repository.recordAttemptStarted(level)
+            }
         }
     }
 
@@ -197,13 +229,47 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
 
     override fun onPlayerDied(deathsInRun: Int) {
         val level = _activeLevel.value ?: return
-        viewModelScope.launch {
-            repository.recordDeath(level)
+        if (regionSessionState.value == null) {
+            viewModelScope.launch {
+                repository.recordDeath(level)
+            }
         }
         // Fast auto-respawn handles normal deaths seamlessly; after every 5 deaths in a run, offer quick Game Over / Hint card
         if (deathsInRun > 0 && deathsInRun % 5 == 0) {
             _showGameOverModal.value = true
         }
+    }
+
+    override fun onRegionSegmentChanged(state: RegionSessionState) {
+        val regionDef = RegionSessionCatalog.buildForRegion(state.regionId, allLevels) ?: return
+        val seg = regionDef.findSegment(state.activeSegmentId) ?: return
+        _activeLevel.value = regionDef.toSyntheticLevelDefinition(seg)
+    }
+
+    override fun onRegionSessionCompleted(
+        region: RegionDefinition,
+        elapsedMs: Long,
+        deathsInRun: Int,
+        gemsCollected: Int,
+        totalGems: Int
+    ) {
+        val synthetic = _activeLevel.value ?: region.toSyntheticLevelDefinition()
+        val stars = when {
+            deathsInRun == 0 && gemsCollected >= totalGems -> 3
+            deathsInRun <= 3 -> 2
+            else -> 1
+        }
+        _completionSummary.value = CompletionSummary(
+            level = synthetic,
+            elapsedMs = elapsedMs,
+            deathsInRun = deathsInRun,
+            gemsCollected = gemsCollected,
+            totalGems = totalGems,
+            stars = stars,
+            hasNextLevel = false,
+            nextLevelId = null,
+            isRegionSession = true
+        )
     }
 
     override fun onRelicsDiscovered(relicIds: List<String>) {

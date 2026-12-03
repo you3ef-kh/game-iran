@@ -266,6 +266,8 @@ fun LevelSelectionScreen(
     levels: List<LevelDefinition>,
     progressMap: Map<String, LevelProgressEntity>,
     arjanRingFound: Boolean = false,
+    hasRegionAdventure: Boolean = false,
+    onStartRegionAdventure: () -> Unit = {},
     onSelectLevel: (String) -> Unit,
     onBack: () -> Unit
 ) {
@@ -295,6 +297,50 @@ fun LevelSelectionScreen(
                 .fillMaxSize()
                 .weight(1f)
         ) {
+            if (hasRegionAdventure) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "region_adventure_banner") {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = SaffronGold.copy(alpha = 0.14f),
+                        border = BorderStroke(1.5.dp, SaffronGold.copy(alpha = 0.78f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onStartRegionAdventure)
+                            .testTag("region_session_launch_${region.id.id}")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "سفر پیوسته ${region.titleFa} (نمونه آزمایشی)",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = SaffronGold
+                                )
+                                Text(
+                                    text = "شروع از میدان نقش جهان با عبور پیوسته به گذرگاه بعدی",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SandCream
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = EmeraldGarden
+                            ) {
+                                Text(
+                                    text = "شروع سفر",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MidnightBlue,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             if (subRegionGroups.isNotEmpty() && coreLevels.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "header_core") {
                     SectionBanner(

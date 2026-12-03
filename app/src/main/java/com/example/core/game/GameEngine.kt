@@ -18,6 +18,9 @@ import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerEntity
 import com.example.features.player.PlayerSkin
 import com.example.features.player.PlayerSkinCatalog
+import com.example.features.regionsession.ActiveWorldSlice
+import com.example.features.regionsession.RegionDefinition
+import com.example.features.regionsession.RegionSessionState
 import com.example.features.traps.CheckpointRuntime
 import com.example.features.traps.ExitRuntime
 import com.example.features.traps.TrapRuntime
@@ -57,6 +60,14 @@ interface GameSessionListener {
     fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int)
     fun onPlayerDied(deathsInRun: Int)
     fun onRelicsDiscovered(relicIds: List<String>) {}
+    fun onRegionSessionCompleted(
+        region: RegionDefinition,
+        elapsedMs: Long,
+        deathsInRun: Int,
+        gemsCollected: Int,
+        totalGems: Int
+    ) {}
+    fun onRegionSegmentChanged(state: RegionSessionState) {}
 }
 
 class GameEngine(
@@ -75,6 +86,18 @@ class GameEngine(
     private val lock = Any()
 
     private var currentLevel: LevelDefinition? = null
+    private var activeRegion: RegionDefinition? = null
+    private var activeSlice: ActiveWorldSlice? = null
+    private var activeSegmentId: String = ""
+    private val preloadedSegmentIds = LinkedHashSet<String>()
+    private val visitedSegmentIds = LinkedHashSet<String>()
+    private val sessionCollectedIds = LinkedHashSet<String>()
+    private val discoveredCheckpointIds = LinkedHashSet<String>()
+    private var activeCheckpointId: String? = null
+    private var activeCheckpointSegmentId: String? = null
+    private var regionCompleted: Boolean = false
+    private var preloadContext: Context? = null
+
     private var currentSkin: PlayerSkin = PlayerSkinCatalog.skins.first()
     private var currentGender: CharacterGender = CharacterGender.BOY
 
@@ -121,12 +144,16 @@ class GameEngine(
     private val _hudState = MutableStateFlow(HudSnapshot())
     val hudState: StateFlow<HudSnapshot> = _hudState.asStateFlow()
 
+    private val _regionSessionState = MutableStateFlow<RegionSessionState?>(null)
+    val regionSessionState: StateFlow<RegionSessionState?> = _regionSessionState.asStateFlow()
+
     fun loadLevel(
         level: LevelDefinition,
         skin: PlayerSkin,
         gender: CharacterGender = currentGender
     ) {
         synchronized(lock) {
+            clearRegionSessionStateLocked()
             currentLevel = level
             currentSkin = skin
             currentGender = gender
@@ -149,6 +176,75 @@ class GameEngine(
         }
     }
 
+    fun loadRegionSession(
+        region: RegionDefinition,
+        skin: PlayerSkin,
+        gender: CharacterGender = currentGender
+    ) {
+        synchronized(lock) {
+            val startSegment = region.findSegment(region.startSegmentId) ?: region.segments.firstOrNull() ?: return
+            activeRegion = region
+            activeSlice = ActiveWorldSlice()
+            activeSegmentId = startSegment.segmentId
+            preloadedSegmentIds.clear()
+            preloadedSegmentIds.add(startSegment.segmentId)
+            visitedSegmentIds.clear()
+            visitedSegmentIds.add(startSegment.segmentId)
+            sessionCollectedIds.clear()
+            discoveredCheckpointIds.clear()
+            activeCheckpointId = null
+            activeCheckpointSegmentId = null
+            regionCompleted = false
+
+            currentSkin = skin
+            currentGender = gender
+            currentLevel = region.toSyntheticLevelDefinition(startSegment)
+            preloadContext?.let { ctx -> renderer.preloadAssets(ctx, startSegment.visualTheme) }
+
+            deathsInRun = 0
+            elapsedPlayTimeSec = 0f
+            maxChances = startSegment.difficulty.defaultChances
+            remainingChances = maxChances
+            activeCheckpointX = null
+            activeCheckpointY = null
+            checkpointCollectedGemIds = emptySet()
+
+            resetWorldStateLocked(fromCheckpoint = false)
+            emitHudLocked()
+            emitRegionSessionLocked()
+        }
+    }
+
+    fun clearSession() {
+        synchronized(lock) {
+            clearRegionSessionStateLocked()
+            currentLevel = null
+            platforms = emptyList()
+            traps = emptyList()
+            collectibles = emptyList()
+            checkpoints = emptyList()
+            wildlife = emptyList()
+            urbanProps = emptyList()
+            exit = null
+            particles.clear()
+            input.clearAll()
+        }
+    }
+
+    private fun clearRegionSessionStateLocked() {
+        activeRegion = null
+        activeSlice = null
+        activeSegmentId = ""
+        preloadedSegmentIds.clear()
+        visitedSegmentIds.clear()
+        sessionCollectedIds.clear()
+        discoveredCheckpointIds.clear()
+        activeCheckpointId = null
+        activeCheckpointSegmentId = null
+        regionCompleted = false
+        _regionSessionState.value = null
+    }
+
     fun updateSkin(skin: PlayerSkin) {
         synchronized(lock) {
             currentSkin = skin
@@ -163,6 +259,11 @@ class GameEngine(
 
     fun restartFullRun() {
         synchronized(lock) {
+            val region = activeRegion
+            if (region != null) {
+                loadRegionSession(region, currentSkin, currentGender)
+                return
+            }
             val lvl = currentLevel ?: return
             deathsInRun = 0
             elapsedPlayTimeSec = 0f
@@ -179,9 +280,10 @@ class GameEngine(
 
     fun quickRespawn() {
         synchronized(lock) {
-            val useCheckpoint = activeCheckpointX != null && remainingChances > 0
+            val useCheckpoint = activeCheckpointX != null && (activeRegion != null || remainingChances > 0)
             resetWorldStateLocked(fromCheckpoint = useCheckpoint)
             emitHudLocked()
+            emitRegionSessionLocked()
         }
     }
 
@@ -199,6 +301,80 @@ class GameEngine(
     }
 
     private fun resetWorldStateLocked(fromCheckpoint: Boolean) {
+        val region = activeRegion
+        val slice = activeSlice
+        if (region != null && slice != null) {
+            val targetSegId = if (fromCheckpoint) (activeCheckpointSegmentId ?: region.startSegmentId) else region.startSegmentId
+            val targetSeg = region.findSegment(targetSegId) ?: region.segments.first()
+
+            if (!fromCheckpoint) {
+                sessionCollectedIds.clear()
+                discoveredCheckpointIds.clear()
+                activeCheckpointId = null
+                activeCheckpointSegmentId = null
+                activeCheckpointX = null
+                activeCheckpointY = null
+                checkpointCollectedGemIds = emptySet()
+                remainingChances = maxChances
+                regionCompleted = false
+                visitedSegmentIds.clear()
+                visitedSegmentIds.add(targetSeg.segmentId)
+                slice.clear()
+                slice.activateSegment(targetSeg, sessionCollectedIds, discoveredCheckpointIds)
+            } else {
+                // Ensure the respawn checkpoint segment and any overlapping neighbor are streamed cleanly
+                if (!slice.isLoaded(targetSeg.segmentId)) {
+                    slice.activateSegment(targetSeg, sessionCollectedIds, discoveredCheckpointIds)
+                }
+                val spawnPreviewX = activeCheckpointX ?: (targetSeg.localSpawnX + targetSeg.worldOffsetX)
+                targetSeg.connectionOut?.let { conn ->
+                    if (spawnPreviewX >= conn.streamInStartX) {
+                        region.findSegment(conn.toSegmentId)?.let { nextSeg ->
+                            slice.activateSegment(nextSeg, sessionCollectedIds, discoveredCheckpointIds)
+                        }
+                    }
+                }
+                region.segments.forEach { prev ->
+                    val conn = prev.connectionOut
+                    if (conn != null && conn.toSegmentId == targetSeg.segmentId && spawnPreviewX < conn.unloadPreviousAfterX) {
+                        slice.activateSegment(prev, sessionCollectedIds, discoveredCheckpointIds)
+                    }
+                }
+                slice.resetDynamicObjects(sessionCollectedIds, discoveredCheckpointIds)
+            }
+
+            syncRuntimeCollectionsFromSliceLocked(slice)
+            activeSegmentId = targetSeg.segmentId
+            val lvl = region.toSyntheticLevelDefinition(targetSeg)
+            currentLevel = lvl
+            val spawnX = if (fromCheckpoint) {
+                activeCheckpointX ?: (targetSeg.localSpawnX + targetSeg.worldOffsetX)
+            } else {
+                targetSeg.localSpawnX + targetSeg.worldOffsetX
+            }
+            val spawnY = if (fromCheckpoint) {
+                activeCheckpointY ?: (targetSeg.localSpawnY + targetSeg.worldOffsetY)
+            } else {
+                targetSeg.localSpawnY + targetSeg.worldOffsetY
+            }
+            player.resetTo(spawnX, spawnY)
+            gemsCollected = sessionCollectedIds.size
+            particles.clear()
+            deathAnimTimer = 0f
+            cameraShake = 0f
+            snapCameraToSpawnLocked(lvl, spawnX, spawnY)
+            activeWindForceX = 0f
+            activeWaterCurrentActive = false
+            activeSandstormActive = false
+            activeEnvLabelFa = ""
+            fountainSoundCooldown = 0f
+            windSoundCooldown = 0f
+            phase = EnginePhase.PLAYING
+            respawnEpoch++
+            input.clearAll()
+            return
+        }
+
         val lvl = currentLevel ?: return
         val spawnX = if (fromCheckpoint) (activeCheckpointX ?: lvl.spawnX) else lvl.spawnX
         val spawnY = if (fromCheckpoint) (activeCheckpointY ?: lvl.spawnY) else lvl.spawnY
@@ -245,6 +421,16 @@ class GameEngine(
         input.clearAll()
     }
 
+    private fun syncRuntimeCollectionsFromSliceLocked(slice: ActiveWorldSlice) {
+        platforms = slice.platforms
+        traps = slice.traps
+        collectibles = slice.collectibles
+        checkpoints = slice.checkpoints
+        wildlife = slice.wildlife
+        urbanProps = slice.urbanProps
+        exit = slice.exit
+    }
+
     private fun snapCameraToSpawnLocked(lvl: LevelDefinition, spawnX: Float, spawnY: Float) {
         val effW = lastViewWidth.coerceAtLeast(640)
         val effH = lastViewHeight.coerceAtLeast(360)
@@ -283,14 +469,25 @@ class GameEngine(
                     deathAnimTimer -= clampedDt
                     player.animTime += clampedDt
                     if (deathAnimTimer <= 0f) {
-                        val hasCheckpointChance = activeCheckpointX != null && remainingChances > 0
-                        if (hasCheckpointChance) {
-                            remainingChances--
-                            resetWorldStateLocked(fromCheckpoint = true)
+                        val region = activeRegion
+                        if (region != null) {
+                            val hasCheckpoint = activeCheckpointX != null
+                            if (hasCheckpoint && remainingChances > 0) {
+                                remainingChances--
+                            }
+                            resetWorldStateLocked(fromCheckpoint = hasCheckpoint)
+                            emitHudLocked()
+                            emitRegionSessionLocked()
                         } else {
-                            resetWorldStateLocked(fromCheckpoint = false)
+                            val hasCheckpointChance = activeCheckpointX != null && remainingChances > 0
+                            if (hasCheckpointChance) {
+                                remainingChances--
+                                resetWorldStateLocked(fromCheckpoint = true)
+                            } else {
+                                resetWorldStateLocked(fromCheckpoint = false)
+                            }
+                            emitHudLocked()
                         }
-                        emitHudLocked()
                     }
                     return
                 }
@@ -306,12 +503,20 @@ class GameEngine(
                 windSoundCooldown = (windSoundCooldown - clampedDt).coerceAtLeast(0f)
             }
 
+            // 0. Region Session seamless segment preloading, streaming & transition handling
+            val region = activeRegion
+            val slice = activeSlice
+            if (region != null && slice != null) {
+                handleRegionStreamingAndTransitionsLocked(region, slice)
+            }
+
             // 1. Environment events (Yazd wind gusts, Kerman Shahdad sandstorms, Khuzestan/Hormozgan water currents)
             activeWindForceX = 0f
             activeWaterCurrentActive = false
             activeSandstormActive = false
             activeEnvLabelFa = ""
-            for (ev in lvl.environmentEvents) {
+            val activeEnvEvents = slice?.environmentEvents ?: lvl.environmentEvents
+            for (ev in activeEnvEvents) {
                 if (ev.periodSec > 0f) {
                     val mod = worldTime % ev.periodSec
                     if (mod < ev.activeDurationSec) {
@@ -409,7 +614,7 @@ class GameEngine(
             }
 
             // 4. Resolve collisions (always uses unrotated player hitbox)
-            val activeExit = exit ?: return
+            val activeExit = exit
             val outcome = collision.resolveWorldCollisions(
                 player = player,
                 prevX = prevX,
@@ -426,7 +631,14 @@ class GameEngine(
                 if (cp.update(clampedDt, player)) {
                     activeCheckpointX = (cp.def.x - player.width * 0.5f).coerceIn(0f, lvl.worldWidth - player.width)
                     activeCheckpointY = (cp.def.y - player.height - 6f)
-                    checkpointCollectedGemIds = collectibles.filter { it.collected }.map { it.def.id }.toSet()
+                    if (region != null) {
+                        discoveredCheckpointIds.add(cp.def.id)
+                        activeCheckpointId = cp.def.id
+                        activeCheckpointSegmentId = cp.def.id.substringBefore("::", activeSegmentId)
+                        checkpointCollectedGemIds = sessionCollectedIds.toSet()
+                    } else {
+                        checkpointCollectedGemIds = collectibles.filter { it.collected }.map { it.def.id }.toSet()
+                    }
                     remainingChances = maxChances
                     soundEngine.playCheckpoint()
                     spawnDustBurst(cp.def.x, cp.def.y - 26f, 16, 0xFFFFCA3A.toInt())
@@ -468,7 +680,7 @@ class GameEngine(
                 )
             }
             syncSwitchTargetsLocked()
-            activeExit.update(clampedDt, player) {
+            activeExit?.update(clampedDt, player) {
                 soundEngine.playTrapActivate()
             }
 
@@ -574,7 +786,14 @@ class GameEngine(
 
             // 8. Gem & Regional Collectible pickups
             if (outcome.collectedGems.isNotEmpty()) {
-                gemsCollected += outcome.collectedGems.size
+                if (region != null) {
+                    for (g in outcome.collectedGems) {
+                        sessionCollectedIds.add(g.def.id)
+                    }
+                    gemsCollected = sessionCollectedIds.size
+                } else {
+                    gemsCollected += outcome.collectedGems.size
+                }
                 soundEngine.playCollectGem()
                 for (g in outcome.collectedGems) {
                     val burstCol = if (g.def.relicId != null) 0xFFFFCA3A.toInt() else 0xFF00E5FF.toInt()
@@ -593,20 +812,33 @@ class GameEngine(
             }
 
             // 10. Check victory
-            if (outcome.reachedExit) {
+            if (outcome.reachedExit && activeExit != null) {
                 phase = EnginePhase.VICTORY
                 player.animTime = 0f
                 player.isBackflipping = false
                 player.backflipAngleDeg = 0f
                 soundEngine.playVictory()
                 spawnDustBurst(activeExit.x + activeExit.width * 0.5f, activeExit.y + activeExit.height * 0.5f, 22, 0xFFFFCA3A.toInt())
-                emitHudLocked()
-                listener.onLevelCompleted(
-                    elapsedMs = (elapsedPlayTimeSec * 1000f).toLong(),
-                    deathsInRun = deathsInRun,
-                    gemsCollected = gemsCollected,
-                    totalGems = collectibles.size
-                )
+                if (region != null) {
+                    regionCompleted = true
+                    emitHudLocked()
+                    emitRegionSessionLocked()
+                    listener.onRegionSessionCompleted(
+                        region = region,
+                        elapsedMs = (elapsedPlayTimeSec * 1000f).toLong(),
+                        deathsInRun = deathsInRun,
+                        gemsCollected = sessionCollectedIds.size,
+                        totalGems = totalCollectiblesInRegionLocked(region)
+                    )
+                } else {
+                    emitHudLocked()
+                    listener.onLevelCompleted(
+                        elapsedMs = (elapsedPlayTimeSec * 1000f).toLong(),
+                        deathsInRun = deathsInRun,
+                        gemsCollected = gemsCollected,
+                        totalGems = collectibles.size
+                    )
+                }
                 return
             }
 
@@ -665,6 +897,55 @@ class GameEngine(
             }
 
             emitHudLocked()
+            if (region != null) {
+                emitRegionSessionLocked()
+            }
+        }
+    }
+
+    private fun handleRegionStreamingAndTransitionsLocked(region: RegionDefinition, slice: ActiveWorldSlice) {
+        val playerCenterX = player.x + player.width * 0.5f
+        for (seg in region.segments) {
+            val conn = seg.connectionOut ?: continue
+            val nextSeg = region.findSegment(conn.toSegmentId) ?: continue
+
+            if (playerCenterX >= conn.preloadTriggerX && preloadedSegmentIds.add(nextSeg.segmentId)) {
+                preloadContext?.let { ctx -> renderer.preloadAssets(ctx, nextSeg.visualTheme) }
+            }
+
+            if (playerCenterX >= conn.streamInStartX && !slice.isLoaded(nextSeg.segmentId)) {
+                if (slice.activateSegment(nextSeg, sessionCollectedIds, discoveredCheckpointIds)) {
+                    syncRuntimeCollectionsFromSliceLocked(slice)
+                }
+            }
+
+            if (playerCenterX < conn.unloadPreviousAfterX - 140f && !slice.isLoaded(seg.segmentId)) {
+                if (slice.activateSegment(seg, sessionCollectedIds, discoveredCheckpointIds)) {
+                    syncRuntimeCollectionsFromSliceLocked(slice)
+                }
+            }
+
+            if (activeSegmentId == conn.fromSegmentId && playerCenterX >= conn.boundaryX) {
+                activeSegmentId = conn.toSegmentId
+                visitedSegmentIds.add(conn.toSegmentId)
+                currentLevel = region.toSyntheticLevelDefinition(nextSeg)
+                listener.onRegionSegmentChanged(buildRegionSessionStateLocked(region, slice))
+            } else if (activeSegmentId == conn.toSegmentId && playerCenterX < conn.boundaryX - 24f) {
+                activeSegmentId = conn.fromSegmentId
+                visitedSegmentIds.add(conn.fromSegmentId)
+                currentLevel = region.toSyntheticLevelDefinition(seg)
+                listener.onRegionSegmentChanged(buildRegionSessionStateLocked(region, slice))
+            }
+
+            if (activeSegmentId == conn.toSegmentId &&
+                playerCenterX >= conn.unloadPreviousAfterX &&
+                cameraX > conn.boundaryX + 60f &&
+                slice.isLoaded(seg.segmentId)
+            ) {
+                if (slice.unloadSegment(seg.segmentId)) {
+                    syncRuntimeCollectionsFromSliceLocked(slice)
+                }
+            }
         }
     }
 
@@ -712,14 +993,20 @@ class GameEngine(
     }
 
     fun preloadSceneAssets(context: Context) {
-        val theme = synchronized(lock) { currentLevel?.visualTheme }
-        renderer.preloadAssets(context, theme)
+        val appContext = context.applicationContext
+        val theme = synchronized(lock) {
+            preloadContext = appContext
+            currentLevel?.visualTheme
+        }
+        renderer.preloadAssets(appContext, theme)
     }
 
     fun render(canvas: Canvas, viewWidth: Int, viewHeight: Int) {
         synchronized(lock) {
             val lvl = currentLevel ?: return
-            val activeExit = exit ?: return
+            val slice = activeSlice
+            val activeExit = exit
+            if (slice == null && activeExit == null) return
             renderer.render(
                 canvas = canvas,
                 viewWidth = viewWidth,
@@ -745,7 +1032,8 @@ class GameEngine(
                 sandstormActive = activeSandstormActive,
                 gender = currentGender,
                 wildlife = wildlife,
-                urbanProps = urbanProps
+                urbanProps = urbanProps,
+                activeSegmentSlices = slice?.renderSlices().orEmpty()
             )
         }
     }
@@ -773,6 +1061,15 @@ class GameEngine(
 
     /** Test-friendly helper to inspect runtime urban props */
     internal fun urbanPropsForTest(): List<UrbanPropRuntime> = urbanProps.toList()
+
+    /** Test-friendly helper to inspect current Region Adventure Session snapshot */
+    internal fun regionSessionSnapshotForTest(): RegionSessionState? = _regionSessionState.value
+
+    /** Test-friendly helper to inspect currently loaded segment IDs in ActiveWorldSlice */
+    internal fun loadedSegmentIdsForTest(): List<String> = activeSlice?.loadedSegmentIds().orEmpty()
+
+    /** Test-friendly helper to inspect current collectibles runtime list */
+    internal fun collectiblesForTest(): List<CollectibleRuntime> = collectibles.toList()
 
     private fun spawnDustBurst(cx: Float, cy: Float, count: Int, color: Int) {
         for (i in 0 until count) {
@@ -810,13 +1107,56 @@ class GameEngine(
         }
     }
 
+    private fun totalCollectiblesInRegionLocked(region: RegionDefinition): Int =
+        region.segments.sumOf { it.collectibles.size }
+
+    private fun buildRegionSessionStateLocked(
+        region: RegionDefinition,
+        slice: ActiveWorldSlice
+    ): RegionSessionState {
+        val seg = region.findSegment(activeSegmentId) ?: region.segments.first()
+        val segIdx = region.indexOfSegment(seg.segmentId).coerceAtLeast(0)
+        return RegionSessionState(
+            regionId = region.regionId,
+            sessionId = region.sessionId,
+            activeSegmentId = seg.segmentId,
+            activeSegmentTitleFa = seg.titleFa,
+            activeSegmentIndex = segIdx + 1,
+            totalSegments = region.segments.size,
+            loadedSegmentIds = slice.loadedSegmentIds(),
+            preloadedSegmentIds = preloadedSegmentIds.toSet(),
+            visitedSegmentIds = visitedSegmentIds.toSet(),
+            playerGlobalX = player.x,
+            playerGlobalY = player.y,
+            elapsedMs = (elapsedPlayTimeSec * 1000f).toLong(),
+            deathsInRun = deathsInRun,
+            collectedItemIds = sessionCollectedIds.toSet(),
+            totalItemsInRegion = totalCollectiblesInRegionLocked(region),
+            discoveredCheckpointIds = discoveredCheckpointIds.toSet(),
+            activeCheckpointId = activeCheckpointId,
+            activeCheckpointGlobalX = activeCheckpointX,
+            activeCheckpointGlobalY = activeCheckpointY,
+            activeCheckpointSegmentId = activeCheckpointSegmentId,
+            isCompleted = regionCompleted
+        )
+    }
+
+    private fun emitRegionSessionLocked() {
+        val region = activeRegion ?: return
+        val slice = activeSlice ?: return
+        _regionSessionState.value = buildRegionSessionStateLocked(region, slice)
+    }
+
     private fun emitHudLocked() {
+        val region = activeRegion
         val dashReady = if (player.dashCooldown <= 0f) 1f else (1f - player.dashCooldown / PhysicsSystem.DASH_COOLDOWN).coerceIn(0f, 1f)
+        val effectiveGems = if (region != null) sessionCollectedIds.size else gemsCollected
+        val effectiveTotalGems = if (region != null) totalCollectiblesInRegionLocked(region) else collectibles.size
         _hudState.value = HudSnapshot(
             elapsedMs = (elapsedPlayTimeSec * 1000f).toLong(),
             deathsInRun = deathsInRun,
-            gemsCollected = gemsCollected,
-            totalGems = collectibles.size,
+            gemsCollected = effectiveGems,
+            totalGems = effectiveTotalGems,
             phase = phase,
             dashReadyFraction = dashReady,
             windActive = kotlin.math.abs(activeWindForceX) > 20f,

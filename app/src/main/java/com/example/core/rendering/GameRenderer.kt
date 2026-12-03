@@ -25,6 +25,7 @@ import com.example.features.player.PlayerSkin
 import com.example.features.regions.RegionCatalog
 import com.example.features.regions.RegionId
 import com.example.features.regions.RegionInfo
+import com.example.features.regionsession.ActiveSegmentRenderSlice
 import com.example.features.traps.CheckpointRuntime
 import com.example.features.traps.ExitRuntime
 import com.example.features.traps.TrapRuntime
@@ -105,7 +106,7 @@ class GameRenderer {
         traps: List<TrapRuntime>,
         collectibles: List<CollectibleRuntime>,
         checkpoints: List<CheckpointRuntime>,
-        exit: ExitRuntime,
+        exit: ExitRuntime?,
         particles: List<Particle>,
         cameraX: Float,
         cameraY: Float = 0f,
@@ -119,7 +120,8 @@ class GameRenderer {
         sandstormActive: Boolean = false,
         gender: CharacterGender = CharacterGender.BOY,
         wildlife: List<WildlifeRuntime> = emptyList(),
-        urbanProps: List<UrbanPropRuntime> = emptyList()
+        urbanProps: List<UrbanPropRuntime> = emptyList(),
+        activeSegmentSlices: List<ActiveSegmentRenderSlice> = emptyList()
     ) {
         if (viewWidth <= 0 || viewHeight <= 0) return
 
@@ -184,33 +186,73 @@ class GameRenderer {
         val maxVisY = cameraY + VIEWPORT_WORLD_HEIGHT + 180f
 
         // 3b. World-space urban & roadside props behind platforms
-        when {
-            theme == StageVisualTheme.ISFAHAN_SIO_SE_POL -> {
-                siOSePolRenderer.drawWorldEnvironmentBehindPlatforms(
-                    canvas = canvas,
-                    cameraX = cameraX,
-                    viewWorldW = visibleWorldWidth,
-                    worldTime = worldTime,
-                    ambientEffectsEnabled = ambientEffectsEnabled
-                )
+        if (activeSegmentSlices.isNotEmpty()) {
+            for (idx in activeSegmentSlices.indices) {
+                val slice = activeSegmentSlices[idx]
+                val sliceSave = canvas.save()
+                canvas.translate(slice.worldOffsetX, slice.worldOffsetY)
+                val localCamX = cameraX - slice.worldOffsetX
+                when {
+                    slice.visualTheme == StageVisualTheme.ISFAHAN_SIO_SE_POL -> {
+                        siOSePolRenderer.drawWorldEnvironmentBehindPlatforms(
+                            canvas = canvas,
+                            cameraX = localCamX,
+                            viewWorldW = visibleWorldWidth,
+                            worldTime = worldTime,
+                            ambientEffectsEnabled = ambientEffectsEnabled
+                        )
+                    }
+                    isfahanHeritageRenderer.supportsTheme(slice.visualTheme) -> {
+                        isfahanHeritageRenderer.drawWorldEnvironmentBehindPlatforms(
+                            canvas = canvas,
+                            theme = slice.visualTheme,
+                            levelId = slice.styleSourceLevelId,
+                            cameraX = localCamX,
+                            viewWorldW = visibleWorldWidth,
+                            worldTime = worldTime,
+                            ambientEffectsEnabled = ambientEffectsEnabled,
+                            skipChasmWater = idx > 0
+                        )
+                    }
+                    slice.visualTheme == StageVisualTheme.TEHRAN_MILAD_SKYLINE -> {
+                        tehranMiladRenderer.drawWorldEnvironmentBehindPlatforms(
+                            canvas = canvas,
+                            cameraX = localCamX,
+                            viewWorldW = visibleWorldWidth
+                        )
+                    }
+                }
+                canvas.restoreToCount(sliceSave)
             }
-            isfahanHeritageRenderer.supportsTheme(theme) -> {
-                isfahanHeritageRenderer.drawWorldEnvironmentBehindPlatforms(
-                    canvas = canvas,
-                    theme = theme,
-                    levelId = level.levelId,
-                    cameraX = cameraX,
-                    viewWorldW = visibleWorldWidth,
-                    worldTime = worldTime,
-                    ambientEffectsEnabled = ambientEffectsEnabled
-                )
-            }
-            theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE -> {
-                tehranMiladRenderer.drawWorldEnvironmentBehindPlatforms(
-                    canvas = canvas,
-                    cameraX = cameraX,
-                    viewWorldW = visibleWorldWidth
-                )
+        } else {
+            when {
+                theme == StageVisualTheme.ISFAHAN_SIO_SE_POL -> {
+                    siOSePolRenderer.drawWorldEnvironmentBehindPlatforms(
+                        canvas = canvas,
+                        cameraX = cameraX,
+                        viewWorldW = visibleWorldWidth,
+                        worldTime = worldTime,
+                        ambientEffectsEnabled = ambientEffectsEnabled
+                    )
+                }
+                isfahanHeritageRenderer.supportsTheme(theme) -> {
+                    isfahanHeritageRenderer.drawWorldEnvironmentBehindPlatforms(
+                        canvas = canvas,
+                        theme = theme,
+                        levelId = level.levelId,
+                        cameraX = cameraX,
+                        viewWorldW = visibleWorldWidth,
+                        worldTime = worldTime,
+                        ambientEffectsEnabled = ambientEffectsEnabled
+                    )
+                }
+                theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE -> {
+                    tehranMiladRenderer.drawWorldEnvironmentBehindPlatforms(
+                        canvas = canvas,
+                        cameraX = cameraX,
+                        viewWorldW = visibleWorldWidth
+                    )
+                }
             }
         }
         for (prop in urbanProps) {
@@ -249,25 +291,27 @@ class GameRenderer {
         }
 
         // 6. Real Exit Portal (Stage-Authentic Monument Gate + Challenge Final Flower)
-        drawPortal(
-            canvas = canvas,
-            x = exit.x,
-            y = exit.y,
-            width = exit.width,
-            height = exit.height,
-            pulsePhase = exit.pulsePhase,
-            isFake = false,
-            shimmer = 0f,
-            region = region,
-            theme = theme
-        )
-        if (SpouseDayChallenge.isChallengeLevel(level.levelId)) {
-            worldElementsRenderer.drawChallengeGoalFlower(
+        if (exit != null && exit.x + exit.width >= minVisX && exit.x <= maxVisX) {
+            drawPortal(
                 canvas = canvas,
-                cx = exit.x + exit.width * 0.5f,
-                cy = exit.y - 26f,
-                worldTime = worldTime
+                x = exit.x,
+                y = exit.y,
+                width = exit.width,
+                height = exit.height,
+                pulsePhase = exit.pulsePhase,
+                isFake = false,
+                shimmer = 0f,
+                region = region,
+                theme = theme
             )
+            if (SpouseDayChallenge.isChallengeLevel(level.levelId)) {
+                worldElementsRenderer.drawChallengeGoalFlower(
+                    canvas = canvas,
+                    cx = exit.x + exit.width * 0.5f,
+                    cy = exit.y - 26f,
+                    worldTime = worldTime
+                )
+            }
         }
 
         // 7. Traps & Interactive Mechanics with Multi-Stage Fair Warnings & Landmark-Specific Architecture
