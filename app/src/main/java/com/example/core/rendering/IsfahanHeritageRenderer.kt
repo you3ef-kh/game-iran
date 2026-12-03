@@ -403,7 +403,7 @@ class IsfahanHeritageRenderer {
         }
 
         val vistaBmp = if (isRiverside) assets.backdropRiverside else assets.backdropKhaju
-        val vistaBaseY = worldH * 0.78f
+        val vistaBaseY = if (isRiverside) worldH * 0.68f else worldH * 0.78f
         if (vistaBmp != null && !vistaBmp.isRecycled) {
             val tileW = 980f
             val tileH = tileW * (vistaBmp.height.toFloat() / vistaBmp.width.toFloat())
@@ -422,7 +422,7 @@ class IsfahanHeritageRenderer {
         }
 
         // Deep Zayandeh Rud river basin extending beneath horizon
-        fillPaint.color = if (isRiverside) 0xFF1789A8.toInt() else 0xFF1B86A4.toInt()
+        fillPaint.color = if (isRiverside) 0xFF1585A6.toInt() else 0xFF1B86A4.toInt()
         canvas.drawRect(0f, vistaBaseY - 4f, viewWorldW, worldH + 40f, fillPaint)
 
         // Subtle tiled river water strip & gentle shimmer lines
@@ -430,27 +430,33 @@ class IsfahanHeritageRenderer {
         if (stripBmp != null && !stripBmp.isRecycled) {
             val stripW = 420f
             val stripH = 44f
-            val drift = if (ambientEffectsEnabled) worldTime * (if (isRiverside) -22f else -10f) else 0f
+            val drift = if (ambientEffectsEnabled) worldTime * (if (isRiverside) -26f else -10f) else 0f
             val startX = wrapOffset(-(cameraX * 0.34f) + drift, stripW) - stripW
             srcRect.set(0, 0, stripBmp.width, stripBmp.height)
-            bitmapPaint.alpha = 185
+            bitmapPaint.alpha = 195
             var rx = startX
             while (rx < viewWorldW + stripW) {
                 dstRect.set(rx, vistaBaseY - 10f, rx + stripW, vistaBaseY + stripH)
                 canvas.drawBitmap(stripBmp, srcRect, dstRect, bitmapPaint)
+                if (isRiverside) {
+                    dstRect.set(rx + 60f, vistaBaseY + 34f, rx + 60f + stripW, vistaBaseY + 34f + stripH)
+                    canvas.drawBitmap(stripBmp, srcRect, dstRect, bitmapPaint)
+                }
                 rx += stripW
             }
             bitmapPaint.alpha = 255
         }
 
         if (ambientEffectsEnabled) {
-            strokePaint.color = Color.argb(95, 195, 246, 255)
-            strokePaint.strokeWidth = 2f
-            for (i in 0..7) {
+            strokePaint.color = Color.argb(if (isRiverside) 125 else 95, 195, 246, 255)
+            strokePaint.strokeWidth = 2.2f
+            val count = if (isRiverside) 10 else 7
+            val speed = if (isRiverside) 28f else 18f
+            for (i in 0..count) {
                 val span = viewWorldW + 180f
-                val rx = ((i * 195f - cameraX * 0.38f + worldTime * 18f) % span + span) % span - 90f
-                val ry = vistaBaseY + 24f + (i % 3) * 18f
-                canvas.drawLine(rx, ry, rx + 54f, ry, strokePaint)
+                val rx = ((i * 175f - cameraX * 0.38f + worldTime * speed) % span + span) % span - 90f
+                val ry = vistaBaseY + 22f + (i % 4) * 18f
+                canvas.drawLine(rx, ry, rx + (if (isRiverside) 68f else 54f), ry, strokePaint)
             }
         }
 
@@ -705,11 +711,12 @@ class IsfahanHeritageRenderer {
                 drawProp(canvas, assets.reedsTuft, x = 205f, bottomY = 563f, width = 46f, height = 46f, minVisX = minVisX, maxVisX = maxVisX)
                 // p3 (790..1045, y=520, cp1 830, spring 965)
                 drawProp(canvas, assets.rocksGrass, x = 868f, bottomY = 523f, width = 84f, height = 28f, minVisX = minVisX, maxVisX = maxVisX)
-                // p5 (1420..1690, y=460, cp2 1470)
-                drawProp(canvas, assets.bridgeArchNarrow, x = 1525f, bottomY = 463f, width = 86f, height = 98f, minVisX = minVisX, maxVisX = maxVisX, useMutedPaint = true)
+                // p5 (1420..1690, y=460, cp2 1470) — lush natural riverbank distinct from Khaju bridge stonework
+                drawProp(canvas, assets.treePlane, x = 1480f, bottomY = 464f, width = 112f, height = 128f, minVisX = minVisX, maxVisX = maxVisX)
                 drawProp(canvas, assets.reedsTuft, x = 1632f, bottomY = 463f, width = 44f, height = 44f, minVisX = minVisX, maxVisX = maxVisX)
                 // p6_end (1970..2580, y=420, spike 2110, moving exit 2230..2440)
-                drawProp(canvas, assets.bridgeArchWide, x = 1988f, bottomY = 423f, width = 112f, height = 88f, minVisX = minVisX, maxVisX = maxVisX, useMutedPaint = true)
+                drawProp(canvas, assets.rocksGrass, x = 2005f, bottomY = 423f, width = 88f, height = 30f, minVisX = minVisX, maxVisX = maxVisX)
+                drawProp(canvas, assets.reedsTuft, x = 2436f, bottomY = 423f, width = 46f, height = 46f, minVisX = minVisX, maxVisX = maxVisX)
                 drawProp(canvas, assets.cypressTall, x = 2496f, bottomY = 423f, width = 44f, height = 152f, minVisX = minVisX, maxVisX = maxVisX)
             }
         }

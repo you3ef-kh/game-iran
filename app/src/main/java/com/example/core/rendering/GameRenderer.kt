@@ -141,6 +141,12 @@ class GameRenderer {
         val visibleWorldWidth = canvasW.toFloat() / scale
         val maxCamY = (level.worldHeight - VIEWPORT_WORLD_HEIGHT).coerceAtLeast(0f)
         val parallaxWorldH = VIEWPORT_WORLD_HEIGHT + (maxCamY - cameraY) * 0.28f
+        fun sliceParallaxWorldH(slice: ActiveSegmentRenderSlice): Float {
+            val localSpan = (slice.localHeight - VIEWPORT_WORLD_HEIGHT).coerceAtLeast(0f)
+            val segMaxCamY = slice.worldOffsetY + localSpan
+            val remaining = (segMaxCamY - cameraY).coerceIn(0f, localSpan)
+            return VIEWPORT_WORLD_HEIGHT + remaining * 0.28f
+        }
 
         // Reset shared paint state at frame start
         fillPaint.shader = null
@@ -188,11 +194,14 @@ class GameRenderer {
                 }
             }
         } else {
+            val singleSlice = activeSegmentSlices.firstOrNull()
+            val skyTheme = singleSlice?.visualTheme ?: theme
+            val skyLevelId = singleSlice?.styleSourceLevelId ?: level.levelId
             val primaryShader = resolveSkyShader(
                 slot = 0,
-                theme = theme,
+                theme = skyTheme,
                 region = region,
-                levelId = level.levelId,
+                levelId = skyLevelId,
                 canvasW = canvasW,
                 canvasH = canvasH
             )
@@ -225,7 +234,7 @@ class GameRenderer {
                         levelId = slice.styleSourceLevelId,
                         cameraX = cameraX - slice.worldOffsetX,
                         viewWorldW = visibleWorldWidth,
-                        worldH = parallaxWorldH,
+                        worldH = sliceParallaxWorldH(slice),
                         worldTime = worldTime,
                         ambientEffectsEnabled = ambientEffectsEnabled
                     )
@@ -233,14 +242,15 @@ class GameRenderer {
                 }
             }
         } else {
+            val singleSlice = activeSegmentSlices.firstOrNull()
             drawParallaxLayers(
                 canvas = canvas,
                 region = region,
-                theme = theme,
-                levelId = level.levelId,
-                cameraX = cameraX,
+                theme = singleSlice?.visualTheme ?: theme,
+                levelId = singleSlice?.styleSourceLevelId ?: level.levelId,
+                cameraX = if (singleSlice != null) cameraX - singleSlice.worldOffsetX else cameraX,
                 viewWorldW = visibleWorldWidth,
-                worldH = parallaxWorldH,
+                worldH = if (singleSlice != null) sliceParallaxWorldH(singleSlice) else parallaxWorldH,
                 worldTime = worldTime,
                 ambientEffectsEnabled = ambientEffectsEnabled
             )
@@ -265,7 +275,9 @@ class GameRenderer {
                 if (activeSegmentSlices.size > 1) {
                     val clipMinX = if (idx == 0) -240f else 0f
                     val clipMaxX = if (idx == activeSegmentSlices.lastIndex) slice.localWidth + 240f else slice.localWidth
-                    canvas.clipRect(clipMinX, -240f, clipMaxX, level.worldHeight + 160f)
+                    canvas.clipRect(clipMinX, -240f, clipMaxX, slice.localHeight + 160f)
+                } else {
+                    canvas.clipRect(-240f, -240f, slice.localWidth + 240f, slice.localHeight + 160f)
                 }
                 val localCamX = cameraX - slice.worldOffsetX
                 when {
@@ -287,7 +299,7 @@ class GameRenderer {
                             viewWorldW = visibleWorldWidth,
                             worldTime = worldTime,
                             ambientEffectsEnabled = ambientEffectsEnabled,
-                            skipChasmWater = idx > 0
+                            skipChasmWater = false
                         )
                     }
                     slice.visualTheme == StageVisualTheme.TEHRAN_MILAD_SKYLINE -> {
@@ -302,9 +314,17 @@ class GameRenderer {
             }
             if (activeSegmentSlices.size > 1) {
                 for (idx in 1 until activeSegmentSlices.size) {
-                    val seamX = activeSegmentSlices[idx].worldOffsetX
+                    val prevSlice = activeSegmentSlices[idx - 1]
+                    val nextSlice = activeSegmentSlices[idx]
+                    val seamX = nextSlice.worldOffsetX
                     if (seamX + 80f >= minVisX && seamX - 80f <= maxVisX) {
-                        drawRegionTransitionGateway(canvas, seamX, groundY = 415f)
+                        drawRegionTransitionGateway(
+                            canvas = canvas,
+                            seamX = seamX,
+                            groundY = prevSlice.boundaryGroundYGlobal,
+                            prevTheme = prevSlice.visualTheme,
+                            nextTheme = nextSlice.visualTheme
+                        )
                     }
                 }
             }
@@ -558,18 +578,43 @@ class GameRenderer {
         return slices.firstOrNull()
     }
 
-    private fun drawRegionTransitionGateway(canvas: Canvas, seamX: Float, groundY: Float) {
-        // Sandstone & turquoise transition archway marking entry from open Naqsh-e Jahan plaza into covered Eastern Corridor
-        fillPaint.color = 0xFF8C5332.toInt()
-        canvas.drawRect(seamX - 24f, 64f, seamX + 24f, groundY, fillPaint)
-        fillPaint.color = 0xFF3A2218.toInt()
-        rect.set(seamX - 15f, 200f, seamX + 15f, groundY)
-        canvas.drawRoundRect(rect, 15f, 15f, fillPaint)
-        fillPaint.color = 0xFF00A8B5.toInt()
-        canvas.drawRect(seamX - 22f, 168f, seamX + 22f, 178f, fillPaint)
-        strokePaint.color = 0xFF281912.toInt()
-        strokePaint.strokeWidth = 2.2f
-        canvas.drawRect(seamX - 24f, 64f, seamX + 24f, groundY, strokePaint)
+    private fun drawRegionTransitionGateway(
+        canvas: Canvas,
+        seamX: Float,
+        groundY: Float,
+        prevTheme: StageVisualTheme,
+        nextTheme: StageVisualTheme
+    ) {
+        val involvesCoveredPortal = prevTheme == StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR ||
+            nextTheme == StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR ||
+            prevTheme == StageVisualTheme.ISFAHAN_BAZAAR_ARCHES ||
+            nextTheme == StageVisualTheme.ISFAHAN_BAZAAR_ARCHES
+        if (involvesCoveredPortal) {
+            // Safavid brick & turquoise archway framing entry/exit of covered historical corridors
+            val archTop = groundY - 350f
+            val doorTop = groundY - 215f
+            val trimTop = groundY - 247f
+            fillPaint.color = 0xFF8C5332.toInt()
+            canvas.drawRect(seamX - 24f, archTop, seamX + 24f, groundY, fillPaint)
+            fillPaint.color = 0xFF3A2218.toInt()
+            rect.set(seamX - 15f, doorTop, seamX + 15f, groundY)
+            canvas.drawRoundRect(rect, 15f, 15f, fillPaint)
+            fillPaint.color = 0xFF00A8B5.toInt()
+            canvas.drawRect(seamX - 22f, trimTop, seamX + 22f, trimTop + 10f, fillPaint)
+            strokePaint.color = 0xFF281912.toInt()
+            strokePaint.strokeWidth = 2.2f
+            canvas.drawRect(seamX - 24f, archTop, seamX + 24f, groundY, strokePaint)
+        } else {
+            // Open-air bridge threshold (e.g. Khaju -> Si-o-se-pol): low riverside stone bollard that preserves full bridge sky & silhouette
+            fillPaint.color = 0xFF9C6D46.toInt()
+            rect.set(seamX - 11f, groundY - 46f, seamX + 11f, groundY)
+            canvas.drawRoundRect(rect, 4f, 4f, fillPaint)
+            fillPaint.color = 0xFF00A8B5.toInt()
+            canvas.drawRect(seamX - 9f, groundY - 36f, seamX + 9f, groundY - 30f, fillPaint)
+            strokePaint.color = 0xFF281912.toInt()
+            strokePaint.strokeWidth = 1.8f
+            canvas.drawRoundRect(rect, 4f, 4f, strokePaint)
+        }
     }
 
     private fun skyColorsForTheme(theme: StageVisualTheme, region: RegionInfo, levelId: String): Pair<Int, Int> {

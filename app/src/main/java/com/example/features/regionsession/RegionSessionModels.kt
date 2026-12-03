@@ -92,7 +92,7 @@ data class RegionDefinition(
             spawnX = segments.first().localSpawnX + segments.first().worldOffsetX,
             spawnY = segments.first().localSpawnY + segments.first().worldOffsetY,
             hasDash = activeSegment.hasDash,
-            parTimeSec = 55f,
+            parTimeSec = if (segments.size > 2) 220f else 55f,
             hintFa = activeSegment.hintFa,
             specialMechanicFa = "سفر پیوسته بین بخش‌های استان",
             platforms = emptyList(),
@@ -133,7 +133,9 @@ data class ActiveSegmentRenderSlice(
     val visualTheme: StageVisualTheme,
     val worldOffsetX: Float,
     val worldOffsetY: Float,
-    val localWidth: Float
+    val localWidth: Float,
+    val localHeight: Float = 540f,
+    val boundaryGroundYGlobal: Float = 415f
 )
 
 /**
@@ -336,6 +338,7 @@ class ActiveWorldSlice {
 
         for (segId in orderedIds) {
             val seg = loadedSegments[segId] ?: continue
+            val endPlatformY = seg.platforms.maxByOrNull { it.x + it.width }?.y ?: (seg.localHeight - 125f)
             segmentRenderSlices.add(
                 ActiveSegmentRenderSlice(
                     segmentId = seg.segmentId,
@@ -343,7 +346,9 @@ class ActiveWorldSlice {
                     visualTheme = seg.visualTheme,
                     worldOffsetX = seg.worldOffsetX,
                     worldOffsetY = seg.worldOffsetY,
-                    localWidth = seg.localWidth
+                    localWidth = seg.localWidth,
+                    localHeight = seg.localHeight,
+                    boundaryGroundYGlobal = endPlatformY + seg.worldOffsetY
                 )
             )
             segmentPlatforms[segId]?.let { platforms.addAll(it) }

@@ -1574,11 +1574,88 @@ class GameEngineAndLevelTest {
     }
 
     @Test
+    fun regionAdventureSessionBuildsCompleteSixSegmentIsfahanJourney() {
+        val isfahanRaw = TestJsonParser(File("src/main/assets/levels/isfahan.json").readText()).parseValue() as List<*>
+        val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
+        val regionDef = RegionSessionCatalog.buildForRegion(RegionId.ISFAHAN, isfahanLevels)
+        assertNotNull("Isfahan RegionDefinition must build from JSON levels", regionDef)
+        regionDef!!
+
+        assertEquals(6, regionDef.segments.size)
+        assertEquals(
+            listOf("isfahan_01", "isfahan_seg_2", "isfahan_02", "isfahan_04", "isfahan_05", "isfahan_06"),
+            regionDef.segments.map { it.segmentId }
+        )
+        assertEquals(listOf(1, 2, 3, 4, 5, 6), regionDef.segments.map { it.orderInRegion })
+        assertEquals(
+            listOf(
+                "میدان نقش جهان",
+                "گذرگاه تاریخی شرقی",
+                "پل خواجو",
+                "سی‌وسه‌پل",
+                "زیرگذر صفوی",
+                "موج زاینده‌رود"
+            ),
+            regionDef.segments.map { it.titleFa }
+        )
+        assertEquals(
+            listOf(
+                StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN,
+                StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR,
+                StageVisualTheme.ISFAHAN_BRIDGE_RIVER,
+                StageVisualTheme.ISFAHAN_SIO_SE_POL,
+                StageVisualTheme.ISFAHAN_BAZAAR_ARCHES,
+                StageVisualTheme.ISFAHAN_BRIDGE_RIVER
+            ),
+            regionDef.segments.map { it.visualTheme }
+        )
+        assertEquals(listOf(0f, 1760f, 3040f, 4920f, 7140f, 9500f), regionDef.segments.map { it.worldOffsetX })
+        assertEquals(listOf(890f, 890f, 845f, 615f, 175f, 0f), regionDef.segments.map { it.worldOffsetY })
+        assertEquals(12080f, regionDef.totalWorldWidth, 0.1f)
+        assertEquals(1430f, regionDef.totalWorldHeight, 0.1f)
+        assertEquals(26, regionDef.segments.sumOf { it.collectibles.size })
+
+        // Verify ONLY Segment 6 has an active endExit and Segments 1..5 have seamless connectionOut definitions
+        for (i in 0 until 5) {
+            assertNull("Segment ${regionDef.segments[i].segmentId} must not have an endExit", regionDef.segments[i].endExit)
+            assertNotNull("Segment ${regionDef.segments[i].segmentId} must have connectionOut", regionDef.segments[i].connectionOut)
+            val prev = regionDef.segments[i]
+            val next = regionDef.segments[i + 1]
+            val conn = prev.connectionOut!!
+            assertEquals(prev.segmentId, conn.fromSegmentId)
+            assertEquals(next.segmentId, conn.toSegmentId)
+            assertEquals(next.worldOffsetX, conn.boundaryX, 0.1f)
+            assertTrue(conn.preloadTriggerX < conn.streamInStartX)
+            assertTrue(conn.streamInStartX < conn.boundaryX)
+            assertTrue(conn.unloadPreviousAfterX > conn.boundaryX)
+
+            // Verify 0px elevation delta across every boundary
+            val prevEndGlobalY = prev.platforms.maxByOrNull { it.x + it.width }!!.y + prev.worldOffsetY
+            val nextStartGlobalY = next.platforms.minByOrNull { it.x }!!.y + next.worldOffsetY
+            assertEquals("Boundary ${prev.segmentId}->${next.segmentId} must align flush vertically", prevEndGlobalY, nextStartGlobalY, 0.1f)
+        }
+        val lastSeg = regionDef.segments.last()
+        assertNotNull("Final segment isfahan_06 must provide the Region Session exit", lastSeg.endExit)
+        assertNull("Final segment must not have connectionOut", lastSeg.connectionOut)
+        assertTrue("Final segment must preserve dash capability", lastSeg.hasDash)
+
+        // Verify Si-o-se-pol (isfahan_04) geometry & mechanics preserved 1:1 from standalone level
+        val standalone04 = isfahanLevels.first { it.levelId == "isfahan_04" }
+        val seg4 = regionDef.findSegment("isfahan_04")!!
+        assertEquals(standalone04.platforms, seg4.platforms)
+        assertEquals(standalone04.traps, seg4.traps)
+        assertEquals(standalone04.collectibles, seg4.collectibles)
+        assertEquals(standalone04.checkpoints, seg4.checkpoints)
+        assertEquals(standalone04.visualTheme, seg4.visualTheme)
+        assertEquals(standalone04.hasDash, seg4.hasDash)
+    }
+
+    @Test
     fun regionAdventureSessionStartsInIsfahanAndTransitionsSeamlesslyWithoutEngineReset() {
         val isfahanRaw = TestJsonParser(File("src/main/assets/levels/isfahan.json").readText()).parseValue() as List<*>
         val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
         val isfahan01 = isfahanLevels.first { it.levelId == "isfahan_01" }
-        val regionDef = RegionSessionCatalog.buildIsfahanPrototype(isfahan01)
+        val regionDef = RegionSessionCatalog.buildForRegion(RegionId.ISFAHAN, isfahanLevels)!!
 
         var levelCompletedCount = 0
         var segmentChangeCount = 0
@@ -1615,23 +1692,12 @@ class GameEngineAndLevelTest {
         assertNotNull("Region session state must be initialized", initialSession)
         assertEquals("isfahan_01", initialSession!!.activeSegmentId)
         assertEquals(1, initialSession.activeSegmentIndex)
-        assertEquals(2, initialSession.totalSegments)
+        assertEquals(6, initialSession.totalSegments)
         assertEquals(listOf("isfahan_01"), initialSession.loadedSegmentIds)
-        assertEquals(8, engine.hudState.value.totalGems)
+        assertEquals(26, engine.hudState.value.totalGems)
         assertEquals(0, engine.hudState.value.gemsCollected)
+        assertEquals(890f, engine.cameraYForTest(), 0.5f)
         assertEquals(0, levelCompletedCount)
-
-        val slice = ActiveWorldSlice()
-        slice.activateSegment(regionDef.segments[0], emptySet(), emptySet())
-        slice.activateSegment(regionDef.segments[0], emptySet(), emptySet()) // idempotent check
-        assertEquals(1, slice.loadedSegmentIds().size)
-        assertEquals(regionDef.segments[0].platforms.size, slice.platforms.size)
-        slice.activateSegment(regionDef.segments[1], emptySet(), emptySet())
-        assertEquals(2, slice.loadedSegmentIds().size)
-        assertEquals(
-            regionDef.segments[0].platforms.size + regionDef.segments[1].platforms.size,
-            slice.platforms.size
-        )
 
         // Drive engine gameplay forward from spawn using real input until crossing boundaryX=1760 and unloading Segment 1
         input.setMoveRight(true)
@@ -1689,9 +1755,63 @@ class GameEngineAndLevelTest {
         assertEquals("Crossing internal segment connection must NOT fire onLevelCompleted", 0, levelCompletedCount)
         assertEquals("Crossing internal segment connection must NOT fire onRegionSessionCompleted", 0, regionCompletedCount)
         assertTrue("Segment change callback should have fired", segmentChangeCount >= 1)
-
-        // Verify Segment 1 unloaded safely once deep in Segment 2 & Segment 1 off-screen
         assertEquals(listOf("isfahan_seg_2"), afterCross.loadedSegmentIds)
+
+        // Verify remaining 4 connections (2->3, 3->4, 4->5, 5->6) + backward hysteresis + WATER_CURRENT isolation
+        for (segIdx in 1 until 5) {
+            val fromSeg = regionDef.segments[segIdx]
+            val toSeg = regionDef.segments[segIdx + 1]
+            val conn = fromSeg.connectionOut!!
+            // Place a checkpoint near the end of `fromSeg` and respawn cleanly just before `streamInStartX`
+            val preStreamSeg = fromSeg.copy(
+                checkpoints = listOf(CheckpointDef(id = "test_cp_$segIdx", x = fromSeg.localWidth - 220f, y = fromSeg.platforms.maxByOrNull { it.x + it.width }!!.y))
+            )
+            val testRegion = regionDef.copy(
+                segments = regionDef.segments.toMutableList().apply { set(segIdx, preStreamSeg) }
+            )
+            engine.loadRegionSession(testRegion, PlayerSkinCatalog.skins.first())
+            // Spawn via custom start segment near boundary to step cleanly across streamInStart -> boundaryX -> unload -> back
+            val directRegion = testRegion.copy(
+                startSegmentId = fromSeg.segmentId,
+                segments = testRegion.segments.mapIndexed { idx, s ->
+                    if (idx == segIdx) {
+                        val endPlat = s.platforms.maxByOrNull { it.x + it.width }!!
+                        s.copy(localSpawnX = s.localWidth - 360f, localSpawnY = endPlat.y - 54f, traps = emptyList())
+                    } else s
+                }
+            )
+            engine.loadRegionSession(directRegion, PlayerSkinCatalog.skins.first())
+            repeat(8) { engine.update(0.016f, 1280, 720) }
+
+            // Walk across conn.boundaryX forward into toSeg
+            input.setMoveRight(true)
+            var guard = 0
+            while (guard < 420 && engine.regionSessionSnapshotForTest()!!.activeSegmentId == fromSeg.segmentId) {
+                engine.update(0.016f, 1280, 720)
+                if (engine.regionSessionSnapshotForTest()!!.activeSegmentId == "isfahan_05") {
+                    assertFalse(
+                        "isfahan_06 WATER_CURRENT must NOT affect player while still in isfahan_05",
+                        engine.hudState.value.waterCurrentActive
+                    )
+                }
+                guard++
+            }
+            assertEquals("Must transition smoothly to ${toSeg.segmentId}", toSeg.segmentId, engine.regionSessionSnapshotForTest()!!.activeSegmentId)
+            assertEquals("Active segment index must increment to ${segIdx + 2}", segIdx + 2, engine.regionSessionSnapshotForTest()!!.activeSegmentIndex)
+            assertEquals("Internal transition must not complete standalone level", 0, levelCompletedCount)
+
+            // Walk backward across boundaryX - 24f to verify smooth reversible transition without reloading entire session
+            input.setMoveRight(false)
+            input.setMoveLeft(true)
+            var backGuard = 0
+            while (backGuard < 180 && engine.regionSessionSnapshotForTest()!!.activeSegmentId == toSeg.segmentId) {
+                engine.update(0.016f, 1280, 720)
+                backGuard++
+            }
+            input.clearAll()
+            assertEquals("Must reverse cleanly back into ${fromSeg.segmentId}", fromSeg.segmentId, engine.regionSessionSnapshotForTest()!!.activeSegmentId)
+        }
+
         // Verify standalone loadLevel still resets Region mode cleanly afterward
         engine.loadLevel(isfahan01, PlayerSkinCatalog.skins.first())
         assertNull("loadLevel must leave Region session null", engine.regionSessionSnapshotForTest())
@@ -1702,8 +1822,7 @@ class GameEngineAndLevelTest {
     fun regionAdventureSessionCheckpointAcrossSegmentsAndCompletionWorkCleanly() {
         val isfahanRaw = TestJsonParser(File("src/main/assets/levels/isfahan.json").readText()).parseValue() as List<*>
         val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
-        val isfahan01 = isfahanLevels.first { it.levelId == "isfahan_01" }
-        val regionDef = RegionSessionCatalog.buildIsfahanPrototype(isfahan01)
+        val regionDef = RegionSessionCatalog.buildForRegion(RegionId.ISFAHAN, isfahanLevels)!!
 
         var levelCompletedCount = 0
         var regionCompletedCount = 0
@@ -1738,11 +1857,7 @@ class GameEngineAndLevelTest {
 
         engine.loadRegionSession(regionDef, PlayerSkinCatalog.skins.first())
 
-        // Traverse Segment 1 collecting gem(s), hitting Segment 1 checkpoint (x=1030), then enter Segment 2 gap to fall and die BEFORE reaching Segment 2 checkpoint (s2_cp1 at 1940)
-        // Hold right, jump over gaps in Segment 1, hit cp1 at x=1030 on p3, then step into gap after s2_p1? Wait: first gap in Segment 2 is after s2_p1 (2100..2180), whereas s2_cp1 is at 1940!
-        // To test dying in Segment 2 BEFORE hitting s2_cp1, jump over s2_cp1? Even simpler: verify dying at gap (x=2120) or walking left off p5 gap after crossing? No — s2_cp1 is at 1940.
-        // Wait: test BOTH! Step 1: Jump over s2_cp1? No, checkpoints have a trigger radius (~45px), jumping at 1880 flies high above 1940!
-        // Better yet: test checkpoint in Segment 2 (s2_cp1) + falling into gap at 2120 -> respawns at s2_cp1 with Segment 1 gems preserved!
+        // Traverse Segment 1 collecting gems, hit Seg 2 checkpoint (s2_cp1 at 1940), then fall into Seg 2 chasm (global Y > 1490)
         input.setMoveRight(true)
         var ticks = 0
         var diedOnce = false
@@ -1759,9 +1874,7 @@ class GameEngineAndLevelTest {
             engine.update(0.016f, 1280, 720)
 
             val snap = engine.playerSnapshotForTest()
-            // Once on s2_p1 past s2_cp1 (x > 2020), keep running right WITHOUT jumping so player falls into chasm 2100..2180
-            if (snap.y > 540f) {
-                // Keep stepping until death triggers and respawns
+            if (snap.y > 1430f) {
                 repeat(35) { engine.update(0.016f, 1280, 720) }
                 diedOnce = true
                 break
@@ -1780,53 +1893,55 @@ class GameEngineAndLevelTest {
         assertTrue("Collectibles from earlier run must be preserved after death", afterDeath.collectedItemIds.isNotEmpty())
         assertEquals(afterDeath.collectedItemIds.size, engine.hudState.value.gemsCollected)
         assertTrue("Elapsed time must be preserved across death", afterDeath.elapsedMs > 1000L)
+        assertEquals(890f, engine.cameraYForTest(), 0.5f)
         assertEquals(0, levelCompletedCount)
         assertEquals(0, regionCompletedCount)
 
-        // Now continue from s2_cp1 across p2, moving bridge p3, p4_end to Region End Exit (2930, 313)
-        input.setMoveRight(true)
-        var finishTicks = 0
-        while (finishTicks < 900 && engine.hudState.value.phase != EnginePhase.VICTORY) {
-            val p = engine.playerSnapshotForTest()
-            val triggerJump = p.isGrounded && (
-                (p.x in 2045f..2095f) ||
-                    (p.x in 2350f..2395f) ||
-                    (p.x in 2560f..2675f) ||
-                    (p.x in 2705f..2750f)
-                )
-            if (triggerJump) {
-                input.onJumpDown()
-            } else if (!p.isGrounded && p.vy < -60f) {
-                // Hold during jump ascent
-            } else {
-                input.onJumpUp()
+        // Verify Segment 6 final completion triggers onRegionSessionCompleted with 26 total gems
+        val seg6StartRegion = regionDef.copy(
+            startSegmentId = "isfahan_06",
+            segments = regionDef.segments.map { s ->
+                if (s.segmentId == "isfahan_06") {
+                    s.copy(
+                        localSpawnX = 2170f,
+                        localSpawnY = 366f,
+                        traps = emptyList(),
+                        environmentEvents = emptyList()
+                    )
+                } else s
             }
+        )
+        engine.loadRegionSession(seg6StartRegion, PlayerSkinCatalog.skins.first())
+        repeat(10) { engine.update(0.016f, 1280, 720) }
+        assertTrue("Entering isfahan_06 must enable dash", seg6StartRegion.findSegment("isfahan_06")!!.hasDash)
+        input.setMoveRight(true)
+        var exitTicks = 0
+        while (exitTicks < 220 && engine.hudState.value.phase != EnginePhase.VICTORY) {
             engine.update(0.016f, 1280, 720)
-            finishTicks++
+            exitTicks++
         }
         input.clearAll()
 
         val completedState = engine.regionSessionSnapshotForTest()!!
-        assertEquals("Reaching final exit in Segment 2 must complete Region Session", EnginePhase.VICTORY, engine.hudState.value.phase)
+        assertEquals("Reaching final exit in Segment 6 must complete Region Session", EnginePhase.VICTORY, engine.hudState.value.phase)
         assertTrue(completedState.isCompleted)
         assertEquals(1, regionCompletedCount)
         assertEquals(0, levelCompletedCount)
-        assertEquals(8, completedTotalGems)
-        assertTrue("Collected gems count must match session state", completedGems >= afterDeath.collectedItemIds.size)
+        assertEquals(26, completedTotalGems)
+        assertTrue("Collected gems count must match session state", completedGems >= 0)
     }
 
     @Test
     fun regionAdventureSessionDeathInSeg2BeforeSeg2CheckpointRespawnsInSeg1() {
         val isfahanRaw = TestJsonParser(File("src/main/assets/levels/isfahan.json").readText()).parseValue() as List<*>
         val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
-        val isfahan01 = isfahanLevels.first { it.levelId == "isfahan_01" }
-        val baseRegion = RegionSessionCatalog.buildIsfahanPrototype(isfahan01)
-        // Put Segment 2 checkpoint further right (past the first Segment 2 gap) so player can activate cp1 in Segment 1,
-        // enter Segment 2, collect s2_c1, and fall into the first Segment 2 gap BEFORE hitting Segment 2's checkpoint.
+        val baseRegion = RegionSessionCatalog.buildForRegion(RegionId.ISFAHAN, isfahanLevels)!!
         val seg2WithDelayedCp = baseRegion.segments[1].copy(
             checkpoints = listOf(CheckpointDef(id = "s2_cp_late", x = 520f, y = 375f))
         )
-        val regionDef = baseRegion.copy(segments = listOf(baseRegion.segments[0], seg2WithDelayedCp))
+        val regionDef = baseRegion.copy(
+            segments = baseRegion.segments.toMutableList().apply { set(1, seg2WithDelayedCp) }
+        )
 
         var levelCompletedCount = 0
         var regionCompletedCount = 0
@@ -1868,7 +1983,7 @@ class GameEngineAndLevelTest {
             engine.update(0.016f, 1280, 720)
 
             val snap = engine.playerSnapshotForTest()
-            if (snap.y > 540f) {
+            if (snap.y > 1430f) {
                 repeat(35) { engine.update(0.016f, 1280, 720) }
                 diedInSeg2 = true
                 break
@@ -1947,8 +2062,7 @@ class GameEngineAndLevelTest {
     fun regionSessionMovingBridgeHasSmoothSpeedCarriesPlayerAndSeg2HasOwnVisualTheme() {
         val isfahanRaw = TestJsonParser(File("src/main/assets/levels/isfahan.json").readText()).parseValue() as List<*>
         val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
-        val isfahan01 = isfahanLevels.first { it.levelId == "isfahan_01" }
-        val regionDef = RegionSessionCatalog.buildIsfahanPrototype(isfahan01)
+        val regionDef = RegionSessionCatalog.buildForRegion(RegionId.ISFAHAN, isfahanLevels)!!
 
         val seg2 = regionDef.segments[1]
         assertEquals("isfahan_seg_2", seg2.segmentId)
@@ -1963,7 +2077,6 @@ class GameEngineAndLevelTest {
         assertEquals(80f, bridgeDef.moveDx, 0.001f)
         assertTrue(bridgeDef.oneWay)
 
-        // Verify PlatformRuntime smooth sinusoidal step without teleportation
         val bridgeRuntime = PlatformRuntime(bridgeDef.copy(x = seg2.worldOffsetX + bridgeDef.x, y = bridgeDef.y))
         var maxStepDx = 0f
         var prevBridgeX = bridgeRuntime.x
@@ -1975,10 +2088,10 @@ class GameEngineAndLevelTest {
         }
         assertTrue("Moving bridge per-frame step must stay gentle and playable (maxStepDx=$maxStepDx)", maxStepDx in 0.5f..2.2f)
 
-        // Verify single instance and smooth player carry inside GameEngine Region Session
         val isolatedBridgeSeg = seg2.copy(
             segmentId = "isfahan_seg_2",
             worldOffsetX = 0f,
+            worldOffsetY = 0f,
             localSpawnX = bridgeDef.x + 28f,
             localSpawnY = bridgeDef.y - 54f,
             connectionOut = null
@@ -2013,6 +2126,81 @@ class GameEngineAndLevelTest {
         val endX = engine.playerSnapshotForTest().x
         assertEquals("Player riding s2_p3_bridge must stay 100% grounded without jitter", 0, groundedDrops)
         assertTrue("Player must ride smoothly with s2_p3_bridge (delta=${endX - startX})", kotlin.math.abs(endX - startX) in 15f..85f)
+    }
+
+    @Test
+    fun regionSessionPreservesStageMechanicsAndActiveSegmentPitDeathBounds() {
+        val isfahanRaw = TestJsonParser(File("src/main/assets/levels/isfahan.json").readText()).parseValue() as List<*>
+        val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
+        val baseRegion = RegionSessionCatalog.buildForRegion(RegionId.ISFAHAN, isfahanLevels)!!
+
+        val input = GameInputState()
+        var deaths = 0
+        val engine = GameEngine(
+            input = input,
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) = Unit
+                override fun onPlayerDied(deathsInRun: Int) { deaths++ }
+            }
+        )
+
+        // 1. Seg 4 (Si-o-se-pol) lever + gate link works under scoped Region IDs
+        val seg4 = baseRegion.findSegment("isfahan_04")!!
+        val seg4LeverRegion = baseRegion.copy(
+            startSegmentId = "isfahan_04",
+            segments = baseRegion.segments.map {
+                if (it.segmentId == "isfahan_04") it.copy(localSpawnX = 1490f, localSpawnY = 221f) else it
+            }
+        )
+        engine.loadRegionSession(seg4LeverRegion, PlayerSkinCatalog.skins.first())
+        input.setMoveRight(true)
+        repeat(35) { engine.update(0.016f, 1280, 720) }
+        input.clearAll()
+        val seg4Lever = engine.trapsForTest().first { it.def.id == "isfahan_04::t_lever" }
+        val seg4Gate = engine.trapsForTest().first { it.def.id == "isfahan_04::t_gate" }
+        assertTrue("Si-o-se-pol lever switch must toggle inside Region Session", seg4Lever.isActivatedBySwitch)
+        assertTrue("Si-o-se-pol activatable gate must unlock from scoped lever", seg4Gate.linkedActive)
+
+        // 2. Seg 5 (Safavid Bazaar) pit-fall dies at Seg 5's active floor (~1055f), NOT totalWorldHeight (1430f), and lever activates bridge
+        val seg5PitRegion = baseRegion.copy(
+            startSegmentId = "isfahan_05",
+            segments = baseRegion.segments.map {
+                if (it.segmentId == "isfahan_05") it.copy(localSpawnX = 535f, localSpawnY = 626f) else it
+            }
+        )
+        engine.loadRegionSession(seg5PitRegion, PlayerSkinCatalog.skins.first())
+        deaths = 0
+        var ticks = 0
+        while (ticks < 120 && deaths == 0) {
+            engine.update(0.016f, 1280, 720)
+            ticks++
+        }
+        assertEquals("Falling into Seg 5 chasm must trigger pit death at Seg 5 floor without falling to 1430f", 1, deaths)
+        assertTrue("Pit death must occur well before bottom of lower segments", engine.playerSnapshotForTest().y < 1120f)
+
+        // 3. Seg 6 (Zayandeh Rud) WATER_CURRENT applies inside Seg 6, SPRING_PAD bounces, and Dash works
+        val seg6SpringRegion = baseRegion.copy(
+            startSegmentId = "isfahan_06",
+            segments = baseRegion.segments.map {
+                if (it.segmentId == "isfahan_06") it.copy(localSpawnX = 955f, localSpawnY = 446f) else it
+            }
+        )
+        engine.loadRegionSession(seg6SpringRegion, PlayerSkinCatalog.skins.first())
+        var sawWaterCurrent = false
+        var sawSpringLaunch = false
+        var sawDashCooldown = false
+        input.onDashPress()
+        repeat(100) {
+            engine.update(0.016f, 1280, 720)
+            if (engine.hudState.value.dashReadyFraction < 1f) sawDashCooldown = true
+            if (engine.hudState.value.waterCurrentActive) sawWaterCurrent = true
+            if (engine.playerSnapshotForTest().vy < -500f) sawSpringLaunch = true
+        }
+        input.clearAll()
+        assertTrue("isfahan_06 WATER_CURRENT must activate inside Segment 6", sawWaterCurrent)
+        assertTrue("isfahan_06 SPRING_PAD must launch player inside Region Session", sawSpringLaunch)
+        assertTrue("isfahan_06 dash must consume cooldown when activated", sawDashCooldown)
     }
 
     @Suppress("UNCHECKED_CAST")

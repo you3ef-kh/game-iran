@@ -438,10 +438,17 @@ class GameEngine(
         val viewWorldW = (effW.toFloat() / scale).coerceAtLeast(320f)
         val maxCamX = (lvl.worldWidth - viewWorldW).coerceAtLeast(0f)
         val maxCamY = (lvl.worldHeight - VIEWPORT_WORLD_HEIGHT).coerceAtLeast(0f)
+        val activeSeg = activeRegion?.findSegment(activeSegmentId)
+        val segMinCamY = activeSeg?.worldOffsetY ?: 0f
+        val segMaxCamY = if (activeSeg != null) {
+            activeSeg.worldOffsetY + (activeSeg.localHeight - VIEWPORT_WORLD_HEIGHT).coerceAtLeast(0f)
+        } else {
+            maxCamY
+        }
         cameraLookAheadX = 0f
         cameraLookAheadY = 0f
         cameraX = (spawnX + player.width * 0.5f - viewWorldW * 0.38f).coerceIn(0f, maxCamX)
-        cameraY = (spawnY + player.height * 0.5f - VIEWPORT_WORLD_HEIGHT * 0.62f).coerceIn(0f, maxCamY)
+        cameraY = (spawnY + player.height * 0.5f - VIEWPORT_WORLD_HEIGHT * 0.62f).coerceIn(segMinCamY, segMaxCamY)
     }
 
     fun update(dt: Float, viewWidth: Int, viewHeight: Int) {
@@ -515,7 +522,11 @@ class GameEngine(
             activeWaterCurrentActive = false
             activeSandstormActive = false
             activeEnvLabelFa = ""
-            val activeEnvEvents = slice?.environmentEvents ?: lvl.environmentEvents
+            val activeEnvEvents = if (region != null) {
+                region.findSegment(activeSegmentId)?.environmentEvents ?: emptyList()
+            } else {
+                lvl.environmentEvents
+            }
             for (ev in activeEnvEvents) {
                 if (ev.periodSec > 0f) {
                     val mod = worldTime % ev.periodSec
@@ -806,7 +817,13 @@ class GameEngine(
             }
 
             // 9. Check death (pit fall or deadly trap)
-            if (outcome.hitDeadlyTrap || player.y > lvl.worldHeight + 60f) {
+            val activeSegForPit = region?.findSegment(activeSegmentId)
+            val pitDeathY = if (activeSegForPit != null) {
+                activeSegForPit.worldOffsetY + activeSegForPit.localHeight + 60f
+            } else {
+                lvl.worldHeight + 60f
+            }
+            if (outcome.hitDeadlyTrap || player.y > pitDeathY) {
                 triggerDeathLocked()
                 return
             }
@@ -872,7 +889,14 @@ class GameEngine(
                 cameraX += (desiredCamX - cameraX) * (clampedDt * 7.5f).coerceAtMost(1f)
                 cameraX = cameraX.coerceIn(0f, maxCamX)
 
-                if (maxCamY > 0.5f) {
+                val activeSegForCam = region?.findSegment(activeSegmentId)
+                val segMinCamY = activeSegForCam?.worldOffsetY ?: 0f
+                val segMaxCamY = if (activeSegForCam != null) {
+                    activeSegForCam.worldOffsetY + (activeSegForCam.localHeight - VIEWPORT_WORLD_HEIGHT).coerceAtLeast(0f)
+                } else {
+                    maxCamY
+                }
+                if (segMaxCamY - segMinCamY > 0.5f) {
                     val targetLookY = when {
                         player.vy > 220f -> 48f
                         player.vy < -260f -> -32f
@@ -887,9 +911,13 @@ class GameEngine(
                         relY < deadTop -> playerCenterY - deadTop + cameraLookAheadY * 0.35f
                         relY > deadBottom -> playerCenterY - deadBottom + cameraLookAheadY * 0.35f
                         else -> cameraY
-                    }.coerceIn(0f, maxCamY)
+                    }.coerceIn(segMinCamY, segMaxCamY)
                     val yBlend = if (player.vy > 260f) 9.5f else 6.5f
                     cameraY += (desiredCamY - cameraY) * (clampedDt * yBlend).coerceAtMost(1f)
+                    cameraY = cameraY.coerceIn(0f, maxCamY)
+                } else if (region != null) {
+                    cameraLookAheadY = 0f
+                    cameraY += (segMinCamY - cameraY) * (clampedDt * 6.5f).coerceAtMost(1f)
                     cameraY = cameraY.coerceIn(0f, maxCamY)
                 } else {
                     cameraY = 0f
@@ -919,7 +947,10 @@ class GameEngine(
                 }
             }
 
-            if (playerCenterX < conn.unloadPreviousAfterX - 140f && !slice.isLoaded(seg.segmentId)) {
+            if (activeSegmentId == conn.toSegmentId &&
+                playerCenterX < conn.unloadPreviousAfterX - 140f &&
+                !slice.isLoaded(seg.segmentId)
+            ) {
                 if (slice.activateSegment(seg, sessionCollectedIds, discoveredCheckpointIds)) {
                     syncRuntimeCollectionsFromSliceLocked(slice)
                 }
