@@ -253,6 +253,22 @@ fun StageThumbnailArt(
                     drawCircle(Color(0xFFFFCA3A), 4f, Offset(cx, h * 0.50f))
                 }
             }
+            StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR -> {
+                // Golden-twilight covered eastern Safavid corridor with arched gallery & hanging lanterns
+                drawRect(Color(0xFF4A2E22), Offset(0f, h * 0.16f), Size(w, h * 0.20f))
+                for (i in 0..1) {
+                    val cx = w * (0.28f + i * 0.44f)
+                    drawRoundRect(
+                        color = Color(0xFF8C5332),
+                        topLeft = Offset(cx - w * 0.16f, h * 0.34f),
+                        size = Size(w * 0.32f, h * 0.42f),
+                        cornerRadius = CornerRadius(14f, 14f)
+                    )
+                    drawCircle(Color(0xFFFFD166).copy(alpha = 0.45f), h * 0.09f, Offset(cx, h * 0.46f))
+                    drawCircle(Color(0xFFFFCA3A), 3.5f, Offset(cx, h * 0.46f))
+                }
+                drawRect(Color(0xFF00A8B5), Offset(w * 0.10f, h * 0.72f), Size(w * 0.80f, h * 0.05f))
+            }
             StageVisualTheme.YAZD_MUD_ALLEYS -> {
                 drawRect(Color(0xFF8C4626), Offset(w * 0.14f, h * 0.38f), Size(w * 0.26f, h * 0.40f))
                 drawRect(Color(0xFF8C4626), Offset(w * 0.60f, h * 0.34f), Size(w * 0.26f, h * 0.44f))
@@ -603,6 +619,7 @@ private fun themeColors(theme: StageVisualTheme, palette: RegionThemePalette): P
     StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> Color(0xFF1F5D82) to Color(0xFFEBAE74)
     StageVisualTheme.ISFAHAN_SIO_SE_POL -> Color(0xFF42679E) to Color(0xFFF6A564)
     StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> Color(0xFF251B28) to Color(0xFF7D4B34)
+    StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR -> Color(0xFF2E3A5E) to Color(0xFFD99559)
     StageVisualTheme.YAZD_MUD_ALLEYS -> Color(0xFF5D2A1F) to Color(0xFFD9874E)
     StageVisualTheme.YAZD_BADGIR_SKYLINE -> Color(0xFF6B2D26) to Color(0xFFE07A3C)
     StageVisualTheme.YAZD_DESERT_MIRAGE -> Color(0xFF8C3B22) to Color(0xFFF4BD68)

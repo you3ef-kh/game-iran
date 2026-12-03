@@ -115,6 +115,9 @@ class MainActivity : ComponentActivity() {
                                 profile = profile,
                                 progressMap = progressMap,
                                 totalLevelsCount = viewModel.allLevels.size,
+                                validLevelIds = remember(viewModel.allLevels) {
+                                    viewModel.allLevels.map { it.levelId }.toSet()
+                                },
                                 onContinueClick = { viewModel.continueLastUnlocked() },
                                 onChallengeClick = { viewModel.navigateTo(AppScreen.SpouseChallenge) },
                                 onMapClick = { viewModel.navigateTo(AppScreen.IranMap) },

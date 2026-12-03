@@ -141,6 +141,7 @@ fun MainMenuScreen(
     profile: PlayerProfileEntity,
     progressMap: Map<String, LevelProgressEntity>,
     totalLevelsCount: Int,
+    validLevelIds: Set<String> = emptySet(),
     onContinueClick: () -> Unit,
     onChallengeClick: () -> Unit,
     onMapClick: () -> Unit,
@@ -150,7 +151,11 @@ fun MainMenuScreen(
     onHelpClick: () -> Unit,
     onAboutClick: () -> Unit
 ) {
-    val completedCount = progressMap.values.count { it.completed && !SpouseDayChallenge.isChallengeLevel(it.levelId) }
+    val completedCount = progressMap.values.count {
+        it.completed &&
+            !SpouseDayChallenge.isChallengeLevel(it.levelId) &&
+            (validLevelIds.isEmpty() || validLevelIds.contains(it.levelId))
+    }
     val equippedSkin = PlayerSkinCatalog.getById(profile.selectedSkinId)
     val currentGender = CharacterGender.fromId(profile.selectedGender)
     val challengeCompleted = SpouseDayChallenge.isCompleted(profile.unlockedRelicsCsv)

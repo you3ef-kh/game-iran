@@ -22,10 +22,10 @@ import kotlin.math.sin
 
 /**
  * Dedicated preloaded-bitmap & zero-allocation Canvas renderer for the Isfahan province stages:
- * - `ISFAHAN_NAQSH_E_JAHAN`: `isfahan_01` (میدان نقش جهان), `isfahan_03` (کاشی فیروزه),
- *   `isfahan_07` (آزمون نصف جهان — Ali Qapu ascent)
+ * - `ISFAHAN_NAQSH_E_JAHAN`: `isfahan_01` (میدان نقش جهان)
  * - `ISFAHAN_BRIDGE_RIVER`: `isfahan_02` (پل خواجو), `isfahan_06` (موج زاینده‌رود)
  * - `ISFAHAN_BAZAAR_ARCHES`: `isfahan_05` (زیرگذر صفوی)
+ * - `ISFAHAN_EASTERN_CORRIDOR`: `isfahan_seg_2` (گذرگاه تاریخی شرقی — Region Session Segment 2)
  *
  * `ISFAHAN_SIO_SE_POL` (`isfahan_04`) remains exclusively handled by [SiOSePolRenderer].
  */
@@ -163,7 +163,8 @@ class IsfahanHeritageRenderer {
     fun supportsTheme(theme: StageVisualTheme): Boolean =
         theme == StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN ||
             theme == StageVisualTheme.ISFAHAN_BRIDGE_RIVER ||
-            theme == StageVisualTheme.ISFAHAN_BAZAAR_ARCHES
+            theme == StageVisualTheme.ISFAHAN_BAZAAR_ARCHES ||
+            theme == StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR
 
     fun preload(context: Context) {
         if (assets.loaded) return
@@ -228,13 +229,7 @@ class IsfahanHeritageRenderer {
     }
 
     fun skyColors(theme: StageVisualTheme, levelId: String): Pair<Int, Int>? = when (theme) {
-        StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> {
-            if (levelId == "isfahan_07") {
-                0xFF2D467C.toInt() to 0xFFF3A766.toInt()
-            } else {
-                0xFF2B7BB2.toInt() to 0xFFC8E9FA.toInt()
-            }
-        }
+        StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> 0xFF2B7BB2.toInt() to 0xFFC8E9FA.toInt()
         StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> {
             if (levelId == "isfahan_06") {
                 0xFF1A6D92.toInt() to 0xFF9BE0EE.toInt()
@@ -243,6 +238,7 @@ class IsfahanHeritageRenderer {
             }
         }
         StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> 0xFF251B28.toInt() to 0xFF7D4B34.toInt()
+        StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR -> 0xFF2E3A5E.toInt() to 0xFFD99559.toInt()
         else -> null
     }
 
@@ -260,13 +256,16 @@ class IsfahanHeritageRenderer {
 
         when (theme) {
             StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> {
-                drawNaqshEJahanBackdrop(canvas, levelId, cameraX, viewWorldW, worldH, worldTime, ambientEffectsEnabled)
+                drawNaqshEJahanBackdrop(canvas, cameraX, viewWorldW, worldH, worldTime, ambientEffectsEnabled)
             }
             StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> {
                 drawBridgeRiverBackdrop(canvas, levelId, cameraX, viewWorldW, worldH, worldTime, ambientEffectsEnabled)
             }
             StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> {
                 drawBazaarBackdrop(canvas, cameraX, viewWorldW, worldH, worldTime, ambientEffectsEnabled)
+            }
+            StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR -> {
+                drawEasternCorridorBackdrop(canvas, cameraX, viewWorldW, worldH, worldTime, ambientEffectsEnabled)
             }
             else -> return false
         }
@@ -275,32 +274,30 @@ class IsfahanHeritageRenderer {
 
     private fun drawNaqshEJahanBackdrop(
         canvas: Canvas,
-        levelId: String,
         cameraX: Float,
         viewWorldW: Float,
         worldH: Float,
         worldTime: Float,
         ambientEffectsEnabled: Boolean
     ) {
-        val isSunset = levelId == "isfahan_07"
         val horizonY = worldH * 0.68f
 
         // Warm sun halo
-        val sunX = viewWorldW * (if (isSunset) 0.24f else 0.78f) - cameraX * 0.03f
-        val sunY = if (isSunset) horizonY - 122f else 92f
-        fillPaint.color = Color.argb(if (isSunset) 65 else 48, 255, 232, 168)
+        val sunX = viewWorldW * 0.78f - cameraX * 0.03f
+        val sunY = 92f
+        fillPaint.color = Color.argb(48, 255, 232, 168)
         canvas.drawCircle(sunX, sunY, 64f, fillPaint)
-        fillPaint.color = Color.argb(if (isSunset) 160 else 135, 255, 245, 204)
+        fillPaint.color = Color.argb(135, 255, 245, 204)
         canvas.drawCircle(sunX, sunY, 34f, fillPaint)
 
         // Drifting clouds & distant birds
         if (ambientEffectsEnabled) {
-            drawSoftClouds(canvas, cameraX, viewWorldW, worldTime, alpha = if (isSunset) 46 else 65)
-            drawSkyBirds(canvas, cameraX, viewWorldW, worldTime, darkInk = !isSunset)
+            drawSoftClouds(canvas, cameraX, viewWorldW, worldTime, alpha = 65)
+            drawSkyBirds(canvas, cameraX, viewWorldW, worldTime, darkInk = true)
         }
 
         // Far Zagros mountain ridge (0.12x parallax)
-        fillPaint.color = if (isSunset) 0xFF6B536D.toInt() else 0xFF7CA7C9.toInt()
+        fillPaint.color = 0xFF7CA7C9.toInt()
         var mx = wrapOffset(-(cameraX * 0.12f), 460f) - 460f
         while (mx < viewWorldW + 460f) {
             path.reset()
@@ -314,71 +311,55 @@ class IsfahanHeritageRenderer {
             mx += 460f
         }
 
-        if (isSunset) {
-            // Grand sunset skyline of Naqsh-e Jahan for `isfahan_07`: unique landmarks (not 540px clones)
-            fillPaint.color = 0xFF5D4858.toInt()
-            canvas.drawRect(0f, horizonY - 26f, viewWorldW, worldH + 40f, fillPaint)
+        // Full panoramic Naqsh-e Jahan Square (`backdrop_square.png`):
+        // Tile ONLY the neutral two-story arcade wing horizontally so the horizon never ends abruptly,
+        // and render the iconic central Imam Mosque & corner cypress vista STRICTLY ONCE.
+        val squareBmp = assets.backdropSquare
+        val plazaBaseY = horizonY + 18f
+        if (squareBmp != null && !squareBmp.isRecycled) {
+            val aspectRatio = squareBmp.height.toFloat() / squareBmp.width.toFloat()
+            val fullW = 940f
+            val fullH = fullW * aspectRatio
 
-            // Long Safavid arcade horizon band
-            val arcadeBaseY = horizonY + 8f
-            fillPaint.color = 0xFFC89160.toInt()
-            fillPaint.alpha = 185
-            canvas.drawRect(0f, arcadeBaseY - 62f, viewWorldW, arcadeBaseY + 26f, fillPaint)
-            fillPaint.alpha = 255
+            // 1. Seamless Safavid two-story arcade wing slice (19%..35% of backdrop_square.png)
+            val wingSrcLeft = (squareBmp.width * 0.19f).toInt().coerceIn(0, squareBmp.width - 2)
+            val wingSrcRight = (squareBmp.width * 0.35f).toInt().coerceIn(wingSrcLeft + 1, squareBmp.width)
+            val wingTileW = 190f
+            val wingTileH = fullH * 0.56f
+            val wingStartX = wrapOffset(-(cameraX * 0.20f), wingTileW) - wingTileW
+            srcRect.set(wingSrcLeft, (squareBmp.height * 0.44f).toInt(), wingSrcRight, squareBmp.height)
+            bitmapPaint.alpha = 232
+            var wx = wingStartX
+            while (wx < viewWorldW + wingTileW) {
+                dstRect.set(wx, plazaBaseY - wingTileH, wx + wingTileW + 1.5f, plazaBaseY)
+                canvas.drawBitmap(squareBmp, srcRect, dstRect, bitmapPaint)
+                wx += wingTileW
+            }
 
-            // Single majestic Shah Mosque & Minarets on left-mid horizon (0.22x parallax)
-            val mosqueX = 240f - cameraX * 0.22f
-            drawScaledSprite(canvas, assets.mosqueDomeMinarets, mosqueX, arcadeBaseY + 8f, 236f, 226f, 235)
-
-            // Single Sheikh Lotfollah dome at central plaza vista (0.24x parallax)
-            val lotfollahX = 760f - cameraX * 0.24f
-            drawScaledSprite(canvas, assets.lotfollahDome, lotfollahX, arcadeBaseY + 6f, 118f, 220f, 230)
-
-            // Courtyard reflection pool strip along lower background
-            fillPaint.color = 0xFF287F99.toInt()
-            canvas.drawRect(0f, arcadeBaseY + 4f, viewWorldW, worldH + 40f, fillPaint)
-            fillPaint.color = Color.argb(46, 255, 210, 148)
-            canvas.drawRect(0f, horizonY - 24f, viewWorldW, worldH + 40f, fillPaint)
-        } else {
-            // `isfahan_01` and `isfahan_03`: Full panoramic Naqsh-e Jahan Square (`backdrop_square.png`)
-            val squareBmp = assets.backdropSquare
-            val plazaBaseY = horizonY + 18f
-            if (squareBmp != null && !squareBmp.isRecycled) {
-                val drawW = 1040f
-                val drawH = drawW * (squareBmp.height.toFloat() / squareBmp.width.toFloat())
-                val startX = wrapOffset(-(cameraX * 0.20f), drawW) - drawW
+            // 2. Single non-repeating central Naqsh-e Jahan Mosque & Plaza vista
+            val vistaLeft = 80f - cameraX * 0.18f
+            val vistaRight = vistaLeft + fullW
+            if (vistaRight >= -40f && vistaLeft <= viewWorldW + 40f) {
                 srcRect.set(0, 0, squareBmp.width, squareBmp.height)
-                bitmapPaint.alpha = 245
-                var sx = startX
-                while (sx < viewWorldW + drawW) {
-                    dstRect.set(sx, plazaBaseY - drawH, sx + drawW, plazaBaseY)
-                    canvas.drawBitmap(squareBmp, srcRect, dstRect, bitmapPaint)
-                    sx += drawW
-                }
-            } else {
-                fillPaint.color = 0xFFD9AE7E.toInt()
-                canvas.drawRect(0f, plazaBaseY - 120f, viewWorldW, plazaBaseY, fillPaint)
+                dstRect.set(vistaLeft, plazaBaseY - fullH, vistaRight, plazaBaseY)
+                bitmapPaint.alpha = 248
+                canvas.drawBitmap(squareBmp, srcRect, dstRect, bitmapPaint)
             }
-
-            // Paved sandstone square terrace & turquoise courtyard reflecting channel below horizon
-            fillPaint.color = 0xFFD2B48C.toInt()
-            canvas.drawRect(0f, plazaBaseY - 2f, viewWorldW, plazaBaseY + 34f, fillPaint)
-            fillPaint.color = 0xFF2395B0.toInt()
-            canvas.drawRect(0f, plazaBaseY + 32f, viewWorldW, worldH + 40f, fillPaint)
-
-            if (levelId == "isfahan_03") {
-                // Extra turquoise tilework framing accent for the Turquoise Tile stage
-                val accentShift = -(cameraX * 0.30f)
-                val panelX = 480f + accentShift
-                if (panelX + 180f >= -60f && panelX <= viewWorldW + 60f) {
-                    drawScaledSprite(canvas, assets.lotfollahDome, panelX, plazaBaseY + 18f, 110f, 206f, 210)
-                }
-            }
-
-            // Soft atmospheric veil to keep foreground platforms distinct
-            fillPaint.color = Color.argb(32, 232, 246, 255)
-            canvas.drawRect(0f, plazaBaseY - 18f, viewWorldW, worldH + 40f, fillPaint)
+            bitmapPaint.alpha = 255
+        } else {
+            fillPaint.color = 0xFFD9AE7E.toInt()
+            canvas.drawRect(0f, plazaBaseY - 120f, viewWorldW, plazaBaseY, fillPaint)
         }
+
+        // Paved sandstone square terrace & turquoise courtyard reflecting channel below horizon
+        fillPaint.color = 0xFFD2B48C.toInt()
+        canvas.drawRect(0f, plazaBaseY - 2f, viewWorldW, plazaBaseY + 34f, fillPaint)
+        fillPaint.color = 0xFF2395B0.toInt()
+        canvas.drawRect(0f, plazaBaseY + 32f, viewWorldW, worldH + 40f, fillPaint)
+
+        // Soft atmospheric veil to keep foreground platforms distinct
+        fillPaint.color = Color.argb(32, 232, 246, 255)
+        canvas.drawRect(0f, plazaBaseY - 18f, viewWorldW, worldH + 40f, fillPaint)
     }
 
     private fun drawBridgeRiverBackdrop(
@@ -534,6 +515,86 @@ class IsfahanHeritageRenderer {
         }
     }
 
+    private fun drawEasternCorridorBackdrop(
+        canvas: Canvas,
+        cameraX: Float,
+        viewWorldW: Float,
+        worldH: Float,
+        worldTime: Float,
+        ambientEffectsEnabled: Boolean
+    ) {
+        // Golden-twilight semi-covered eastern Safavid passageway ("گذرگاه تاریخی شرقی")
+        val galleryFloorY = worldH * 0.74f
+        val roofBottomY = 74f
+
+        // Warm golden dusk glow visible through eastern gallery arches
+        val sunX = viewWorldW * 0.76f - cameraX * 0.03f
+        val sunY = worldH * 0.34f
+        fillPaint.color = Color.argb(68, 255, 198, 116)
+        canvas.drawCircle(sunX, sunY, 84f, fillPaint)
+        fillPaint.color = Color.argb(138, 255, 226, 165)
+        canvas.drawCircle(sunX, sunY, 38f, fillPaint)
+
+        // Far twilight Safavid colonnade silhouette (0.16x)
+        fillPaint.color = 0xFF6B4A58.toInt()
+        val ridgePeriod = 420f
+        var rx = wrapOffset(-(cameraX * 0.16f), ridgePeriod) - ridgePeriod
+        while (rx < viewWorldW + ridgePeriod) {
+            canvas.drawRect(rx, galleryFloorY - 96f, rx + ridgePeriod + 2f, galleryFloorY, fillPaint)
+            canvas.drawCircle(rx + ridgePeriod * 0.5f, galleryFloorY - 96f, 44f, fillPaint)
+            rx += ridgePeriod
+        }
+
+        // Historic bazaar arcade backdrop tinted for twilight corridor (0.24x)
+        val bazaarBmp = assets.backdropBazaar
+        if (bazaarBmp != null && !bazaarBmp.isRecycled) {
+            val tileW = 1020f
+            val tileH = tileW * (bazaarBmp.height.toFloat() / bazaarBmp.width.toFloat())
+            val startX = wrapOffset(-(cameraX * 0.24f), tileW) - tileW
+            srcRect.set(0, 0, bazaarBmp.width, bazaarBmp.height)
+            bitmapPaint.alpha = 205
+            var bx = startX
+            while (bx < viewWorldW + tileW) {
+                dstRect.set(bx, galleryFloorY - tileH + 14f, bx + tileW, galleryFloorY + 14f)
+                canvas.drawBitmap(bazaarBmp, srcRect, dstRect, bitmapPaint)
+                bx += tileW
+            }
+            bitmapPaint.alpha = 255
+        }
+
+        // Upper covered historic timber & brickwork ceiling soffit + hanging arch trim
+        fillPaint.color = 0xFF452A22.toInt()
+        canvas.drawRect(0f, 0f, viewWorldW, roofBottomY, fillPaint)
+        fillPaint.color = 0xFF8C5332.toInt()
+        canvas.drawRect(0f, roofBottomY - 12f, viewWorldW, roofBottomY, fillPaint)
+        fillPaint.color = 0xFF00A8B5.toInt()
+        canvas.drawRect(0f, roofBottomY - 5f, viewWorldW, roofBottomY - 1f, fillPaint)
+
+        // Overhead timber ribs repeating along ceiling
+        val beamSpan = 220f
+        var cx = wrapOffset(-(cameraX * 0.34f), beamSpan) - beamSpan
+        fillPaint.color = 0xFF2B1812.toInt()
+        while (cx < viewWorldW + beamSpan) {
+            canvas.drawRect(cx, 0f, cx + 16f, roofBottomY + 6f, fillPaint)
+            cx += beamSpan
+        }
+
+        // Warm terracotta-brick corridor wall base below gallery horizon
+        fillPaint.color = 0xFF5D3829.toInt()
+        canvas.drawRect(0f, galleryFloorY - 2f, viewWorldW, worldH + 40f, fillPaint)
+        fillPaint.color = Color.argb(38, 255, 206, 138)
+        canvas.drawRect(0f, roofBottomY, viewWorldW, galleryFloorY, fillPaint)
+
+        if (ambientEffectsEnabled) {
+            fillPaint.color = Color.argb(72, 255, 224, 150)
+            for (d in 0..7) {
+                val dx = ((d * 165f + worldTime * 16f - cameraX * 0.18f) % (viewWorldW + 80f) + (viewWorldW + 80f)) % (viewWorldW + 80f) - 40f
+                val dy = roofBottomY + 24f + (d * 43f) % (galleryFloorY - roofBottomY - 40f) + sin((worldTime * 1.9f + d).toDouble()).toFloat() * 6f
+                canvas.drawCircle(dx, dy, 2.2f, fillPaint)
+            }
+        }
+    }
+
     /**
      * Draws non-blocking architectural props, shoreline trees, hanging bazaar lanterns, and chasm
      * water basins BEHIND platforms, checkpoints, traps, collectibles, wildlife, and Arash.
@@ -572,18 +633,27 @@ class IsfahanHeritageRenderer {
             }
 
             "isfahan_seg_2" -> {
-                // Connected Region Session Segment 2 (reusing Naqsh-e Jahan plaza compatible dressing)
-                if (!skipChasmWater) {
-                    drawChasmRiver(canvas, cameraX, viewWorldW, surfaceY = 472f, bottomY = 560f, worldTime = worldTime, ambient = ambientEffectsEnabled)
-                }
-                // p1 (0..340, y=415)
-                drawProp(canvas, assets.tilePanelSquare, x = 28f, bottomY = 417f, width = 62f, height = 44f, minVisX = minVisX, maxVisX = maxVisX)
-                drawProp(canvas, assets.marketStall, x = 228f, bottomY = 417f, width = 92f, height = 60f, minVisX = minVisX, maxVisX = maxVisX)
-                // p2 (420..640, y=375)
-                drawProp(canvas, assets.cypressTall, x = 582f, bottomY = 378f, width = 42f, height = 148f, minVisX = minVisX, maxVisX = maxVisX)
-                // p4_end (920..1280, y=385)
-                drawProp(canvas, assets.rocksGrass, x = 930f, bottomY = 388f, width = 78f, height = 26f, minVisX = minVisX, maxVisX = maxVisX)
-                drawProp(canvas, assets.treePlane, x = 1072f, bottomY = 389f, width = 114f, height = 130f, minVisX = minVisX, maxVisX = maxVisX)
+                // Independent covered eastern corridor ("گذرگاه تاریخی شرقی") — dark stone undercroft under gaps (NO outdoor canal)
+                drawCorridorUndercroft(canvas, cameraX, viewWorldW, surfaceY = 470f, bottomY = 560f)
+
+                // s2_p1 (0..340, y=415, bench 96, cp1 180)
+                drawProp(canvas, assets.bazaarSteps, x = 14f, bottomY = 417f, width = 60f, height = 38f, minVisX = minVisX, maxVisX = maxVisX)
+                drawProp(canvas, assets.bazaarArch1, x = 198f, bottomY = 417f, width = 116f, height = 104f, minVisX = minVisX, maxVisX = maxVisX, useMutedPaint = true)
+                drawHangingLantern(canvas, x = 144f, topY = 175f, width = 30f, height = 48f, worldTime = worldTime, ambient = ambientEffectsEnabled, minVisX = minVisX, maxVisX = maxVisX)
+
+                // s2_p2 (420..640, y=375)
+                drawProp(canvas, assets.bazaarTilePanel, x = 434f, bottomY = 336f, width = 68f, height = 44f, minVisX = minVisX, maxVisX = maxVisX)
+                drawProp(canvas, assets.bazaarDoorBlue, x = 522f, bottomY = 377f, width = 74f, height = 98f, minVisX = minVisX, maxVisX = maxVisX, useMutedPaint = true)
+                drawHangingLantern(canvas, x = 534f, topY = 145f, width = 30f, height = 48f, worldTime = worldTime, ambient = ambientEffectsEnabled, minVisX = minVisX, maxVisX = maxVisX)
+
+                // Hanging lantern framing the moving wooden bridge gap (700..850)
+                drawHangingLantern(canvas, x = 766f, topY = 132f, width = 32f, height = 50f, worldTime = worldTime, ambient = ambientEffectsEnabled, minVisX = minVisX, maxVisX = maxVisX)
+
+                // s2_p4_end (920..1280, y=385, lamp 955, spike 1000, exit 1170)
+                drawProp(canvas, assets.bazaarDoor2, x = 924f, bottomY = 387f, width = 78f, height = 88f, minVisX = minVisX, maxVisX = maxVisX, useMutedPaint = true)
+                drawProp(canvas, assets.bazaarArch2, x = 1044f, bottomY = 387f, width = 106f, height = 98f, minVisX = minVisX, maxVisX = maxVisX, useMutedPaint = true)
+                drawProp(canvas, assets.bazaarDoor1, x = 1142f, bottomY = 387f, width = 84f, height = 90f, minVisX = minVisX, maxVisX = maxVisX, useMutedPaint = true)
+                drawHangingLantern(canvas, x = 1084f, topY = 148f, width = 32f, height = 50f, worldTime = worldTime, ambient = ambientEffectsEnabled, minVisX = minVisX, maxVisX = maxVisX)
             }
 
             "isfahan_02" -> {
@@ -601,22 +671,6 @@ class IsfahanHeritageRenderer {
                 drawProp(canvas, assets.cypressTall, x = 1416f, bottomY = 403f, width = 40f, height = 138f, minVisX = minVisX, maxVisX = maxVisX)
                 drawProp(canvas, assets.rocksGrass, x = 1528f, bottomY = 403f, width = 84f, height = 28f, minVisX = minVisX, maxVisX = maxVisX)
                 drawProp(canvas, assets.treePlane, x = 1692f, bottomY = 404f, width = 114f, height = 130f, minVisX = minVisX, maxVisX = maxVisX)
-            }
-
-            "isfahan_03" -> {
-                drawChasmRiver(canvas, cameraX, viewWorldW, surfaceY = 568f, bottomY = 660f, worldTime = worldTime, ambient = ambientEffectsEnabled)
-                // p1 (0..250, y=530)
-                drawProp(canvas, assets.marketStall, x = 128f, bottomY = 532f, width = 94f, height = 60f, minVisX = minVisX, maxVisX = maxVisX)
-                // p2 (345..595, y=530)
-                drawProp(canvas, assets.cypressTall, x = 362f, bottomY = 533f, width = 42f, height = 148f, minVisX = minVisX, maxVisX = maxVisX)
-                drawProp(canvas, assets.tilePanelSquare, x = 520f, bottomY = 532f, width = 62f, height = 44f, minVisX = minVisX, maxVisX = maxVisX)
-                // p3 (815..1080, y=510, cp1 865)
-                drawProp(canvas, assets.shahMosquePortal, x = 918f, bottomY = 513f, width = 136f, height = 148f, minVisX = minVisX, maxVisX = maxVisX, useMutedPaint = true)
-                // p4 (1165..1350, y=430)
-                drawProp(canvas, assets.tilePanelSquare, x = 1265f, bottomY = 432f, width = 68f, height = 48f, minVisX = minVisX, maxVisX = maxVisX)
-                // p5 (1610..1980, y=360, spike 1720, exit 1885)
-                drawProp(canvas, assets.treePlane, x = 1612f, bottomY = 364f, width = 112f, height = 128f, minVisX = minVisX, maxVisX = maxVisX)
-                drawProp(canvas, assets.parkBench, x = 1790f, bottomY = 362f, width = 56f, height = 30f, minVisX = minVisX, maxVisX = maxVisX)
             }
 
             "isfahan_05" -> {
@@ -657,23 +711,6 @@ class IsfahanHeritageRenderer {
                 // p6_end (1970..2580, y=420, spike 2110, moving exit 2230..2440)
                 drawProp(canvas, assets.bridgeArchWide, x = 1988f, bottomY = 423f, width = 112f, height = 88f, minVisX = minVisX, maxVisX = maxVisX, useMutedPaint = true)
                 drawProp(canvas, assets.cypressTall, x = 2496f, bottomY = 423f, width = 44f, height = 152f, minVisX = minVisX, maxVisX = maxVisX)
-            }
-
-            "isfahan_07" -> {
-                // Lower Zayandeh Rud & courtyard reflection basin (`y=816..920`)
-                drawChasmRiver(canvas, cameraX, viewWorldW, surfaceY = 818f, bottomY = 920f, worldTime = worldTime, ambient = ambientEffectsEnabled)
-                // p1 (0..270, y=780)
-                drawProp(canvas, assets.treePlane, x = -18f, bottomY = 784f, width = 126f, height = 144f, minVisX = minVisX, maxVisX = maxVisX)
-                drawLamp(canvas, x = 216f, bottomY = 782f, width = 30f, height = 116f, worldTime = worldTime, ambient = ambientEffectsEnabled, minVisX = minVisX, maxVisX = maxVisX)
-                // p2 (540..770, y=730)
-                drawProp(canvas, assets.cypressTall, x = 552f, bottomY = 733f, width = 42f, height = 146f, minVisX = minVisX, maxVisX = maxVisX)
-                // p4_mid (1060..1370, y=460, cp1 1100, t_pit 1190..1285)
-                drawProp(canvas, assets.bazaarArch1, x = 1286f, bottomY = 463f, width = 82f, height = 72f, minVisX = minVisX, maxVisX = maxVisX, useMutedPaint = true)
-                // p6_terrace (1825..2135, y=350, cp2 1850, plate 1890, spring 2055)
-                drawProp(canvas, assets.tilePanelSquare, x = 1974f, bottomY = 352f, width = 66f, height = 46f, minVisX = minVisX, maxVisX = maxVisX)
-                // p7_final (2215..2920, y=240, gate 2310, obs 2475..2630, exit 2690)
-                drawProp(canvas, assets.cypressTall, x = 2405f, bottomY = 243f, width = 44f, height = 154f, minVisX = minVisX, maxVisX = maxVisX)
-                drawProp(canvas, assets.treePlane, x = 2786f, bottomY = 244f, width = 120f, height = 138f, minVisX = minVisX, maxVisX = maxVisX)
             }
         }
         return true
@@ -732,6 +769,7 @@ class IsfahanHeritageRenderer {
             StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> drawNaqshPlatform(canvas, p)
             StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> drawKhajuRiverPlatform(canvas, p, levelId)
             StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> drawBazaarPlatform(canvas, p)
+            StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR -> drawEasternCorridorPlatform(canvas, p)
             else -> return false
         }
         return true
@@ -757,7 +795,7 @@ class IsfahanHeritageRenderer {
             }
 
             PlatformStyle.BRIDGE_WOOD -> {
-                // Turquoise glazed balcony deck (`p2_upper` in isfahan_01, `p5_step` in isfahan_07)
+                // Turquoise glazed balcony deck (`p2_upper` in isfahan_01)
                 fillPaint.color = 0xFF6B4226.toInt()
                 canvas.drawRect(p.x + 6f, p.y - 11f, p.x + 12f, p.y + 2f, fillPaint)
                 canvas.drawRect(p.x + p.width - 12f, p.y - 11f, p.x + p.width - 6f, p.y + 2f, fillPaint)
@@ -920,6 +958,64 @@ class IsfahanHeritageRenderer {
         }
     }
 
+    private fun drawEasternCorridorPlatform(canvas: Canvas, p: PlatformRuntime) {
+        when (p.style) {
+            PlatformStyle.BRIDGE_WOOD -> {
+                // Moving timber bridge anchored along a visible bronze/iron rail inside the covered gallery
+                drawElevatorRail(canvas, p)
+                fillPaint.color = 0xFF5D351E.toInt()
+                canvas.drawRect(p.x + 6f, p.y - 10f, p.x + 12f, p.y + 2f, fillPaint)
+                canvas.drawRect(p.x + p.width - 12f, p.y - 10f, p.x + p.width - 6f, p.y + 2f, fillPaint)
+                strokePaint.color = 0xFFFFCA3A.toInt()
+                strokePaint.strokeWidth = 2f
+                canvas.drawLine(p.x + 9f, p.y - 8f, p.x + p.width - 9f, p.y - 8f, strokePaint)
+
+                tempRect.set(p.x, p.y, p.x + p.width, p.y + p.height)
+                fillPaint.color = 0xFF7B4828.toInt()
+                canvas.drawRoundRect(tempRect, 5f, 5f, fillPaint)
+                tempRect.set(p.x + 2f, p.y, p.x + p.width - 2f, p.y + 9f)
+                fillPaint.color = 0xFFD49B5E.toInt()
+                canvas.drawRoundRect(tempRect, 4f, 4f, fillPaint)
+                fillPaint.color = 0xFF00A8B5.toInt()
+                canvas.drawRect(p.x + 10f, p.y + p.height - 6f, p.x + p.width - 10f, p.y + p.height - 2.5f, fillPaint)
+                tempRect.set(p.x, p.y, p.x + p.width, p.y + p.height)
+                strokePaint.color = 0xFF281912.toInt()
+                strokePaint.strokeWidth = 2f
+                canvas.drawRoundRect(tempRect, 5f, 5f, strokePaint)
+            }
+
+            else -> {
+                val isDeep = p.height > 48f
+                if (isDeep) {
+                    drawMasonryBody(
+                        canvas = canvas,
+                        p = p,
+                        bodyColor = 0xFF7A452C.toInt(),
+                        mortarColor = Color.argb(95, 40, 20, 12),
+                        borderColor = 0xFF26160E.toInt(),
+                        nicheColor = Color.argb(76, 36, 16, 12)
+                    )
+                    val ledgeBmp = assets.bazaarPlatformLedge
+                    if (ledgeBmp != null && !ledgeBmp.isRecycled) {
+                        drawTiledCap(canvas, ledgeBmp, p.x, p.y - 3f, p.width, 44f, sliceW = 132f)
+                    } else {
+                        drawSimpleTopCap(canvas, p.x, p.y, p.width, 0xFFC78F52.toInt(), 0xFF00A8B5.toInt())
+                    }
+                    // Subtle warm turquoise glaze accent separating walkway from backdrop
+                    fillPaint.color = 0xFF00B4C5.toInt()
+                    canvas.drawRect(p.x + 4f, p.y + 39f, p.x + p.width - 4f, p.y + 42f, fillPaint)
+                } else {
+                    val ledgeBmp = assets.bazaarPlatformLedge
+                    if (ledgeBmp != null && !ledgeBmp.isRecycled) {
+                        drawTiledCap(canvas, ledgeBmp, p.x, p.y - 2f, p.width, p.height + 3f, sliceW = 122f)
+                    } else {
+                        drawSimpleTopCap(canvas, p.x, p.y, p.width, 0xFFC78F52.toInt(), 0xFF00A8B5.toInt())
+                    }
+                }
+            }
+        }
+    }
+
     fun drawArchitecturalBlock(
         canvas: Canvas,
         t: TrapRuntime,
@@ -929,7 +1025,8 @@ class IsfahanHeritageRenderer {
         if (!supportsTheme(theme)) return false
 
         val blockBmp = when (theme) {
-            StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> assets.bazaarStoneBlock
+            StageVisualTheme.ISFAHAN_BAZAAR_ARCHES,
+            StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR -> assets.bazaarStoneBlock
             StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> assets.stoneBlock
             else -> if (t.def.type == TrapType.MOVING_WALL) assets.tilePanelSquare else assets.platformTileBlock
         }
@@ -941,7 +1038,11 @@ class IsfahanHeritageRenderer {
             canvas.drawBitmap(blockBmp, srcRect, dstRect, bitmapPaint)
         } else {
             tempRect.set(drawX, t.y, drawX + t.width, t.y + t.height)
-            fillPaint.color = if (theme == StageVisualTheme.ISFAHAN_BAZAAR_ARCHES) 0xFF8C5234.toInt() else 0xFF16425B.toInt()
+            fillPaint.color = if (theme == StageVisualTheme.ISFAHAN_BAZAAR_ARCHES || theme == StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR) {
+                0xFF8C5234.toInt()
+            } else {
+                0xFF16425B.toInt()
+            }
             canvas.drawRoundRect(tempRect, 6f, 6f, fillPaint)
         }
 
@@ -965,7 +1066,8 @@ class IsfahanHeritageRenderer {
         val portalBmp = when (theme) {
             StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> assets.shahMosquePortal
             StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> assets.bridgeArchWide
-            StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> assets.bazaarPortalExit
+            StageVisualTheme.ISFAHAN_BAZAAR_ARCHES,
+            StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR -> assets.bazaarPortalExit
             else -> null
         } ?: return false
         if (portalBmp.isRecycled) return false
@@ -975,7 +1077,8 @@ class IsfahanHeritageRenderer {
         val cy = y + height * 0.5f
         val drawH = when (theme) {
             StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> height + 26f
-            StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> height + 16f
+            StageVisualTheme.ISFAHAN_BAZAAR_ARCHES,
+            StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR -> height + 16f
             else -> height + 12f
         }
         val drawW = drawH * (portalBmp.width.toFloat() / portalBmp.height.toFloat())
@@ -1004,6 +1107,21 @@ class IsfahanHeritageRenderer {
     }
 
     // --- HELPER DRAWING ROUTINES ---
+
+    private fun drawCorridorUndercroft(
+        canvas: Canvas,
+        cameraX: Float,
+        viewWorldW: Float,
+        surfaceY: Float,
+        bottomY: Float
+    ) {
+        val leftX = cameraX - 80f
+        val rightX = cameraX + viewWorldW + 80f
+        fillPaint.color = Color.argb(210, 38, 22, 18)
+        canvas.drawRect(leftX, surfaceY, rightX, bottomY, fillPaint)
+        fillPaint.color = Color.argb(85, 255, 198, 120)
+        canvas.drawRect(leftX, surfaceY, rightX, surfaceY + 4f, fillPaint)
+    }
 
     private fun drawChasmRiver(
         canvas: Canvas,

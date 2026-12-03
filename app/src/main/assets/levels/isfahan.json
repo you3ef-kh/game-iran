@@ -92,50 +92,9 @@
     "exit": { "x": 1780, "y": 328, "width": 48, "height": 72 }
   },
   {
-    "levelId": "isfahan_03",
-    "regionId": "isfahan",
-    "orderInRegion": 3,
-    "levelName": "کاشی فیروزه",
-    "difficulty": "EASY",
-    "background": "isfahan",
-    "visualTheme": "ISFAHAN_NAQSH_E_JAHAN",
-    "worldWidth": 1980,
-    "worldHeight": 640,
-    "spawnX": 50,
-    "spawnY": 476,
-    "hasDash": false,
-    "parTimeSec": 38,
-    "specialMechanicFa": "صفحه فشار فیروزه‌ای، پل بازشونده و حفره ناگهانی",
-    "hintFa": "روی کاشی فشار برنجی بایست تا پل وسط کارگاه باز شود، سپس از سکوهای پلکانی بالا برو!",
-    "platforms": [
-      { "id": "p1", "x": 0, "y": 530, "width": 250, "height": 110, "style": "SOLID_TILE" },
-      { "id": "p2", "x": 345, "y": 530, "width": 250, "height": 110, "style": "SOLID_TILE" },
-      { "id": "p3", "x": 815, "y": 510, "width": 265, "height": 130, "style": "SOLID_TILE" },
-      { "id": "p4", "x": 1165, "y": 430, "width": 185, "height": 210, "style": "SOLID_TILE" },
-      { "id": "p5", "x": 1610, "y": 360, "width": 370, "height": 280, "style": "SOLID_TILE" }
-    ],
-    "traps": [
-      { "id": "t_pit1", "type": "SUDDEN_PIT", "x": 250, "y": 530, "width": 95, "height": 110, "triggerX": 275, "triggerY": 505, "triggerRadius": 90, "delaySec": 0.30 },
-      { "id": "t_plate", "type": "PRESSURE_PLATE", "x": 455, "y": 516, "width": 68, "height": 14, "targetId": "tile_bridge" },
-      { "id": "t_abridge", "type": "ACTIVATABLE_BRIDGE", "x": 595, "y": 520, "width": 220, "height": 24, "linkId": "tile_bridge" },
-      { "id": "t_fall", "type": "FALLING_PLATFORM", "x": 1420, "y": 395, "width": 120, "height": 26, "delaySec": 0.42 },
-      { "id": "t_spike", "type": "HIDDEN_SPIKE", "x": 1720, "y": 332, "width": 46, "height": 28, "triggerX": 1700, "triggerY": 340, "triggerRadius": 90, "delaySec": 0.28 }
-    ],
-    "checkpoints": [
-      { "id": "cp1", "x": 865, "y": 510 }
-    ],
-    "collectibles": [
-      { "id": "c1", "x": 297, "y": 455 },
-      { "id": "c2", "x": 705, "y": 460 },
-      { "id": "c3", "x": 1255, "y": 375 },
-      { "id": "c4", "x": 1480, "y": 335 }
-    ],
-    "exit": { "x": 1885, "y": 288, "width": 48, "height": 72 }
-  },
-  {
     "levelId": "isfahan_04",
     "regionId": "isfahan",
-    "orderInRegion": 4,
+    "orderInRegion": 3,
     "levelName": "سی‌وسه‌پل",
     "difficulty": "MEDIUM",
     "background": "isfahan",
@@ -180,7 +139,7 @@
   {
     "levelId": "isfahan_05",
     "regionId": "isfahan",
-    "orderInRegion": 5,
+    "orderInRegion": 4,
     "levelName": "زیرگذر صفوی",
     "difficulty": "MEDIUM",
     "background": "isfahan",
@@ -224,7 +183,7 @@
   {
     "levelId": "isfahan_06",
     "regionId": "isfahan",
-    "orderInRegion": 6,
+    "orderInRegion": 5,
     "levelName": "موج زاینده‌رود",
     "difficulty": "HARD",
     "background": "isfahan",
@@ -265,52 +224,5 @@
       { "id": "c4", "x": 2295, "y": 355 }
     ],
     "exit": { "x": 2230, "y": 348, "width": 48, "height": 72, "moveDx": 210, "moveDy": 0, "triggerDistance": 115, "speed": 265 }
-  },
-  {
-    "levelId": "isfahan_07",
-    "regionId": "isfahan",
-    "orderInRegion": 7,
-    "levelName": "آزمون نصف جهان",
-    "difficulty": "HARD",
-    "background": "isfahan",
-    "visualTheme": "ISFAHAN_NAQSH_E_JAHAN",
-    "worldWidth": 2920,
-    "worldHeight": 900,
-    "spawnX": 52,
-    "spawnY": 726,
-    "hasDash": true,
-    "parTimeSec": 58,
-    "specialMechanicFa": "صعود به ایوان عالی‌قاپو، معمای دروازه و خروجی متحرک",
-    "hintFa": "از طبقه همکف میدان با آسانسور و سکوی فنری به ایوان عالی‌قاپو صعود کن، صفحه فشار را فعال کن و تاج نصف جهان را فتح کن!",
-    "platforms": [
-      { "id": "p1", "x": 0, "y": 780, "width": 270, "height": 120, "style": "SOLID_TILE" },
-      { "id": "p2", "x": 540, "y": 730, "width": 230, "height": 170, "style": "SOLID_TILE" },
-      { "id": "p3_elev", "x": 845, "y": 730, "width": 140, "height": 26, "style": "ELEVATOR_STONE", "moveDx": 0, "moveDy": -270, "moveSpeed": 1.5, "pauseSec": 0.7 },
-      { "id": "p4_mid", "x": 1060, "y": 460, "width": 310, "height": 440, "style": "SOLID_TILE" },
-      { "id": "p5_step", "x": 1455, "y": 395, "width": 215, "height": 26, "style": "BRIDGE_WOOD", "moveDx": 85, "moveSpeed": 1.55 },
-      { "id": "p6_terrace", "x": 1825, "y": 350, "width": 310, "height": 550, "style": "SOLID_TILE" },
-      { "id": "p7_final", "x": 2215, "y": 240, "width": 705, "height": 660, "style": "SOLID_TILE" }
-    ],
-    "traps": [
-      { "id": "t_fall", "type": "FALLING_PLATFORM", "x": 335, "y": 755, "width": 125, "height": 24, "delaySec": 0.25 },
-      { "id": "t_mwall", "type": "MOVING_WALL", "x": 635, "y": 585, "width": 42, "height": 145, "moveDx": 0, "moveDy": -98, "cycleSec": 2.3 },
-      { "id": "t_pit", "type": "SUDDEN_PIT", "x": 1190, "y": 460, "width": 95, "height": 440, "triggerX": 1220, "triggerY": 435, "triggerRadius": 85, "delaySec": 0.16 },
-      { "id": "t_plate", "type": "PRESSURE_PLATE", "x": 1890, "y": 336, "width": 64, "height": 14, "targetId": "alighapou_gate" },
-      { "id": "t_spring", "type": "SPRING_PAD", "x": 2055, "y": 330, "width": 56, "height": 20, "moveDy": -800 },
-      { "id": "t_gate", "type": "ACTIVATABLE_GATE", "x": 2310, "y": 120, "width": 36, "height": 120, "linkId": "alighapou_gate" },
-      { "id": "t_obs", "type": "MOVING_OBSTACLE", "x": 2475, "y": 195, "width": 36, "height": 36, "moveDx": 155, "moveDy": 0, "cycleSec": 2.0 }
-    ],
-    "checkpoints": [
-      { "id": "cp1", "x": 1100, "y": 460 },
-      { "id": "cp2", "x": 1850, "y": 350 }
-    ],
-    "collectibles": [
-      { "id": "c1", "x": 395, "y": 695 },
-      { "id": "c2", "x": 915, "y": 410 },
-      { "id": "c3", "x": 1570, "y": 330 },
-      { "id": "c4", "x": 2135, "y": 180 },
-      { "id": "c5", "x": 2555, "y": 140 }
-    ],
-    "exit": { "x": 2690, "y": 168, "width": 48, "height": 72, "moveDx": 130, "moveDy": -50, "triggerDistance": 95, "speed": 250 }
   }
 ]

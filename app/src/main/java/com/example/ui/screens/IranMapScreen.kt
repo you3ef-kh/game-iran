@@ -78,8 +78,9 @@ fun IranMapScreen(
     var selectedRegion by remember { mutableStateOf(RegionCatalog.regions.first()) }
     val regions = RegionCatalog.regions
 
+    val validIds = remember(allLevels) { allLevels.map { it.levelId }.toSet() }
     val totalPlayable = allLevels.size
-    val totalDone = progressMap.values.count { it.completed }
+    val totalDone = progressMap.values.count { it.completed && validIds.contains(it.levelId) }
     val unlockedRegionsSet = remember(allLevels, progressMap) {
         regions.filter { region ->
             val rLevels = allLevels.filter { it.regionId == region.id }

@@ -64,14 +64,14 @@ object RegionSessionCatalog {
             )
         )
 
-        // Simple playable connected test segment reusing existing Naqsh-e Jahan assets.
+        // Connected Region Session Segment 2: "گذرگاه تاریخی شرقی" with its own twilight covered corridor theme.
         // Local x=0..340 at y=415 sits flush with Segment 1's final p5 (1455..1760, y=415).
         val segment2 = SegmentDefinition(
             segmentId = ISFAHAN_SEG_2_ID,
             regionId = RegionId.ISFAHAN,
             orderInRegion = 2,
-            titleFa = "گذرگاه شرقی نقش جهان",
-            visualTheme = StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN,
+            titleFa = "گذرگاه تاریخی شرقی",
+            visualTheme = StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR,
             styleSourceLevelId = ISFAHAN_SEG_2_ID,
             worldOffsetX = boundaryX,
             worldOffsetY = 0f,
@@ -81,7 +81,7 @@ object RegionSessionCatalog {
             localSpawnY = 361f,
             hasDash = isfahan01.hasDash,
             difficulty = isfahan01.difficulty,
-            hintFa = "از سکوی چوبی متحرک عبور کن و به دروازه پایانی سفر اصفهان برس!",
+            hintFa = "از گذرگاه تاریخی شرقی و سکوی چوبی متحرک عبور کن و به دروازه پایانی سفر اصفهان برس!",
             platforms = listOf(
                 PlatformDef(
                     id = "s2_p1",
@@ -108,7 +108,7 @@ object RegionSessionCatalog {
                     style = PlatformStyle.BRIDGE_WOOD,
                     oneWay = true,
                     moveDx = 80f,
-                    moveSpeed = 55f
+                    moveSpeed = 1.25f
                 ),
                 PlatformDef(
                     id = "s2_p4_end",

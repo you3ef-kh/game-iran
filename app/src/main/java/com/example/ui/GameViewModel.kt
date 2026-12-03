@@ -144,7 +144,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), G
         val targetId = if (SpouseDayChallenge.isChallengeLevel(rawId) && !SpouseDayChallenge.IS_ENABLED) {
             allLevels.firstOrNull()?.levelId ?: return
         } else {
-            rawId
+            GameRepository.resolvePlayableLevelId(rawId, allLevels, levelProgressMap.value) ?: return
         }
         startLevel(targetId)
     }

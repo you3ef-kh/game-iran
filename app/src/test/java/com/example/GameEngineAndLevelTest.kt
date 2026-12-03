@@ -7,6 +7,7 @@ import com.example.core.game.GameEngine
 import com.example.core.game.GameSessionListener
 import com.example.core.input.GameInputState
 import com.example.core.physics.PhysicsSystem
+import com.example.data.local.LevelProgressEntity
 import com.example.data.repositories.GameRepository
 import com.example.features.challenge.SpouseDayChallenge
 import com.example.features.levels.CheckpointDef
@@ -53,7 +54,7 @@ class GameEngineAndLevelTest {
     fun all65JsonLevelsAnd12ProvincesPlusBehbahanAreValidAndProperlyStructured() {
         val assetDir = File("src/main/assets/levels")
         val expectedCounts = mapOf(
-            "isfahan.json" to 7,
+            "isfahan.json" to 5,
             "yazd.json" to 7,
             "shiraz.json" to 7,
             "gilan.json" to 5,
@@ -96,8 +97,8 @@ class GameEngineAndLevelTest {
             uniqueIds.addAll(ids)
             total += ids.size
         }
-        assertEquals(65, total)
-        assertEquals(65, uniqueIds.size)
+        assertEquals(expectedCounts.values.sum(), total)
+        assertEquals(expectedCounts.values.sum(), uniqueIds.size)
 
         // All 12 provinces active; Behbahan MUST NOT be a separate RegionId
         assertEquals(12, RegionCatalog.regions.size)
@@ -1053,7 +1054,7 @@ class GameEngineAndLevelTest {
                 parsedLevels.add(mapJsonToLevel(item as Map<String, Any?>))
             }
         }
-        assertEquals(65, parsedLevels.size)
+        assertEquals(63, parsedLevels.size)
 
         var tallVerticalCount = 0
         var switchLevelCount = 0
@@ -1532,16 +1533,14 @@ class GameEngineAndLevelTest {
 
         val isfahanRaw = TestJsonParser(File("src/main/assets/levels/isfahan.json").readText()).parseValue() as List<*>
         val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
-        assertEquals(7, isfahanLevels.size)
+        assertEquals(5, isfahanLevels.size)
 
         val expectedThemes = mapOf(
             "isfahan_01" to StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN,
             "isfahan_02" to StageVisualTheme.ISFAHAN_BRIDGE_RIVER,
-            "isfahan_03" to StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN,
             "isfahan_04" to StageVisualTheme.ISFAHAN_SIO_SE_POL,
             "isfahan_05" to StageVisualTheme.ISFAHAN_BAZAAR_ARCHES,
-            "isfahan_06" to StageVisualTheme.ISFAHAN_BRIDGE_RIVER,
-            "isfahan_07" to StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN
+            "isfahan_06" to StageVisualTheme.ISFAHAN_BRIDGE_RIVER
         )
         for (lvl in isfahanLevels) {
             assertEquals("Unexpected visualTheme for ${lvl.levelId}", expectedThemes[lvl.levelId], lvl.visualTheme)
@@ -1560,11 +1559,9 @@ class GameEngineAndLevelTest {
         val expectedStartFloorY = mapOf(
             "isfahan_01" to 430f,
             "isfahan_02" to 430f,
-            "isfahan_03" to 530f,
             "isfahan_04" to 630f,
             "isfahan_05" to 680f,
-            "isfahan_06" to 560f,
-            "isfahan_07" to 780f
+            "isfahan_06" to 560f
         )
         for (lvl in isfahanLevels) {
             engine.loadLevel(lvl, PlayerSkinCatalog.skins.first())
@@ -1890,6 +1887,132 @@ class GameEngineAndLevelTest {
         assertTrue("Segment 1 must be loaded after respawn", state.loadedSegmentIds.contains("isfahan_01"))
         assertEquals(0, levelCompletedCount)
         assertEquals(0, regionCompletedCount)
+    }
+
+    @Test
+    fun isfahanCleanupRemovesAliQapuAndRemovedStagesWhilePreservingSaves() {
+        val isfahanText = File("src/main/assets/levels/isfahan.json").readText()
+        assertFalse(isfahanText.contains("isfahan_03"))
+        assertFalse(isfahanText.contains("isfahan_07"))
+        assertFalse(isfahanText.contains("کاشی فیروزه"))
+        assertFalse(isfahanText.contains("آزمون نصف جهان"))
+        assertFalse(isfahanText.contains("عالی‌قاپو"))
+        assertFalse(isfahanText.contains("ali_qapu", ignoreCase = true))
+
+        val isfahanRaw = TestJsonParser(isfahanText).parseValue() as List<*>
+        val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
+        assertEquals(listOf("isfahan_01", "isfahan_02", "isfahan_04", "isfahan_05", "isfahan_06"), isfahanLevels.map { it.levelId })
+        assertEquals(listOf(1, 2, 3, 4, 5), isfahanLevels.map { it.orderInRegion })
+
+        // Verify zero remaining Ali Qapu or retired stage references anywhere in src/main
+        val mainSourceRoot = File("src/main")
+        val forbiddenTokens = listOf("ali_qapu", "alighapou", "عالی‌قاپو", "عالی قاپو", "isfahan_03", "isfahan_07")
+        mainSourceRoot.walkTopDown().filter { it.isFile && (it.extension == "kt" || it.extension == "json" || it.extension == "xml") }.forEach { f ->
+            val content = f.readText()
+            for (token in forbiddenTokens) {
+                assertFalse("Forbidden reference '$token' found in ${f.path}", content.contains(token, ignoreCase = true))
+            }
+        }
+        assertFalse(File("src/main/assets/levels/isfahan/naqsh_e_jahan/ali_qapu.png").exists())
+        assertTrue(File("src/main/assets/levels/isfahan/naqsh_e_jahan/backdrop_square.png").exists())
+        assertTrue(File("src/main/assets/levels/isfahan/naqsh_e_jahan/shah_mosque_portal.png").exists())
+
+        // Verify legacy save resolution & sequential unlocking across removed stage gaps
+        val legacyProgressMid = mapOf(
+            "isfahan_01" to LevelProgressEntity("isfahan_01", "isfahan", unlocked = true, completed = true),
+            "isfahan_02" to LevelProgressEntity("isfahan_02", "isfahan", unlocked = true, completed = true),
+            "isfahan_04" to LevelProgressEntity("isfahan_04", "isfahan", unlocked = true, completed = false)
+        )
+        val legacyProgressEnd = mapOf(
+            "isfahan_01" to LevelProgressEntity("isfahan_01", "isfahan", unlocked = true, completed = true),
+            "isfahan_02" to LevelProgressEntity("isfahan_02", "isfahan", unlocked = true, completed = true),
+            "isfahan_04" to LevelProgressEntity("isfahan_04", "isfahan", unlocked = true, completed = true),
+            "isfahan_05" to LevelProgressEntity("isfahan_05", "isfahan", unlocked = true, completed = true),
+            "isfahan_06" to LevelProgressEntity("isfahan_06", "isfahan", unlocked = true, completed = true)
+        )
+        assertEquals("isfahan_04", GameRepository.resolvePlayableLevelId("isfahan_03", isfahanLevels, legacyProgressMid))
+        assertEquals("isfahan_06", GameRepository.resolvePlayableLevelId("isfahan_07", isfahanLevels, legacyProgressEnd))
+        assertEquals("isfahan_04", GameRepository.resolvePlayableLevelId("isfahan_04", isfahanLevels, legacyProgressMid))
+        assertTrue(
+            "Completing isfahan_01 must unlock isfahan_02 normally",
+            GameRepository.computeInitialUnlocked(isfahanLevels.first { it.levelId == "isfahan_01" }, isfahanLevels, emptySet())
+        )
+        assertFalse(
+            "Unplayed isfahan_04 must stay locked before previous stages complete",
+            GameRepository.computeInitialUnlocked(isfahanLevels.first { it.levelId == "isfahan_04" }, isfahanLevels, emptySet())
+        )
+    }
+
+    @Test
+    fun regionSessionMovingBridgeHasSmoothSpeedCarriesPlayerAndSeg2HasOwnVisualTheme() {
+        val isfahanRaw = TestJsonParser(File("src/main/assets/levels/isfahan.json").readText()).parseValue() as List<*>
+        val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
+        val isfahan01 = isfahanLevels.first { it.levelId == "isfahan_01" }
+        val regionDef = RegionSessionCatalog.buildIsfahanPrototype(isfahan01)
+
+        val seg2 = regionDef.segments[1]
+        assertEquals("isfahan_seg_2", seg2.segmentId)
+        assertEquals("گذرگاه تاریخی شرقی", seg2.titleFa)
+        assertEquals(StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR, seg2.visualTheme)
+        assertEquals(StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR, StageVisualTheme.resolve(null, "isfahan_seg_2", RegionId.ISFAHAN))
+        assertTrue(seg2.visualTheme != regionDef.segments[0].visualTheme)
+        assertTrue(seg2.visualTheme != StageVisualTheme.ISFAHAN_BAZAAR_ARCHES)
+
+        val bridgeDef = seg2.platforms.first { it.id == "s2_p3_bridge" }
+        assertEquals(1.25f, bridgeDef.moveSpeed, 0.001f)
+        assertEquals(80f, bridgeDef.moveDx, 0.001f)
+        assertTrue(bridgeDef.oneWay)
+
+        // Verify PlatformRuntime smooth sinusoidal step without teleportation
+        val bridgeRuntime = PlatformRuntime(bridgeDef.copy(x = seg2.worldOffsetX + bridgeDef.x, y = bridgeDef.y))
+        var maxStepDx = 0f
+        var prevBridgeX = bridgeRuntime.x
+        repeat(200) {
+            bridgeRuntime.update(0.016f)
+            val stepDx = kotlin.math.abs(bridgeRuntime.x - prevBridgeX)
+            if (stepDx > maxStepDx) maxStepDx = stepDx
+            prevBridgeX = bridgeRuntime.x
+        }
+        assertTrue("Moving bridge per-frame step must stay gentle and playable (maxStepDx=$maxStepDx)", maxStepDx in 0.5f..2.2f)
+
+        // Verify single instance and smooth player carry inside GameEngine Region Session
+        val isolatedBridgeSeg = seg2.copy(
+            segmentId = "isfahan_seg_2",
+            worldOffsetX = 0f,
+            localSpawnX = bridgeDef.x + 28f,
+            localSpawnY = bridgeDef.y - 54f,
+            connectionOut = null
+        )
+        val isolatedRegion = RegionDefinition(
+            regionId = RegionId.ISFAHAN,
+            sessionId = "test_bridge_carry",
+            titleFa = seg2.titleFa,
+            startSegmentId = isolatedBridgeSeg.segmentId,
+            segments = listOf(isolatedBridgeSeg),
+            totalWorldWidth = isolatedBridgeSeg.localWidth,
+            totalWorldHeight = isolatedBridgeSeg.localHeight
+        )
+        val input = GameInputState()
+        val engine = GameEngine(
+            input = input,
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) = Unit
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+            }
+        )
+        engine.loadRegionSession(isolatedRegion, PlayerSkinCatalog.skins.first())
+        assertEquals(1, engine.platformsForTest().count { it.def.id == "isfahan_seg_2::s2_p3_bridge" })
+        repeat(20) { engine.update(0.016f, 1280, 720) }
+        val startX = engine.playerSnapshotForTest().x
+        var groundedDrops = 0
+        repeat(90) {
+            engine.update(0.016f, 1280, 720)
+            if (!engine.playerSnapshotForTest().isGrounded) groundedDrops++
+        }
+        val endX = engine.playerSnapshotForTest().x
+        assertEquals("Player riding s2_p3_bridge must stay 100% grounded without jitter", 0, groundedDrops)
+        assertTrue("Player must ride smoothly with s2_p3_bridge (delta=${endX - startX})", kotlin.math.abs(endX - startX) in 15f..85f)
     }
 
     @Suppress("UNCHECKED_CAST")

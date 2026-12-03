@@ -74,6 +74,13 @@ class GameRenderer {
     private var cachedSkyTopColor: Int = Color.BLACK
     private var cachedSkyShader: LinearGradient? = null
 
+    private var cachedSky2Theme: StageVisualTheme? = null
+    private var cachedSky2LevelId: String? = null
+    private var cachedSky2Width: Int = -1
+    private var cachedSky2Height: Int = -1
+    private var cachedSky2TopColor: Int = Color.BLACK
+    private var cachedSky2Shader: LinearGradient? = null
+
     companion object {
         const val VIEWPORT_WORLD_HEIGHT = 540f
     }
@@ -84,7 +91,8 @@ class GameRenderer {
             StageVisualTheme.ISFAHAN_SIO_SE_POL -> siOSePolRenderer.preload(appContext)
             StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN,
             StageVisualTheme.ISFAHAN_BRIDGE_RIVER,
-            StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> isfahanHeritageRenderer.preload(appContext)
+            StageVisualTheme.ISFAHAN_BAZAAR_ARCHES,
+            StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR -> isfahanHeritageRenderer.preload(appContext)
             StageVisualTheme.TEHRAN_MILAD_SKYLINE -> tehranMiladRenderer.preload(appContext)
             null -> {
                 siOSePolRenderer.preload(appContext)
@@ -139,41 +147,104 @@ class GameRenderer {
         fillPaint.alpha = 255
         strokePaint.alpha = 255
 
-        // 1. Invalidate sky gradient on theme/level OR surface resize + hard-clear Surface buffer via PorterDuff.Mode.SRC
-        if (cachedSkyTheme != theme || cachedSkyLevelId != level.levelId || cachedSkyWidth != canvasW || cachedSkyHeight != canvasH || cachedSkyShader == null) {
-            cachedSkyTheme = theme
-            cachedSkyLevelId = level.levelId
-            cachedSkyWidth = canvasW
-            cachedSkyHeight = canvasH
-            val (topCol, botCol) = skyColorsForTheme(theme, region, level.levelId)
-            cachedSkyTopColor = topCol
-            cachedSkyShader = LinearGradient(
-                0f, 0f, 0f, canvasH.toFloat(),
-                topCol,
-                botCol,
-                Shader.TileMode.CLAMP
+        // 1. Invalidate sky gradient(s) + hard-clear Surface buffer via PorterDuff.Mode.SRC
+        if (activeSegmentSlices.size > 1) {
+            val firstSlice = activeSegmentSlices[0]
+            val primaryShader = resolveSkyShader(
+                slot = 0,
+                theme = firstSlice.visualTheme,
+                region = region,
+                levelId = firstSlice.styleSourceLevelId,
+                canvasW = canvasW,
+                canvasH = canvasH
             )
+            canvas.drawColor(cachedSkyTopColor, PorterDuff.Mode.SRC)
+            for (idx in activeSegmentSlices.indices) {
+                val slice = activeSegmentSlices[idx]
+                val leftPx = if (idx == 0) {
+                    0f
+                } else {
+                    ((slice.worldOffsetX - cameraX) * scale).coerceIn(0f, canvasW.toFloat())
+                }
+                val rightPx = if (idx == activeSegmentSlices.lastIndex) {
+                    canvasW.toFloat()
+                } else {
+                    ((slice.worldOffsetX + slice.localWidth - cameraX) * scale).coerceIn(0f, canvasW.toFloat())
+                }
+                if (rightPx > leftPx) {
+                    skyPaint.shader = if (idx == 0) {
+                        primaryShader
+                    } else {
+                        resolveSkyShader(
+                            slot = 1,
+                            theme = slice.visualTheme,
+                            region = region,
+                            levelId = slice.styleSourceLevelId,
+                            canvasW = canvasW,
+                            canvasH = canvasH
+                        )
+                    }
+                    canvas.drawRect(leftPx, 0f, rightPx, canvasH.toFloat(), skyPaint)
+                }
+            }
+        } else {
+            val primaryShader = resolveSkyShader(
+                slot = 0,
+                theme = theme,
+                region = region,
+                levelId = level.levelId,
+                canvasW = canvasW,
+                canvasH = canvasH
+            )
+            canvas.drawColor(cachedSkyTopColor, PorterDuff.Mode.SRC)
+            skyPaint.shader = primaryShader
+            canvas.drawRect(0f, 0f, canvasW.toFloat(), canvasH.toFloat(), skyPaint)
         }
-        canvas.drawColor(cachedSkyTopColor, PorterDuff.Mode.SRC)
-        skyPaint.shader = cachedSkyShader
-        canvas.drawRect(0f, 0f, canvasW.toFloat(), canvasH.toFloat(), skyPaint)
 
         val saveCount = canvas.save()
         try {
             canvas.scale(scale, scale)
 
         // 2. Deep Multi-Layer Stage-Specific Iranian Cultural Parallax + Ambient Life
-        drawParallaxLayers(
-            canvas = canvas,
-            region = region,
-            theme = theme,
-            levelId = level.levelId,
-            cameraX = cameraX,
-            viewWorldW = visibleWorldWidth,
-            worldH = parallaxWorldH,
-            worldTime = worldTime,
-            ambientEffectsEnabled = ambientEffectsEnabled
-        )
+        if (activeSegmentSlices.size > 1) {
+            for (idx in activeSegmentSlices.indices) {
+                val slice = activeSegmentSlices[idx]
+                val clipLeft = if (idx == 0) 0f else (slice.worldOffsetX - cameraX).coerceIn(0f, visibleWorldWidth)
+                val clipRight = if (idx == activeSegmentSlices.lastIndex) {
+                    visibleWorldWidth
+                } else {
+                    (slice.worldOffsetX + slice.localWidth - cameraX).coerceIn(0f, visibleWorldWidth)
+                }
+                if (clipRight > clipLeft) {
+                    val pSave = canvas.save()
+                    canvas.clipRect(clipLeft, 0f, clipRight, VIEWPORT_WORLD_HEIGHT)
+                    drawParallaxLayers(
+                        canvas = canvas,
+                        region = region,
+                        theme = slice.visualTheme,
+                        levelId = slice.styleSourceLevelId,
+                        cameraX = cameraX - slice.worldOffsetX,
+                        viewWorldW = visibleWorldWidth,
+                        worldH = parallaxWorldH,
+                        worldTime = worldTime,
+                        ambientEffectsEnabled = ambientEffectsEnabled
+                    )
+                    canvas.restoreToCount(pSave)
+                }
+            }
+        } else {
+            drawParallaxLayers(
+                canvas = canvas,
+                region = region,
+                theme = theme,
+                levelId = level.levelId,
+                cameraX = cameraX,
+                viewWorldW = visibleWorldWidth,
+                worldH = parallaxWorldH,
+                worldTime = worldTime,
+                ambientEffectsEnabled = ambientEffectsEnabled
+            )
+        }
 
         // 3. Hybrid Camera (X + Y) + Controlled Shake
         val shakeX = if (cameraShake > 0.05f) sin((worldTime * 90f).toDouble()).toFloat() * cameraShake else 0f
@@ -191,6 +262,11 @@ class GameRenderer {
                 val slice = activeSegmentSlices[idx]
                 val sliceSave = canvas.save()
                 canvas.translate(slice.worldOffsetX, slice.worldOffsetY)
+                if (activeSegmentSlices.size > 1) {
+                    val clipMinX = if (idx == 0) -240f else 0f
+                    val clipMaxX = if (idx == activeSegmentSlices.lastIndex) slice.localWidth + 240f else slice.localWidth
+                    canvas.clipRect(clipMinX, -240f, clipMaxX, level.worldHeight + 160f)
+                }
                 val localCamX = cameraX - slice.worldOffsetX
                 when {
                     slice.visualTheme == StageVisualTheme.ISFAHAN_SIO_SE_POL -> {
@@ -223,6 +299,14 @@ class GameRenderer {
                     }
                 }
                 canvas.restoreToCount(sliceSave)
+            }
+            if (activeSegmentSlices.size > 1) {
+                for (idx in 1 until activeSegmentSlices.size) {
+                    val seamX = activeSegmentSlices[idx].worldOffsetX
+                    if (seamX + 80f >= minVisX && seamX - 80f <= maxVisX) {
+                        drawRegionTransitionGateway(canvas, seamX, groundY = 415f)
+                    }
+                }
             }
         } else {
             when {
@@ -259,10 +343,11 @@ class GameRenderer {
             if (prop.x + prop.def.width >= minVisX - 80f && prop.x <= maxVisX + 80f &&
                 prop.y + prop.def.height >= minVisY && prop.y <= maxVisY
             ) {
+                val propTheme = resolveSlice(prop.def.id, activeSegmentSlices)?.visualTheme ?: theme
                 val handledByCustom = when {
-                    theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE ->
+                    propTheme == StageVisualTheme.TEHRAN_MILAD_SKYLINE ->
                         tehranMiladRenderer.drawUrbanProp(canvas, prop, worldTime, ambientEffectsEnabled)
-                    isfahanHeritageRenderer.supportsTheme(theme) ->
+                    isfahanHeritageRenderer.supportsTheme(propTheme) ->
                         isfahanHeritageRenderer.drawUrbanProp(canvas, prop, worldTime, ambientEffectsEnabled)
                     else -> false
                 }
@@ -277,7 +362,10 @@ class GameRenderer {
             if (p.x + p.width >= minVisX && p.x <= maxVisX &&
                 p.y + p.height >= minVisY && p.y <= maxVisY
             ) {
-                drawPlatform(canvas, p, region, theme, level.levelId, worldTime)
+                val platSlice = resolveSlice(p.def.id, activeSegmentSlices)
+                val platTheme = platSlice?.visualTheme ?: theme
+                val platLevelId = platSlice?.styleSourceLevelId ?: level.levelId
+                drawPlatform(canvas, p, region, platTheme, platLevelId, worldTime)
             }
         }
 
@@ -292,6 +380,7 @@ class GameRenderer {
 
         // 6. Real Exit Portal (Stage-Authentic Monument Gate + Challenge Final Flower)
         if (exit != null && exit.x + exit.width >= minVisX && exit.x <= maxVisX) {
+            val exitTheme = activeSegmentSlices.lastOrNull()?.visualTheme ?: theme
             drawPortal(
                 canvas = canvas,
                 x = exit.x,
@@ -302,7 +391,7 @@ class GameRenderer {
                 isFake = false,
                 shimmer = 0f,
                 region = region,
-                theme = theme
+                theme = exitTheme
             )
             if (SpouseDayChallenge.isChallengeLevel(level.levelId)) {
                 worldElementsRenderer.drawChallengeGoalFlower(
@@ -321,7 +410,8 @@ class GameRenderer {
             if (t.x + t.width >= minVisX && t.x <= maxVisX &&
                 botY >= minVisY && topY <= maxVisY
             ) {
-                drawTrap(canvas, t, region, theme, worldTime, ambientEffectsEnabled)
+                val trapTheme = resolveSlice(t.def.id, activeSegmentSlices)?.visualTheme ?: theme
+                drawTrap(canvas, t, region, trapTheme, worldTime, ambientEffectsEnabled)
             }
         }
 
@@ -391,6 +481,97 @@ class GameRenderer {
         }
     }
 
+    private fun resolveSkyShader(
+        slot: Int,
+        theme: StageVisualTheme,
+        region: RegionInfo,
+        levelId: String,
+        canvasW: Int,
+        canvasH: Int
+    ): LinearGradient {
+        if (slot == 0) {
+            val existing = cachedSkyShader
+            if (cachedSkyTheme == theme &&
+                cachedSkyLevelId == levelId &&
+                cachedSkyWidth == canvasW &&
+                cachedSkyHeight == canvasH &&
+                existing != null
+            ) {
+                return existing
+            }
+            val (topCol, botCol) = skyColorsForTheme(theme, region, levelId)
+            val created = LinearGradient(
+                0f, 0f, 0f, canvasH.toFloat(),
+                topCol,
+                botCol,
+                Shader.TileMode.CLAMP
+            )
+            cachedSkyTheme = theme
+            cachedSkyLevelId = levelId
+            cachedSkyWidth = canvasW
+            cachedSkyHeight = canvasH
+            cachedSkyTopColor = topCol
+            cachedSkyShader = created
+            return created
+        } else {
+            val existing = cachedSky2Shader
+            if (cachedSky2Theme == theme &&
+                cachedSky2LevelId == levelId &&
+                cachedSky2Width == canvasW &&
+                cachedSky2Height == canvasH &&
+                existing != null
+            ) {
+                return existing
+            }
+            val (topCol, botCol) = skyColorsForTheme(theme, region, levelId)
+            val created = LinearGradient(
+                0f, 0f, 0f, canvasH.toFloat(),
+                topCol,
+                botCol,
+                Shader.TileMode.CLAMP
+            )
+            cachedSky2Theme = theme
+            cachedSky2LevelId = levelId
+            cachedSky2Width = canvasW
+            cachedSky2Height = canvasH
+            cachedSky2TopColor = topCol
+            cachedSky2Shader = created
+            return created
+        }
+    }
+
+    private fun resolveSlice(
+        scopedId: String,
+        slices: List<ActiveSegmentRenderSlice>
+    ): ActiveSegmentRenderSlice? {
+        if (slices.isEmpty()) return null
+        for (i in slices.indices) {
+            val s = slices[i]
+            val segLen = s.segmentId.length
+            if (scopedId.length > segLen + 1 &&
+                scopedId.startsWith(s.segmentId) &&
+                scopedId[segLen] == ':'
+            ) {
+                return s
+            }
+        }
+        return slices.firstOrNull()
+    }
+
+    private fun drawRegionTransitionGateway(canvas: Canvas, seamX: Float, groundY: Float) {
+        // Sandstone & turquoise transition archway marking entry from open Naqsh-e Jahan plaza into covered Eastern Corridor
+        fillPaint.color = 0xFF8C5332.toInt()
+        canvas.drawRect(seamX - 24f, 64f, seamX + 24f, groundY, fillPaint)
+        fillPaint.color = 0xFF3A2218.toInt()
+        rect.set(seamX - 15f, 200f, seamX + 15f, groundY)
+        canvas.drawRoundRect(rect, 15f, 15f, fillPaint)
+        fillPaint.color = 0xFF00A8B5.toInt()
+        canvas.drawRect(seamX - 22f, 168f, seamX + 22f, 178f, fillPaint)
+        strokePaint.color = 0xFF281912.toInt()
+        strokePaint.strokeWidth = 2.2f
+        canvas.drawRect(seamX - 24f, 64f, seamX + 24f, groundY, strokePaint)
+    }
+
     private fun skyColorsForTheme(theme: StageVisualTheme, region: RegionInfo, levelId: String): Pair<Int, Int> {
         isfahanHeritageRenderer.skyColors(theme, levelId)?.let { return it }
         if (theme == StageVisualTheme.TEHRAN_MILAD_SKYLINE) {
@@ -409,6 +590,7 @@ class GameRenderer {
             StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> 0xFF0D445E.toInt() to 0xFF47A1B3.toInt()
             StageVisualTheme.ISFAHAN_SIO_SE_POL -> siOSePolRenderer.skyColors()
             StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> 0xFF2D2532.toInt() to 0xFF8C6147.toInt()
+            StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR -> 0xFF2E3A5E.toInt() to 0xFFD99559.toInt()
             else -> region.palette.skyTopColor to region.palette.skyBottomColor
         }
     }
@@ -635,14 +817,18 @@ class GameRenderer {
 
     private fun drawIsfahanNaqshEJahan(canvas: Canvas, x: Float, worldH: Float, accentColor: Int) {
         val baseY = worldH - 22f
-        // Two-tier Naghsh-e Jahan Bazaar Arcades + Ali Qapu Veranda
+        // Two-tier Naghsh-e Jahan Safavid Arcades + Sheikh Lotfollah Cream-Gold Dome
         fillPaint.color = Color.argb(180, 14, 52, 70)
         canvas.drawRect(x + 18f, baseY - 118f, x + 210f, baseY, fillPaint)
-        // Ali Qapu wooden columned talar
-        fillPaint.color = Color.argb(195, 110, 68, 36)
-        canvas.drawRect(x + 42f, baseY - 142f, x + 186f, baseY - 128f, fillPaint)
-        for (c in 0..4) {
-            canvas.drawRect(x + 54f + c * 28f, baseY - 128f, x + 60f + c * 28f, baseY - 76f, fillPaint)
+        fillPaint.color = 0xFFD8B07C.toInt()
+        fillPaint.alpha = 185
+        canvas.drawCircle(x + 114f, baseY - 128f, 34f, fillPaint)
+        fillPaint.alpha = 255
+        fillPaint.color = Color.argb(140, 20, 74, 96)
+        for (a in 0..3) {
+            val ax = x + 30f + a * 42f
+            rect.set(ax, baseY - 62f, ax + 24f, baseY)
+            canvas.drawRoundRect(rect, 12f, 12f, fillPaint)
         }
         // Imam Mosque Turquoise Onion Dome + Twin Minarets
         fillPaint.color = Color.argb(190, 14, 52, 70)

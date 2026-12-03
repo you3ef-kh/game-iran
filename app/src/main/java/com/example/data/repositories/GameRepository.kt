@@ -30,6 +30,28 @@ class GameRepository(private val dao: GameDao) {
                 ?: return false
             return completedLevelIds.contains(prevFinalLevel.levelId)
         }
+
+        fun resolvePlayableLevelId(
+            candidateId: String,
+            levels: List<LevelDefinition>,
+            progressMap: Map<String, LevelProgressEntity>
+        ): String? {
+            if (levels.isEmpty()) return null
+            if (levels.any { it.levelId == candidateId }) return candidateId
+            val isfahanUnfinished = levels.firstOrNull {
+                it.regionId.id == "isfahan" &&
+                    progressMap[it.levelId]?.unlocked == true &&
+                    progressMap[it.levelId]?.completed != true
+            }
+            if (isfahanUnfinished != null && candidateId.startsWith("isfahan_")) {
+                return isfahanUnfinished.levelId
+            }
+            val anyUnfinished = levels.lastOrNull {
+                progressMap[it.levelId]?.unlocked == true && progressMap[it.levelId]?.completed != true
+            }
+            val anyUnlocked = levels.lastOrNull { progressMap[it.levelId]?.unlocked == true }
+            return (anyUnfinished ?: anyUnlocked ?: levels.first()).levelId
+        }
     }
 
     val levelProgressMap: Flow<Map<String, LevelProgressEntity>> =
@@ -42,39 +64,59 @@ class GameRepository(private val dao: GameDao) {
         dao.observeSettings().map { it ?: SettingsEntity() }
 
     suspend fun ensureInitialized(levels: List<LevelDefinition>) {
-        if (dao.getPlayerProfile() == null) {
+        if (dao.getSettings() == null) {
+            dao.upsertSettings(SettingsEntity())
+        }
+        val existingList = dao.getAllLevelProgressList()
+        val existingMap = existingList.associateBy { it.levelId }.toMutableMap()
+        val completedIds = existingList.filter { it.completed }.map { it.levelId }.toSet()
+        val toUpsert = mutableListOf<LevelProgressEntity>()
+
+        val byRegion = levels.groupBy { it.regionId }
+        for (lvl in levels) {
+            val regionLevels = byRegion[lvl.regionId].orEmpty()
+            val idx = regionLevels.indexOfFirst { it.levelId == lvl.levelId }
+            val prevCompleted = idx > 0 && completedIds.contains(regionLevels[idx - 1].levelId)
+            val existing = existingMap[lvl.levelId]
+            val shouldUnlock = computeInitialUnlocked(lvl, levels, completedIds) || prevCompleted
+            if (existing == null) {
+                val created = LevelProgressEntity(
+                    levelId = lvl.levelId,
+                    regionId = lvl.regionId.id,
+                    unlocked = shouldUnlock
+                )
+                toUpsert.add(created)
+                existingMap[lvl.levelId] = created
+            } else if (shouldUnlock && !existing.unlocked) {
+                // Ensure newly unlocked or re-bridged stage opens cleanly without altering user progress
+                val updated = existing.copy(unlocked = true)
+                toUpsert.add(updated)
+                existingMap[lvl.levelId] = updated
+            }
+        }
+        if (toUpsert.isNotEmpty()) {
+            dao.upsertAllLevelProgress(toUpsert)
+        }
+
+        val currentProfile = dao.getPlayerProfile()
+        if (currentProfile == null) {
             dao.upsertPlayerProfile(
                 PlayerProfileEntity(
                     lastUnlockedRegionId = levels.firstOrNull()?.regionId?.id ?: "isfahan",
                     lastUnlockedLevelId = levels.firstOrNull()?.levelId ?: "isfahan_01"
                 )
             )
-        }
-        if (dao.getSettings() == null) {
-            dao.upsertSettings(SettingsEntity())
-        }
-        val existingList = dao.getAllLevelProgressList()
-        val existingMap = existingList.associateBy { it.levelId }
-        val completedIds = existingList.filter { it.completed }.map { it.levelId }.toSet()
-        val toUpsert = mutableListOf<LevelProgressEntity>()
-        for (lvl in levels) {
-            val existing = existingMap[lvl.levelId]
-            val shouldUnlock = computeInitialUnlocked(lvl, levels, completedIds)
-            if (existing == null) {
-                toUpsert.add(
-                    LevelProgressEntity(
-                        levelId = lvl.levelId,
-                        regionId = lvl.regionId.id,
-                        unlocked = shouldUnlock
+        } else {
+            val resolvedId = resolvePlayableLevelId(currentProfile.lastUnlockedLevelId, levels, existingMap)
+            if (resolvedId != null && resolvedId != currentProfile.lastUnlockedLevelId) {
+                val resolvedLevel = levels.firstOrNull { it.levelId == resolvedId }
+                dao.upsertPlayerProfile(
+                    currentProfile.copy(
+                        lastUnlockedLevelId = resolvedId,
+                        lastUnlockedRegionId = resolvedLevel?.regionId?.id ?: currentProfile.lastUnlockedRegionId
                     )
                 )
-            } else if (shouldUnlock && !existing.unlocked) {
-                // Ensure newly unlocked province's first stage opens cleanly without altering user progress
-                toUpsert.add(existing.copy(unlocked = true))
             }
-        }
-        if (toUpsert.isNotEmpty()) {
-            dao.upsertAllLevelProgress(toUpsert)
         }
     }
 
