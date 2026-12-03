@@ -6,6 +6,7 @@ import com.example.core.audio.SoundEngine
 import com.example.core.collision.CollisionSystem
 import com.example.core.input.GameInputState
 import com.example.core.physics.PhysicsSystem
+import com.example.core.rendering.EnvironmentTransitionController
 import com.example.core.rendering.GameRenderer
 import com.example.core.rendering.Particle
 import com.example.features.levels.LevelDefinition
@@ -20,6 +21,7 @@ import com.example.features.player.PlayerSkin
 import com.example.features.player.PlayerSkinCatalog
 import com.example.features.regionsession.ActiveWorldSlice
 import com.example.features.regionsession.RegionDefinition
+import com.example.features.regionsession.RegionSessionCatalog
 import com.example.features.regionsession.RegionSessionState
 import com.example.features.traps.CheckpointRuntime
 import com.example.features.traps.ExitRuntime
@@ -81,6 +83,7 @@ class GameEngine(
 
     private val physics = PhysicsSystem()
     private val collision = CollisionSystem()
+    private val transitionController = EnvironmentTransitionController()
     private val renderer by lazy { GameRenderer() }
 
     private val lock = Any()
@@ -439,15 +442,35 @@ class GameEngine(
         val maxCamX = (lvl.worldWidth - viewWorldW).coerceAtLeast(0f)
         val maxCamY = (lvl.worldHeight - VIEWPORT_WORLD_HEIGHT).coerceAtLeast(0f)
         val activeSeg = activeRegion?.findSegment(activeSegmentId)
-        val segMinCamY = activeSeg?.worldOffsetY ?: 0f
-        val segMaxCamY = if (activeSeg != null) {
+        val rawSegMinCamY = activeSeg?.worldOffsetY ?: 0f
+        val rawSegMaxCamY = if (activeSeg != null) {
             activeSeg.worldOffsetY + (activeSeg.localHeight - VIEWPORT_WORLD_HEIGHT).coerceAtLeast(0f)
         } else {
             maxCamY
         }
+        val bothPilotLoaded = activeSlice?.let {
+            it.isLoaded(RegionSessionCatalog.ISFAHAN_SEG_4_ID) &&
+                it.isLoaded(RegionSessionCatalog.ISFAHAN_SEG_5_ID)
+        } ?: false
+        val playerCenterX = spawnX + player.width * 0.5f
+        val segMinCamY = transitionController.resolveSmoothCameraMinY(
+            region = activeRegion,
+            activeSegment = activeSeg,
+            playerCenterX = playerCenterX,
+            areBothPilotSegmentsLoaded = bothPilotLoaded,
+            fallbackMinY = rawSegMinCamY
+        )
+        val segMaxCamY = transitionController.resolveSmoothCameraMaxY(
+            region = activeRegion,
+            activeSegment = activeSeg,
+            playerCenterX = playerCenterX,
+            areBothPilotSegmentsLoaded = bothPilotLoaded,
+            viewportWorldHeight = VIEWPORT_WORLD_HEIGHT,
+            fallbackMaxY = rawSegMaxCamY
+        )
         cameraLookAheadX = 0f
         cameraLookAheadY = 0f
-        cameraX = (spawnX + player.width * 0.5f - viewWorldW * 0.38f).coerceIn(0f, maxCamX)
+        cameraX = (playerCenterX - viewWorldW * 0.38f).coerceIn(0f, maxCamX)
         cameraY = (spawnY + player.height * 0.5f - VIEWPORT_WORLD_HEIGHT * 0.62f).coerceIn(segMinCamY, segMaxCamY)
     }
 
@@ -890,12 +913,31 @@ class GameEngine(
                 cameraX = cameraX.coerceIn(0f, maxCamX)
 
                 val activeSegForCam = region?.findSegment(activeSegmentId)
-                val segMinCamY = activeSegForCam?.worldOffsetY ?: 0f
-                val segMaxCamY = if (activeSegForCam != null) {
+                val rawSegMinCamY = activeSegForCam?.worldOffsetY ?: 0f
+                val rawSegMaxCamY = if (activeSegForCam != null) {
                     activeSegForCam.worldOffsetY + (activeSegForCam.localHeight - VIEWPORT_WORLD_HEIGHT).coerceAtLeast(0f)
                 } else {
                     maxCamY
                 }
+                val bothPilotLoaded = slice?.let {
+                    it.isLoaded(RegionSessionCatalog.ISFAHAN_SEG_4_ID) &&
+                        it.isLoaded(RegionSessionCatalog.ISFAHAN_SEG_5_ID)
+                } ?: false
+                val segMinCamY = transitionController.resolveSmoothCameraMinY(
+                    region = region,
+                    activeSegment = activeSegForCam,
+                    playerCenterX = playerCenterX,
+                    areBothPilotSegmentsLoaded = bothPilotLoaded,
+                    fallbackMinY = rawSegMinCamY
+                )
+                val segMaxCamY = transitionController.resolveSmoothCameraMaxY(
+                    region = region,
+                    activeSegment = activeSegForCam,
+                    playerCenterX = playerCenterX,
+                    areBothPilotSegmentsLoaded = bothPilotLoaded,
+                    viewportWorldHeight = VIEWPORT_WORLD_HEIGHT,
+                    fallbackMaxY = rawSegMaxCamY
+                )
                 if (segMaxCamY - segMinCamY > 0.5f) {
                     val targetLookY = when {
                         player.vy > 220f -> 48f

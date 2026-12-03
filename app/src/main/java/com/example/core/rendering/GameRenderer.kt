@@ -53,6 +53,8 @@ class GameRenderer {
     private val siOSePolRenderer = SiOSePolRenderer()
     private val isfahanHeritageRenderer = IsfahanHeritageRenderer()
     private val tehranMiladRenderer = TehranMiladRenderer()
+    private val transitionController = EnvironmentTransitionController()
+    private val transitionState = TransitionEvaluationState()
     private val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -152,6 +154,8 @@ class GameRenderer {
         fillPaint.shader = null
         fillPaint.alpha = 255
         strokePaint.alpha = 255
+        val playerCenterX = player.x + player.width * 0.5f
+        transitionController.evaluateSlicesInto(activeSegmentSlices, playerCenterX, transitionState)
 
         // 1. Invalidate sky gradient(s) + hard-clear Surface buffer via PorterDuff.Mode.SRC
         if (activeSegmentSlices.size > 1) {
@@ -167,15 +171,17 @@ class GameRenderer {
             canvas.drawColor(cachedSkyTopColor, PorterDuff.Mode.SRC)
             for (idx in activeSegmentSlices.indices) {
                 val slice = activeSegmentSlices[idx]
-                val leftPx = if (idx == 0) {
-                    0f
-                } else {
-                    ((slice.worldOffsetX - cameraX) * scale).coerceIn(0f, canvasW.toFloat())
+                val isPilotPrev = transitionState.isPilotActive && idx == transitionState.pilotPrevSliceIndex
+                val isPilotNext = transitionState.isPilotActive && idx == transitionState.pilotPrevSliceIndex + 1
+                val leftPx = when {
+                    idx == 0 -> 0f
+                    isPilotNext -> (((slice.worldOffsetX - 24f) - cameraX) * scale).coerceIn(0f, canvasW.toFloat())
+                    else -> ((slice.worldOffsetX - cameraX) * scale).coerceIn(0f, canvasW.toFloat())
                 }
-                val rightPx = if (idx == activeSegmentSlices.lastIndex) {
-                    canvasW.toFloat()
-                } else {
-                    ((slice.worldOffsetX + slice.localWidth - cameraX) * scale).coerceIn(0f, canvasW.toFloat())
+                val rightPx = when {
+                    idx == activeSegmentSlices.lastIndex -> canvasW.toFloat()
+                    isPilotPrev -> (((slice.worldOffsetX + slice.localWidth + 40f) - cameraX) * scale).coerceIn(0f, canvasW.toFloat())
+                    else -> ((slice.worldOffsetX + slice.localWidth - cameraX) * scale).coerceIn(0f, canvasW.toFloat())
                 }
                 if (rightPx > leftPx) {
                     skyPaint.shader = if (idx == 0) {
@@ -216,13 +222,25 @@ class GameRenderer {
 
         // 2. Deep Multi-Layer Stage-Specific Iranian Cultural Parallax + Ambient Life
         if (activeSegmentSlices.size > 1) {
+            val pilotSeamScreenX = transitionState.seamX - cameraX
+            var pilotApproachWorldH = VIEWPORT_WORLD_HEIGHT
             for (idx in activeSegmentSlices.indices) {
                 val slice = activeSegmentSlices[idx]
-                val clipLeft = if (idx == 0) 0f else (slice.worldOffsetX - cameraX).coerceIn(0f, visibleWorldWidth)
-                val clipRight = if (idx == activeSegmentSlices.lastIndex) {
-                    visibleWorldWidth
-                } else {
-                    (slice.worldOffsetX + slice.localWidth - cameraX).coerceIn(0f, visibleWorldWidth)
+                val isPilotPrev = transitionState.isPilotActive && idx == transitionState.pilotPrevSliceIndex
+                val isPilotNext = transitionState.isPilotActive && idx == transitionState.pilotPrevSliceIndex + 1
+                val clipLeft = when {
+                    idx == 0 -> 0f
+                    isPilotNext -> (pilotSeamScreenX - 24f).coerceIn(0f, visibleWorldWidth)
+                    else -> (slice.worldOffsetX - cameraX).coerceIn(0f, visibleWorldWidth)
+                }
+                val clipRight = when {
+                    idx == activeSegmentSlices.lastIndex -> visibleWorldWidth
+                    isPilotPrev -> (pilotSeamScreenX + 56f).coerceIn(0f, visibleWorldWidth)
+                    else -> (slice.worldOffsetX + slice.localWidth - cameraX).coerceIn(0f, visibleWorldWidth)
+                }
+                val sliceWorldH = sliceParallaxWorldH(slice)
+                if (isPilotPrev) {
+                    pilotApproachWorldH = maxOf(pilotApproachWorldH, sliceWorldH)
                 }
                 if (clipRight > clipLeft) {
                     val pSave = canvas.save()
@@ -234,12 +252,30 @@ class GameRenderer {
                         levelId = slice.styleSourceLevelId,
                         cameraX = cameraX - slice.worldOffsetX,
                         viewWorldW = visibleWorldWidth,
-                        worldH = sliceParallaxWorldH(slice),
+                        worldH = sliceWorldH,
                         worldTime = worldTime,
                         ambientEffectsEnabled = ambientEffectsEnabled
                     )
+                    if (isPilotPrev) {
+                        isfahanHeritageRenderer.drawPilotApproachDistantLayer(
+                            canvas = canvas,
+                            seamScreenX = pilotSeamScreenX,
+                            viewWorldW = visibleWorldWidth,
+                            worldH = sliceWorldH,
+                            state = transitionState
+                        )
+                    }
                     canvas.restoreToCount(pSave)
                 }
+            }
+            if (transitionState.isPilotActive) {
+                isfahanHeritageRenderer.drawPilotParallaxSeamCurtain(
+                    canvas = canvas,
+                    seamScreenX = pilotSeamScreenX,
+                    viewWorldW = visibleWorldWidth,
+                    worldH = pilotApproachWorldH,
+                    state = transitionState
+                )
             }
         } else {
             val singleSlice = activeSegmentSlices.firstOrNull()
@@ -268,6 +304,17 @@ class GameRenderer {
 
         // 3b. World-space urban & roadside props behind platforms
         if (activeSegmentSlices.isNotEmpty()) {
+            val showPilotVestibule = transitionState.isPilotActive &&
+                transitionState.seamX + 160f >= minVisX &&
+                transitionState.seamX - 280f <= maxVisX
+            if (showPilotVestibule) {
+                isfahanHeritageRenderer.drawPilotForecourtArchitectureBehindProps(
+                    canvas = canvas,
+                    seamX = transitionState.seamX,
+                    groundY = transitionState.boundaryGroundYGlobal,
+                    state = transitionState
+                )
+            }
             for (idx in activeSegmentSlices.indices) {
                 val slice = activeSegmentSlices[idx]
                 val sliceSave = canvas.save()
@@ -312,8 +359,21 @@ class GameRenderer {
                 }
                 canvas.restoreToCount(sliceSave)
             }
+            if (showPilotVestibule) {
+                isfahanHeritageRenderer.drawPilotTransitionLightingAccent(
+                    canvas = canvas,
+                    seamX = transitionState.seamX,
+                    groundY = transitionState.boundaryGroundYGlobal,
+                    worldTime = worldTime,
+                    ambientEffectsEnabled = ambientEffectsEnabled,
+                    state = transitionState
+                )
+            }
             if (activeSegmentSlices.size > 1) {
                 for (idx in 1 until activeSegmentSlices.size) {
+                    if (transitionState.isPilotActive && idx - 1 == transitionState.pilotPrevSliceIndex) {
+                        continue
+                    }
                     val prevSlice = activeSegmentSlices[idx - 1]
                     val nextSlice = activeSegmentSlices[idx]
                     val seamX = nextSlice.worldOffsetX

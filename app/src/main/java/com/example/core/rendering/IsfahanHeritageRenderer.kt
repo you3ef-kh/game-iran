@@ -7,10 +7,13 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
+import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Shader
 import com.example.features.levels.PlatformStyle
 import com.example.features.levels.StageVisualTheme
 import com.example.features.levels.TrapType
@@ -159,6 +162,48 @@ class IsfahanHeritageRenderer {
     private val dstRect = RectF()
     private val tempRect = RectF()
     private val path = Path()
+    private val shaderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val shaderMatrix = Matrix()
+    private val approachDuskShader = LinearGradient(
+        0f, 0f, 1f, 0f,
+        intArrayOf(
+            Color.argb(0, 62, 38, 28),
+            Color.argb(92, 128, 66, 38),
+            Color.argb(176, 62, 38, 28)
+        ),
+        floatArrayOf(0f, 0.56f, 1f),
+        Shader.TileMode.CLAMP
+    )
+    private val seamFeatherLeftShader = LinearGradient(
+        0f, 0f, 1f, 0f,
+        intArrayOf(
+            Color.argb(0, 62, 38, 28),
+            Color.argb(145, 74, 46, 32),
+            Color.argb(242, 62, 38, 28)
+        ),
+        floatArrayOf(0f, 0.52f, 1f),
+        Shader.TileMode.CLAMP
+    )
+    private val seamFeatherRightShader = LinearGradient(
+        0f, 0f, 1f, 0f,
+        intArrayOf(
+            Color.argb(242, 62, 38, 28),
+            Color.argb(128, 74, 46, 32),
+            Color.argb(0, 74, 46, 32)
+        ),
+        floatArrayOf(0f, 0.48f, 1f),
+        Shader.TileMode.CLAMP
+    )
+    private val sunbeamEntranceShader = LinearGradient(
+        0f, 0f, 1f, 0f,
+        intArrayOf(
+            Color.argb(88, 255, 214, 138),
+            Color.argb(46, 255, 198, 118),
+            Color.argb(0, 255, 198, 118)
+        ),
+        floatArrayOf(0f, 0.55f, 1f),
+        Shader.TileMode.CLAMP
+    )
 
     fun supportsTheme(theme: StageVisualTheme): Boolean =
         theme == StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN ||
@@ -1384,6 +1429,292 @@ class IsfahanHeritageRenderer {
             canvas.drawLine(bx - 7f, by - wing, bx, by, strokePaint)
             canvas.drawLine(bx, by, bx + 7f, by - wing, strokePaint)
         }
+    }
+
+    /**
+     * Pilot Layer A (Viewport Parallax Space, on open sunset approach before crossing seam):
+     * Warms and deepens the eastern sunset sky with a feathered dusk veil and reveals a non-repeating
+     * distant Safavid brick Bazaar roofline along the right horizon strictly driven by [state].
+     */
+    fun drawPilotApproachDistantLayer(
+        canvas: Canvas,
+        seamScreenX: Float,
+        viewWorldW: Float,
+        worldH: Float,
+        state: TransitionEvaluationState
+    ) {
+        val atmo = state.atmosphereFactor
+        if (atmo > 0.01f) {
+            val veilLeft = seamScreenX - 440f
+            val veilRight = seamScreenX + 80f
+            if (veilRight > 0f && veilLeft < viewWorldW) {
+                shaderMatrix.setScale((veilRight - veilLeft).coerceAtLeast(1f), 1f)
+                shaderMatrix.postTranslate(veilLeft, 0f)
+                approachDuskShader.setLocalMatrix(shaderMatrix)
+                shaderPaint.shader = approachDuskShader
+                shaderPaint.alpha = (atmo * 255f).toInt().coerceIn(0, 255)
+                canvas.drawRect(
+                    veilLeft.coerceAtLeast(0f),
+                    0f,
+                    veilRight.coerceAtMost(viewWorldW),
+                    worldH + 40f,
+                    shaderPaint
+                )
+                shaderPaint.shader = null
+                shaderPaint.alpha = 255
+            }
+        }
+
+        val skylineAlpha = state.distantSilhouetteAlpha
+        if (skylineAlpha > 0.01f) {
+            val horizonY = worldH * 0.58f
+            val anchorRight = seamScreenX + 40f
+            val anchorLeft = seamScreenX - 310f
+            if (anchorRight > -40f && anchorLeft < viewWorldW + 40f) {
+                val baseAlpha = (skylineAlpha * 205f).toInt().coerceIn(0, 205)
+                // Far terraced Safavid Bazaar brick parapet + twin shallow domes
+                fillPaint.color = Color.argb(baseAlpha, 92, 54, 42)
+                canvas.drawRect(anchorLeft + 30f, horizonY - 62f, anchorRight, horizonY + 18f, fillPaint)
+                canvas.drawRect(anchorLeft + 115f, horizonY - 88f, anchorRight, horizonY - 58f, fillPaint)
+
+                // Shallow Safavid brick bazaar domes on distant skyline (non-repeating landmark approach)
+                fillPaint.color = Color.argb((baseAlpha * 0.92f).toInt(), 78, 44, 34)
+                canvas.drawCircle(anchorLeft + 158f, horizonY - 88f, 28f, fillPaint)
+                canvas.drawCircle(anchorLeft + 236f, horizonY - 94f, 34f, fillPaint)
+
+                // Subtle turquoise mosaic crest accent band on distant gate silhouette
+                fillPaint.color = Color.argb((baseAlpha * 0.72f).toInt(), 18, 132, 148)
+                canvas.drawRect(anchorLeft + 124f, horizonY - 82f, anchorRight - 6f, horizonY - 76f, fillPaint)
+
+                // Warm distant lantern windows recessed along roofline
+                fillPaint.color = Color.argb((baseAlpha * 0.85f).toInt(), 255, 202, 118)
+                canvas.drawRect(anchorLeft + 148f, horizonY - 46f, anchorLeft + 162f, horizonY - 26f, fillPaint)
+                canvas.drawRect(anchorLeft + 226f, horizonY - 48f, anchorLeft + 242f, horizonY - 26f, fillPaint)
+                fillPaint.alpha = 255
+            }
+        }
+    }
+
+    /**
+     * Pilot Layer B (Viewport Parallax Space, spanning both clips around `seamScreenX`):
+     * Erases the vertical parallax seam between `isfahan_04` and `isfahan_05` using two matching
+     * feathered atmospheric curtains aligned behind the physical entrance vestibule.
+     */
+    fun drawPilotParallaxSeamCurtain(
+        canvas: Canvas,
+        seamScreenX: Float,
+        viewWorldW: Float,
+        worldH: Float,
+        state: TransitionEvaluationState
+    ) {
+        val strength = (0.35f + 0.65f * maxOf(state.atmosphereFactor, state.canopyFactor)).coerceIn(0f, 1f)
+        val curtainAlpha = (strength * 255f).toInt().coerceIn(0, 255)
+        if (curtainAlpha <= 2) return
+
+        val pivotX = seamScreenX - 24f
+        val leftStart = pivotX - 165f
+        val rightEnd = pivotX + 125f
+
+        if (pivotX > 0f && leftStart < viewWorldW) {
+            shaderMatrix.setScale((pivotX - leftStart).coerceAtLeast(1f), 1f)
+            shaderMatrix.postTranslate(leftStart, 0f)
+            seamFeatherLeftShader.setLocalMatrix(shaderMatrix)
+            shaderPaint.shader = seamFeatherLeftShader
+            shaderPaint.alpha = curtainAlpha
+            canvas.drawRect(
+                leftStart.coerceAtLeast(0f),
+                0f,
+                pivotX.coerceAtMost(viewWorldW),
+                worldH + 40f,
+                shaderPaint
+            )
+        }
+
+        if (rightEnd > 0f && pivotX < viewWorldW) {
+            shaderMatrix.setScale((rightEnd - pivotX).coerceAtLeast(1f), 1f)
+            shaderMatrix.postTranslate(pivotX, 0f)
+            seamFeatherRightShader.setLocalMatrix(shaderMatrix)
+            shaderPaint.shader = seamFeatherRightShader
+            shaderPaint.alpha = curtainAlpha
+            canvas.drawRect(
+                pivotX.coerceAtLeast(0f),
+                0f,
+                rightEnd.coerceAtMost(viewWorldW),
+                worldH + 40f,
+                shaderPaint
+            )
+        }
+
+        shaderPaint.shader = null
+        shaderPaint.alpha = 255
+    }
+
+    /**
+     * Pilot Layer C (World Space BEHIND slice props & platforms, centered around `seamX = 7140`):
+     * Constructs a progressive 3-bay Safavid brick & timber entrance portico ("پیش‌خان بازار") whose
+     * ceiling soffit lowers smoothly from open sunset sky into the covered Safavid Bazaar vault.
+     */
+    fun drawPilotForecourtArchitectureBehindProps(
+        canvas: Canvas,
+        seamX: Float,
+        groundY: Float,
+        state: TransitionEvaluationState
+    ) {
+        val canopyReveal = (0.32f + 0.68f * maxOf(state.canopyFactor, state.atmosphereFactor)).coerceIn(0f, 1f)
+        val mainAlpha = (canopyReveal * 255f).toInt().coerceIn(82, 255)
+
+        // Continuous stone & brick pier foundation below groundY so Camera Y interpolation never exposes a slab gap
+        fillPaint.color = 0xFF4A2E20.toInt()
+        canvas.drawRect(seamX - 26f, groundY + 120f, seamX + 125f, groundY + 320f, fillPaint)
+
+        // BAY 3 (Main Safavid Entrance Iwan & Covered Bazaar Vestibule spanning seamX: seamX - 42 .. seamX + 112)
+        val bay3Left = seamX - 42f
+        val bay3Right = seamX + 112f
+        val roofTopY = groundY - 495f
+        val bay3ArchCrownY = groundY - 196f
+        val bay3SpringY = groundY - 122f
+
+        // Upper vaulted brickwork bulkhead closing cleanly into the Bazaar roof mass
+        fillPaint.color = Color.argb(mainAlpha, 62, 38, 28)
+        canvas.drawRect(bay3Left, roofTopY, bay3Right, bay3SpringY, fillPaint)
+
+        // Pointed Safavid brick spandrel & recessed interior passageway void
+        fillPaint.color = Color.argb(mainAlpha, 44, 25, 18)
+        path.reset()
+        path.moveTo(bay3Left + 18f, groundY)
+        path.lineTo(bay3Left + 18f, bay3SpringY)
+        path.quadTo(bay3Left + 24f, bay3ArchCrownY, seamX + 35f, bay3ArchCrownY - 14f)
+        path.quadTo(bay3Right - 24f, bay3ArchCrownY, bay3Right - 18f, bay3SpringY)
+        path.lineTo(bay3Right - 18f, groundY)
+        path.close()
+        canvas.drawPath(path, fillPaint)
+
+        // Left & Right Iwan terracotta masonry piers anchored to groundY = 855f
+        fillPaint.color = Color.argb(mainAlpha, 128, 72, 44)
+        canvas.drawRect(bay3Left, bay3ArchCrownY - 38f, bay3Left + 20f, groundY, fillPaint)
+        canvas.drawRect(bay3Right - 20f, bay3ArchCrownY - 38f, bay3Right, groundY, fillPaint)
+
+        // Turquoise Safavid glazed tile cornice & iwan border
+        fillPaint.color = Color.argb(mainAlpha, 0, 168, 181)
+        canvas.drawRect(bay3Left - 2f, bay3ArchCrownY - 38f, bay3Right + 2f, bay3ArchCrownY - 27f, fillPaint)
+        fillPaint.color = Color.argb((mainAlpha * 0.78f).toInt(), 218, 168, 86)
+        canvas.drawRect(bay3Left + 2f, bay3ArchCrownY - 26f, bay3Right - 2f, bay3ArchCrownY - 22f, fillPaint)
+
+        // BAY 2 (Stepped Forecourt Brick Archway: seamX - 142 .. seamX - 42, open sunlit sky underneath)
+        val bay2Left = seamX - 142f
+        val bay2CrownY = groundY - 226f
+        val bay2SpringY = groundY - 150f
+        val bay2RoofTopY = groundY - 332f
+        fillPaint.color = Color.argb((mainAlpha * 0.92f).toInt(), 110, 62, 38)
+        canvas.drawRect(bay2Left, bay2RoofTopY, bay3Left, bay2CrownY - 4f, fillPaint)
+
+        // Curved arch spandrels above Bay 2 opening while leaving sky/horizon glowing through the archway
+        fillPaint.color = Color.argb((mainAlpha * 0.92f).toInt(), 92, 50, 32)
+        path.reset()
+        path.moveTo(bay2Left, bay2SpringY)
+        path.lineTo(bay2Left, bay2CrownY - 4f)
+        path.lineTo(bay3Left, bay2CrownY - 4f)
+        path.lineTo(bay3Left, bay2SpringY)
+        path.quadTo(bay3Left - 14f, bay2CrownY + 4f, (bay2Left + bay3Left) * 0.5f, bay2CrownY + 2f)
+        path.quadTo(bay2Left + 14f, bay2CrownY + 4f, bay2Left, bay2SpringY)
+        path.close()
+        canvas.drawPath(path, fillPaint)
+
+        // Slim colonnade column separating Bay 1 & Bay 2 (positioned cleanly east of p7_end lamp)
+        fillPaint.color = Color.argb((mainAlpha * 0.94f).toInt(), 138, 82, 50)
+        canvas.drawRect(bay2Left - 8f, bay2CrownY - 4f, bay2Left + 10f, groundY, fillPaint)
+        fillPaint.color = Color.argb(mainAlpha, 0, 168, 181)
+        canvas.drawRect(bay2Left - 10f, bay2RoofTopY + 12f, bay3Left, bay2RoofTopY + 20f, fillPaint)
+
+        // BAY 1 (Outer Timber Pergola & Glazed Overhang Projecting Outward: seamX - 246 .. seamX - 142)
+        val bay1Left = seamX - 246f
+        val eaveTopY = groundY - 294f
+        val eaveBotY = groundY - 246f
+        fillPaint.color = Color.argb((mainAlpha * 0.85f).toInt(), 102, 58, 36)
+        path.reset()
+        path.moveTo(bay1Left, eaveBotY - 12f)
+        path.lineTo(bay2Left, eaveTopY - 24f)
+        path.lineTo(bay2Left, bay2CrownY + 4f)
+        path.lineTo(bay1Left, eaveBotY)
+        path.close()
+        canvas.drawPath(path, fillPaint)
+
+        // Exposed timber purlins along the projecting outer eaves
+        strokePaint.color = Color.argb(mainAlpha, 58, 32, 20)
+        strokePaint.strokeWidth = 3f
+        for (i in 0..3) {
+            val rx = bay1Left + 18f + i * 24f
+            canvas.drawLine(rx, eaveBotY - 18f - i * 3f, rx + 8f, eaveBotY + 2f - i * 3f, strokePaint)
+        }
+        fillPaint.alpha = 255
+        strokePaint.alpha = 255
+    }
+
+    /**
+     * Pilot Layer D (World Space BEHIND platforms & player, over archway interior):
+     * Adds warm directional sunset light spill entering the vestibule, subtle golden dusk contrast
+     * harmony, and glowing Safavid hanging lanterns without obscuring foreground gameplay contrast.
+     */
+    fun drawPilotTransitionLightingAccent(
+        canvas: Canvas,
+        seamX: Float,
+        groundY: Float,
+        worldTime: Float,
+        ambientEffectsEnabled: Boolean,
+        state: TransitionEvaluationState
+    ) {
+        val beamAlpha = ((0.25f + 0.75f * state.corridorRevealAlpha) * 255f).toInt().coerceIn(0, 255)
+        if (beamAlpha > 4) {
+            // Diagonal warm golden sunset shaft streaming from open bridge into Bazaar threshold
+            shaderMatrix.setScale(190f, 1f)
+            shaderMatrix.postTranslate(seamX - 65f, 0f)
+            sunbeamEntranceShader.setLocalMatrix(shaderMatrix)
+            shaderPaint.shader = sunbeamEntranceShader
+            shaderPaint.alpha = beamAlpha
+            path.reset()
+            path.moveTo(seamX - 65f, groundY - 210f)
+            path.lineTo(seamX + 18f, groundY - 205f)
+            path.lineTo(seamX + 125f, groundY)
+            path.lineTo(seamX - 24f, groundY)
+            path.close()
+            canvas.drawPath(path, shaderPaint)
+            shaderPaint.shader = null
+            shaderPaint.alpha = 255
+        }
+
+        // Subtle warm twilight harmony over the interior recess only (strictly capped by MAX_BACKGROUND_WARMTH)
+        val warmthAlpha = (state.lightingWarmth * 255f).toInt().coerceIn(0, 72)
+        if (warmthAlpha > 2) {
+            fillPaint.color = Color.argb(warmthAlpha, 212, 134, 72)
+            canvas.drawRect(seamX - 24f, groundY - 205f, seamX + 94f, groundY, fillPaint)
+            fillPaint.alpha = 255
+        }
+
+        // Hanging Safavid lanterns framing Bay 2 & Bay 3 vestibule (behind platforms & player)
+        val visMin = seamX - 420f
+        val visMax = seamX + 420f
+        drawHangingLantern(
+            canvas = canvas,
+            x = seamX - 106f,
+            topY = groundY - 212f,
+            width = 28f,
+            height = 44f,
+            worldTime = worldTime,
+            ambient = ambientEffectsEnabled,
+            minVisX = visMin,
+            maxVisX = visMax
+        )
+        drawHangingLantern(
+            canvas = canvas,
+            x = seamX + 20f,
+            topY = groundY - 192f,
+            width = 30f,
+            height = 48f,
+            worldTime = worldTime,
+            ambient = ambientEffectsEnabled,
+            minVisX = visMin,
+            maxVisX = visMax
+        )
     }
 
     private fun wrapOffset(offset: Float, period: Float): Float {

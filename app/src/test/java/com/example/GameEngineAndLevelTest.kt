@@ -7,6 +7,8 @@ import com.example.core.game.GameEngine
 import com.example.core.game.GameSessionListener
 import com.example.core.input.GameInputState
 import com.example.core.physics.PhysicsSystem
+import com.example.core.rendering.EnvironmentTransitionController
+import com.example.core.rendering.TransitionEvaluationState
 import com.example.data.local.LevelProgressEntity
 import com.example.data.repositories.GameRepository
 import com.example.features.challenge.SpouseDayChallenge
@@ -34,6 +36,7 @@ import com.example.features.player.PlayerAnimState
 import com.example.features.player.PlayerEntity
 import com.example.features.player.PlayerSkinCatalog
 import com.example.features.regions.RegionCatalog
+import com.example.features.regionsession.ActiveSegmentRenderSlice
 import com.example.features.regionsession.ActiveWorldSlice
 import com.example.features.regionsession.RegionDefinition
 import com.example.features.regionsession.RegionSessionCatalog
@@ -2201,6 +2204,312 @@ class GameEngineAndLevelTest {
         assertTrue("isfahan_06 WATER_CURRENT must activate inside Segment 6", sawWaterCurrent)
         assertTrue("isfahan_06 SPRING_PAD must launch player inside Region Session", sawSpringLaunch)
         assertTrue("isfahan_06 dash must consume cooldown when activated", sawDashCooldown)
+    }
+
+    @Test
+    fun pilotTransitionControllerProgressBoundsSmoothstepAndPilotScopeOnly() {
+        val isfahanRaw = TestJsonParser(File("src/main/assets/levels/isfahan.json").readText()).parseValue() as List<*>
+        val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
+        val regionDef = RegionSessionCatalog.buildForRegion(RegionId.ISFAHAN, isfahanLevels)!!
+
+        // 1. Pilot scope check: ONLY isfahan_04 -> isfahan_05 resolves a zone config
+        val seg4Conn = regionDef.findSegment("isfahan_04")!!.connectionOut!!
+        val zone = EnvironmentTransitionController.configFromConnection(seg4Conn)
+        assertNotNull("isfahan_04 -> isfahan_05 must produce pilot TransitionZoneConfig", zone)
+        assertEquals(6700f, zone!!.startX, 0.01f)
+        assertEquals(7140f, zone.boundaryX, 0.01f)
+        assertEquals(7580f, zone.endX, 0.01f)
+        assertTrue("Transition must start after streamInStartX", zone.startX >= seg4Conn.streamInStartX)
+        assertTrue(
+            "Transition must reach 100% before previous unload threshold",
+            zone.endX <= seg4Conn.unloadPreviousAfterX - 140f
+        )
+
+        for (segId in listOf("isfahan_01", "isfahan_seg_2", "isfahan_02", "isfahan_05")) {
+            val otherConn = regionDef.findSegment(segId)!!.connectionOut!!
+            assertNull("Non-pilot connection from $segId must remain untouched", EnvironmentTransitionController.configFromConnection(otherConn))
+        }
+
+        // 2. Start, midpoint, end, continuity, monotonicity, reverse symmetry, and stationary invariants
+        val controller = EnvironmentTransitionController()
+        val sBefore = controller.evaluateAtPosition(6450f, zone)
+        val sStart = controller.evaluateAtPosition(zone.startX, zone)
+        val sMid = controller.evaluateAtPosition(zone.boundaryX, zone)
+        val sEnd = controller.evaluateAtPosition(zone.endX, zone)
+        val sAfter = controller.evaluateAtPosition(7820f, zone)
+
+        assertEquals(0f, sBefore.progress, 0.0001f)
+        assertEquals(0f, sStart.progress, 0.0001f)
+        assertEquals(0.5f, sMid.progress, 0.0001f)
+        assertEquals(1f, sEnd.progress, 0.0001f)
+        assertEquals(1f, sAfter.progress, 0.0001f)
+        assertTrue(
+            "Background warm dusk factor must remain conservatively bounded",
+            sEnd.lightingWarmth <= TransitionEvaluationState.MAX_BACKGROUND_WARMTH + 0.0001f
+        )
+
+        var prevProg = 0f
+        var maxStep = 0f
+        var x = zone.startX
+        while (x <= zone.endX + 0.01f) {
+            val cur = controller.evaluateAtPosition(x, zone).progress
+            val delta = cur - prevProg
+            assertTrue("Transition progress must be monotonically non-decreasing (x=$x, prev=$prevProg, cur=$cur)", delta >= -0.0001f)
+            if (delta > maxStep) maxStep = delta
+            // Reverse symmetry around boundaryX = 7140
+            val offsetFromMid = x - zone.boundaryX
+            val mirror = controller.evaluateAtPosition(zone.boundaryX - offsetFromMid, zone).progress
+            assertEquals("Bidirectional transition must be symmetric at x=$x", 1f, cur + mirror, 0.001f)
+            prevProg = cur
+            x += 10f
+        }
+        assertTrue("10px sample steps must be smooth without discontinuities (maxStep=$maxStep)", maxStep < 0.03f)
+
+        // Repeated evaluations at the exact same stopped position must not drift over time
+        val stopA = controller.evaluateAtPosition(7025f, zone)
+        val stopB = controller.evaluateAtPosition(7025f, zone)
+        assertEquals(stopA.progress, stopB.progress, 0f)
+        assertEquals(stopA.atmosphereFactor, stopB.atmosphereFactor, 0f)
+        assertEquals(stopA.canopyFactor, stopB.canopyFactor, 0f)
+    }
+
+    @Test
+    fun pilotTransitionSliceLifecycleStopReverseUnloadAndNonPilotIsolation() {
+        val controller = EnvironmentTransitionController()
+        val state = TransitionEvaluationState()
+
+        val slice4 = ActiveSegmentRenderSlice(
+            segmentId = "isfahan_04",
+            styleSourceLevelId = "isfahan_04",
+            visualTheme = StageVisualTheme.ISFAHAN_SIO_SE_POL,
+            worldOffsetX = 4920f,
+            worldOffsetY = 615f,
+            localWidth = 2220f,
+            localHeight = 760f,
+            boundaryGroundYGlobal = 855f
+        )
+        val slice5 = ActiveSegmentRenderSlice(
+            segmentId = "isfahan_05",
+            styleSourceLevelId = "isfahan_05",
+            visualTheme = StageVisualTheme.ISFAHAN_BAZAAR_ARCHES,
+            worldOffsetX = 7140f,
+            worldOffsetY = 175f,
+            localWidth = 2360f,
+            localHeight = 820f,
+            boundaryGroundYGlobal = 560f
+        )
+        val slice3 = ActiveSegmentRenderSlice(
+            segmentId = "isfahan_02",
+            styleSourceLevelId = "isfahan_02",
+            visualTheme = StageVisualTheme.ISFAHAN_BRIDGE_RIVER,
+            worldOffsetX = 3040f,
+            worldOffsetY = 845f,
+            localWidth = 1880f,
+            localHeight = 540f,
+            boundaryGroundYGlobal = 1245f
+        )
+        val slice6 = ActiveSegmentRenderSlice(
+            segmentId = "isfahan_06",
+            styleSourceLevelId = "isfahan_06",
+            visualTheme = StageVisualTheme.ISFAHAN_BRIDGE_RIVER,
+            worldOffsetX = 9500f,
+            worldOffsetY = 0f,
+            localWidth = 2580f,
+            localHeight = 700f,
+            boundaryGroundYGlobal = 420f
+        )
+
+        // Single isfahan_04 loaded -> inactive, 0 progress
+        controller.evaluateSlicesInto(listOf(slice4), 6500f, state)
+        assertFalse(state.isPilotActive)
+        assertEquals(0f, state.progress, 0.0001f)
+
+        // Both isfahan_04 & isfahan_05 loaded -> active across zone
+        val dualSlices = listOf(slice4, slice5)
+        controller.evaluateSlicesInto(dualSlices, 6700f, state)
+        assertTrue(state.isPilotActive)
+        assertEquals(0f, state.progress, 0.0001f)
+
+        controller.evaluateSlicesInto(dualSlices, 7140f, state)
+        assertTrue(state.isPilotActive)
+        assertEquals(0.5f, state.progress, 0.0001f)
+        val midAtmosphere = state.atmosphereFactor
+
+        // Stationary repeated evaluations match identically
+        controller.evaluateSlicesInto(dualSlices, 7140f, state)
+        assertEquals(0.5f, state.progress, 0.0001f)
+        assertEquals(midAtmosphere, state.atmosphereFactor, 0.0001f)
+
+        // Reaches 1.0 BEFORE isfahan_04 unloads at 7720
+        controller.evaluateSlicesInto(dualSlices, 7580f, state)
+        assertTrue(state.isPilotActive)
+        assertEquals(1f, state.progress, 0.0001f)
+
+        // After isfahan_04 unloads (even with isfahan_06 streamed in later), progress stays cleanly at 1.0 with zero snap
+        controller.evaluateSlicesInto(listOf(slice5), 7740f, state)
+        assertFalse(state.isPilotActive)
+        assertEquals(1f, state.progress, 0.0001f)
+
+        controller.evaluateSlicesInto(listOf(slice5, slice6), 9100f, state)
+        assertFalse("5 -> 6 seam must NOT activate pilot visual bridge", state.isPilotActive)
+        assertEquals(1f, state.progress, 0.0001f)
+
+        // Reverse reload of isfahan_04 -> seamlessly re-activates pilot backward 1 -> 0.5 -> 0
+        controller.evaluateSlicesInto(dualSlices, 7360f, state)
+        assertTrue(state.isPilotActive)
+        assertTrue(state.progress in 0.7f..0.99f)
+        controller.evaluateSlicesInto(dualSlices, 6920f, state)
+        assertTrue(state.isPilotActive)
+        assertTrue(state.progress in 0.01f..0.3f)
+
+        // Non-pilot 3 -> 4 seam stays untouched
+        controller.evaluateSlicesInto(listOf(slice3, slice4), 4920f, state)
+        assertFalse("3 -> 4 seam must NOT activate pilot transition", state.isPilotActive)
+        assertEquals(0f, state.progress, 0.0001f)
+    }
+
+    @Test
+    fun pilotTransitionEndToEndTraversalCameraYUniquenessAndSiOSePolPreservation() {
+        val isfahanRaw = TestJsonParser(File("src/main/assets/levels/isfahan.json").readText()).parseValue() as List<*>
+        val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
+        val standalone04 = isfahanLevels.first { it.levelId == "isfahan_04" }
+        val regionDef = RegionSessionCatalog.buildForRegion(RegionId.ISFAHAN, isfahanLevels)!!
+        val seg4 = regionDef.findSegment("isfahan_04")!!
+
+        // Verify Si-o-se-pol geometry & renderer boundaries remain untouched
+        assertEquals(standalone04.platforms, seg4.platforms)
+        assertEquals(standalone04.traps, seg4.traps)
+        assertEquals(standalone04.collectibles, seg4.collectibles)
+        assertEquals(StageVisualTheme.ISFAHAN_SIO_SE_POL, seg4.visualTheme)
+        assertTrue(File("src/main/java/com/example/core/rendering/SiOSePolRenderer.kt").exists())
+
+        // Spawn cleanly on p6_upper of isfahan_04 (before startX = 6700), with a checkpoint on p7_end and safe p1/p2 floor ahead
+        val safeRegion = regionDef.copy(
+            startSegmentId = "isfahan_04",
+            segments = regionDef.segments.map { seg ->
+                when (seg.segmentId) {
+                    "isfahan_04" -> seg.copy(
+                        localSpawnX = 1700f,
+                        localSpawnY = 221f, // p6_upper top = 275 -> standing Y = 221 -> global (6620, 836)
+                        traps = emptyList(),
+                        checkpoints = listOf(CheckpointDef(id = "pilot_cp4", x = 1920f, y = 240f))
+                    )
+                    "isfahan_05" -> seg.copy(traps = emptyList()) // clear ceiling/obstacle traps for pure traversal & camera test
+                    else -> seg
+                }
+            }
+        )
+
+        val input = GameInputState()
+        val engine = GameEngine(
+            input = input,
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) = Unit
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+            }
+        )
+
+        engine.loadRegionSession(safeRegion, PlayerSkinCatalog.skins.first())
+        repeat(8) { engine.update(0.016f, 1280, 720) }
+
+        var maxCamYStepForward = 0f
+        var prevCamY = engine.cameraYForTest()
+        var sawDualSlicesLoaded = false
+        var sawUnloaded4AfterEnd = false
+
+        input.setMoveRight(true)
+        var ticks = 0
+        while (ticks < 480 && engine.playerSnapshotForTest().x < 7920f) {
+            val snap = engine.playerSnapshotForTest()
+            val shouldJump = snap.isGrounded && (
+                (snap.x in 6695f..6735f) ||
+                    (snap.x in 7565f..7655f)
+                )
+            if (shouldJump) input.onJumpDown() else if (snap.vy >= 0f) input.onJumpUp()
+            engine.update(0.016f, 1280, 720)
+            val curCamY = engine.cameraYForTest()
+            val stepY = kotlin.math.abs(curCamY - prevCamY)
+            if (stepY > maxCamYStepForward) maxCamYStepForward = stepY
+            prevCamY = curCamY
+
+            val loaded = engine.loadedSegmentIdsForTest()
+            val px = engine.playerSnapshotForTest().x
+            if (px in 6700f..7580f) {
+                assertTrue(
+                    "Both isfahan_04 and isfahan_05 must be loaded throughout transition zone (x=$px, loaded=$loaded)",
+                    loaded.contains("isfahan_04") && loaded.contains("isfahan_05")
+                )
+                sawDualSlicesLoaded = true
+                // Verify ActiveWorldSlice uniqueness during overlap (no duplicate IDs)
+                val platIds = engine.platformsForTest().map { it.def.id }
+                val trapIds = engine.trapsForTest().map { it.def.id }
+                val itemIds = engine.collectiblesForTest().map { it.def.id }
+                assertEquals(platIds.size, platIds.distinct().size)
+                assertEquals(trapIds.size, trapIds.distinct().size)
+                assertEquals(itemIds.size, itemIds.distinct().size)
+            }
+            if (px > 7800f && !loaded.contains("isfahan_04")) {
+                sawUnloaded4AfterEnd = true
+            }
+            ticks++
+        }
+        input.clearAll()
+
+        assertTrue(sawDualSlicesLoaded)
+        val snapEnd = engine.playerSnapshotForTest()
+        assertTrue(
+            "isfahan_04 should unload cleanly once well inside isfahan_05 (px=${snapEnd.x}, py=${snapEnd.y}, camX=${engine.cameraXForTest()}, loaded=${engine.loadedSegmentIdsForTest()}, ticks=$ticks)",
+            sawUnloaded4AfterEnd
+        )
+        assertEquals("isfahan_05", engine.regionSessionSnapshotForTest()!!.activeSegmentId)
+        assertTrue(
+            "Camera Y must transition smoothly without sudden jump across seam (maxCamYStepForward=$maxCamYStepForward)",
+            maxCamYStepForward < 3.5f
+        )
+
+        // Reverse traversal back from isfahan_05 (past x=7720) into isfahan_04 (below 7116)
+        var maxCamYStepReverse = 0f
+        prevCamY = engine.cameraYForTest()
+        input.setMoveLeft(true)
+        var backTicks = 0
+        while (backTicks < 480 && engine.playerSnapshotForTest().x > 6860f) {
+            val snap = engine.playerSnapshotForTest()
+            if (snap.isGrounded && snap.x in 7735f..7790f) input.onJumpDown() else if (snap.vy >= 0f) input.onJumpUp()
+            engine.update(0.016f, 1280, 720)
+            val curCamY = engine.cameraYForTest()
+            val stepY = kotlin.math.abs(curCamY - prevCamY)
+            if (stepY > maxCamYStepReverse) maxCamYStepReverse = stepY
+            prevCamY = curCamY
+            backTicks++
+        }
+        input.clearAll()
+
+        assertEquals("Reverse walk across seam must return activeSegmentId to isfahan_04", "isfahan_04", engine.regionSessionSnapshotForTest()!!.activeSegmentId)
+        assertTrue(engine.loadedSegmentIdsForTest().contains("isfahan_04"))
+        assertTrue(
+            "Camera Y must remain smooth on reverse crossing (maxCamYStepReverse=$maxCamYStepReverse)",
+            maxCamYStepReverse < 3.5f
+        )
+
+        // Verify checkpoint respawn preserves elapsed time & collectibles cleanly after crossing back
+        val gemId = engine.collectiblesForTest().first().def.id
+        // Walk off the left edge of p7_end -> chasm pit fall death -> checkpoint respawn on pilot_cp4
+        input.setMoveLeft(true)
+        var fallTicks = 0
+        while (fallTicks < 240 && engine.regionSessionSnapshotForTest()!!.deathsInRun == 0) {
+            engine.update(0.016f, 1280, 720)
+            fallTicks++
+        }
+        input.clearAll()
+        repeat(35) { engine.update(0.016f, 1280, 720) }
+
+        val respawnState = engine.regionSessionSnapshotForTest()!!
+        assertEquals(1, respawnState.deathsInRun)
+        assertEquals("isfahan_04", respawnState.activeSegmentId)
+        assertTrue("Respawn X must restore cleanly at pilot_cp4 (~6840)", respawnState.playerGlobalX in 6780f..6890f)
+        assertTrue("Elapsed timer must continue across respawn", respawnState.elapsedMs > 2000L)
+        assertNotNull(gemId)
     }
 
     @Suppress("UNCHECKED_CAST")
