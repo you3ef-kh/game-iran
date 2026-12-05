@@ -162,6 +162,7 @@ class IsfahanHeritageRenderer {
     private val dstRect = RectF()
     private val tempRect = RectF()
     private val path = Path()
+    private val roofOcclusionMetrics = EnvironmentTransitionController.RoofOcclusionMetrics()
     private val shaderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val shaderMatrix = Matrix()
     private val approachDuskShader = LinearGradient(
@@ -295,22 +296,29 @@ class IsfahanHeritageRenderer {
         viewWorldW: Float,
         worldH: Float,
         worldTime: Float,
-        ambientEffectsEnabled: Boolean
+        ambientEffectsEnabled: Boolean,
+        useSharedBackdrop: Boolean = false
     ): Boolean {
         if (!supportsTheme(theme)) return false
 
         when (theme) {
             StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN -> {
-                drawNaqshEJahanBackdrop(canvas, cameraX, viewWorldW, worldH, worldTime, ambientEffectsEnabled)
+                drawNaqshEJahanBackdrop(
+                    canvas, cameraX, viewWorldW, worldH, worldTime, ambientEffectsEnabled, useSharedBackdrop
+                )
             }
             StageVisualTheme.ISFAHAN_BRIDGE_RIVER -> {
-                drawBridgeRiverBackdrop(canvas, levelId, cameraX, viewWorldW, worldH, worldTime, ambientEffectsEnabled)
+                drawBridgeRiverBackdrop(
+                    canvas, levelId, cameraX, viewWorldW, worldH, worldTime, ambientEffectsEnabled, useSharedBackdrop
+                )
             }
             StageVisualTheme.ISFAHAN_BAZAAR_ARCHES -> {
                 drawBazaarBackdrop(canvas, cameraX, viewWorldW, worldH, worldTime, ambientEffectsEnabled)
             }
             StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR -> {
-                drawEasternCorridorBackdrop(canvas, cameraX, viewWorldW, worldH, worldTime, ambientEffectsEnabled)
+                drawEasternCorridorBackdrop(
+                    canvas, cameraX, viewWorldW, worldH, worldTime, ambientEffectsEnabled, useSharedBackdrop
+                )
             }
             else -> return false
         }
@@ -323,17 +331,20 @@ class IsfahanHeritageRenderer {
         viewWorldW: Float,
         worldH: Float,
         worldTime: Float,
-        ambientEffectsEnabled: Boolean
+        ambientEffectsEnabled: Boolean,
+        useSharedBackdrop: Boolean
     ) {
         val horizonY = worldH * 0.68f
 
-        // Warm sun halo
-        val sunX = viewWorldW * 0.78f - cameraX * 0.03f
-        val sunY = 92f
-        fillPaint.color = Color.argb(48, 255, 232, 168)
-        canvas.drawCircle(sunX, sunY, 64f, fillPaint)
-        fillPaint.color = Color.argb(135, 255, 245, 204)
-        canvas.drawCircle(sunX, sunY, 34f, fillPaint)
+        if (!useSharedBackdrop) {
+            // Warm sun halo
+            val sunX = viewWorldW * 0.78f - cameraX * 0.03f
+            val sunY = 92f
+            fillPaint.color = Color.argb(48, 255, 232, 168)
+            canvas.drawCircle(sunX, sunY, 64f, fillPaint)
+            fillPaint.color = Color.argb(135, 255, 245, 204)
+            canvas.drawCircle(sunX, sunY, 34f, fillPaint)
+        }
 
         // Drifting clouds & distant birds
         if (ambientEffectsEnabled) {
@@ -341,19 +352,21 @@ class IsfahanHeritageRenderer {
             drawSkyBirds(canvas, cameraX, viewWorldW, worldTime, darkInk = true)
         }
 
-        // Far Zagros mountain ridge (0.12x parallax)
-        fillPaint.color = 0xFF7CA7C9.toInt()
-        var mx = wrapOffset(-(cameraX * 0.12f), 460f) - 460f
-        while (mx < viewWorldW + 460f) {
-            path.reset()
-            path.moveTo(mx, horizonY + 12f)
-            path.lineTo(mx + 130f, horizonY - 115f)
-            path.lineTo(mx + 275f, horizonY - 68f)
-            path.lineTo(mx + 460f, horizonY - 128f)
-            path.lineTo(mx + 460f, horizonY + 12f)
-            path.close()
-            canvas.drawPath(path, fillPaint)
-            mx += 460f
+        if (!useSharedBackdrop) {
+            // Far Zagros mountain ridge (0.12x parallax)
+            fillPaint.color = 0xFF7CA7C9.toInt()
+            var mx = wrapOffset(-(cameraX * 0.12f), 460f) - 460f
+            while (mx < viewWorldW + 460f) {
+                path.reset()
+                path.moveTo(mx, horizonY + 12f)
+                path.lineTo(mx + 130f, horizonY - 115f)
+                path.lineTo(mx + 275f, horizonY - 68f)
+                path.lineTo(mx + 460f, horizonY - 128f)
+                path.lineTo(mx + 460f, horizonY + 12f)
+                path.close()
+                canvas.drawPath(path, fillPaint)
+                mx += 460f
+            }
         }
 
         // Full panoramic Naqsh-e Jahan Square (`backdrop_square.png`):
@@ -414,37 +427,42 @@ class IsfahanHeritageRenderer {
         viewWorldW: Float,
         worldH: Float,
         worldTime: Float,
-        ambientEffectsEnabled: Boolean
+        ambientEffectsEnabled: Boolean,
+        useSharedBackdrop: Boolean
     ) {
         val isRiverside = levelId == "isfahan_06"
         val horizonY = worldH * 0.56f
 
-        // Warm sunset sun halo (Khaju) or midday glow (Riverside)
-        val sunX = viewWorldW * (if (isRiverside) 0.72f else 0.25f) - cameraX * 0.03f
-        val sunY = if (isRiverside) 86f else horizonY - 72f
-        fillPaint.color = Color.argb(if (isRiverside) 45 else 68, 255, 235, 175)
-        canvas.drawCircle(sunX, sunY, 64f, fillPaint)
-        fillPaint.color = Color.argb(145, 255, 246, 208)
-        canvas.drawCircle(sunX, sunY, 32f, fillPaint)
+        if (!useSharedBackdrop) {
+            // Warm sunset sun halo (Khaju) or midday glow (Riverside)
+            val sunX = viewWorldW * (if (isRiverside) 0.72f else 0.25f) - cameraX * 0.03f
+            val sunY = if (isRiverside) 86f else horizonY - 72f
+            fillPaint.color = Color.argb(if (isRiverside) 45 else 68, 255, 235, 175)
+            canvas.drawCircle(sunX, sunY, 64f, fillPaint)
+            fillPaint.color = Color.argb(145, 255, 246, 208)
+            canvas.drawCircle(sunX, sunY, 32f, fillPaint)
+        }
 
         if (ambientEffectsEnabled) {
             drawSoftClouds(canvas, cameraX, viewWorldW, worldTime, alpha = 52)
             drawSkyBirds(canvas, cameraX, viewWorldW, worldTime, darkInk = true)
         }
 
-        // Far Zagros mountain silhouette (0.14x)
-        fillPaint.color = if (isRiverside) 0xFF6B94AD.toInt() else 0xFF8C6B78.toInt()
-        var mx = wrapOffset(-(cameraX * 0.14f), 460f) - 460f
-        while (mx < viewWorldW + 460f) {
-            path.reset()
-            path.moveTo(mx, horizonY + 16f)
-            path.lineTo(mx + 140f, horizonY - 94f)
-            path.lineTo(mx + 290f, horizonY - 52f)
-            path.lineTo(mx + 460f, horizonY - 104f)
-            path.lineTo(mx + 460f, horizonY + 16f)
-            path.close()
-            canvas.drawPath(path, fillPaint)
-            mx += 460f
+        if (!useSharedBackdrop) {
+            // Far Zagros mountain silhouette (0.14x)
+            fillPaint.color = if (isRiverside) 0xFF6B94AD.toInt() else 0xFF8C6B78.toInt()
+            var mx = wrapOffset(-(cameraX * 0.14f), 460f) - 460f
+            while (mx < viewWorldW + 460f) {
+                path.reset()
+                path.moveTo(mx, horizonY + 16f)
+                path.lineTo(mx + 140f, horizonY - 94f)
+                path.lineTo(mx + 290f, horizonY - 52f)
+                path.lineTo(mx + 460f, horizonY - 104f)
+                path.lineTo(mx + 460f, horizonY + 16f)
+                path.close()
+                canvas.drawPath(path, fillPaint)
+                mx += 460f
+            }
         }
 
         val vistaBmp = if (isRiverside) assets.backdropRiverside else assets.backdropKhaju
@@ -572,19 +590,22 @@ class IsfahanHeritageRenderer {
         viewWorldW: Float,
         worldH: Float,
         worldTime: Float,
-        ambientEffectsEnabled: Boolean
+        ambientEffectsEnabled: Boolean,
+        useSharedBackdrop: Boolean
     ) {
         // Golden-twilight semi-covered eastern Safavid passageway ("گذرگاه تاریخی شرقی")
         val galleryFloorY = worldH * 0.74f
         val roofBottomY = 74f
 
-        // Warm golden dusk glow visible through eastern gallery arches
-        val sunX = viewWorldW * 0.76f - cameraX * 0.03f
-        val sunY = worldH * 0.34f
-        fillPaint.color = Color.argb(68, 255, 198, 116)
-        canvas.drawCircle(sunX, sunY, 84f, fillPaint)
-        fillPaint.color = Color.argb(138, 255, 226, 165)
-        canvas.drawCircle(sunX, sunY, 38f, fillPaint)
+        if (!useSharedBackdrop) {
+            // Warm golden dusk glow visible through eastern gallery arches
+            val sunX = viewWorldW * 0.76f - cameraX * 0.03f
+            val sunY = worldH * 0.34f
+            fillPaint.color = Color.argb(68, 255, 198, 116)
+            canvas.drawCircle(sunX, sunY, 84f, fillPaint)
+            fillPaint.color = Color.argb(138, 255, 226, 165)
+            canvas.drawCircle(sunX, sunY, 38f, fillPaint)
+        }
 
         // Far twilight Safavid colonnade silhouette (0.16x)
         fillPaint.color = 0xFF6B4A58.toInt()
@@ -1432,9 +1453,49 @@ class IsfahanHeritageRenderer {
     }
 
     /**
+     * Fills a pre-allocated [Path] representing the Safavid Bazaar's stepped & arched overhead
+     * roof silhouette so clipping `drawBazaarBackdrop` to this contour causes the Bazaar roof
+     * masonry to progressively extend overhead and occlude the shared outdoor sky without any
+     * sharp vertical rectangular cut.
+     */
+    fun populatePilotBazaarOcclusionClipPath(
+        outPath: Path,
+        seamScreenX: Float,
+        viewWorldW: Float,
+        worldH: Float,
+        state: TransitionEvaluationState
+    ) {
+        val m = EnvironmentTransitionController.computeRoofOcclusionMetrics(
+            seamScreenX = seamScreenX,
+            viewWorldW = viewWorldW,
+            worldH = worldH,
+            roofOcclusionProgress = state.roofOcclusionProgress,
+            out = roofOcclusionMetrics
+        )
+        outPath.reset()
+        if (m.fullyEnclosed) {
+            outPath.addRect(-24f, -24f, viewWorldW + 24f, worldH + 40f, Path.Direction.CW)
+            return
+        }
+        val rightEdge = viewWorldW + 24f
+        val eaveLipY = m.upperEaveY * 0.42f
+        val midCtrlX = (m.ceilingLeftX + m.upperEaveX) * 0.5f
+        val midCtrlY = m.upperEaveY * 0.78f
+
+        outPath.moveTo(m.ceilingLeftX, -20f)
+        outPath.lineTo(rightEdge, -20f)
+        outPath.lineTo(rightEdge, worldH + 40f)
+        outPath.lineTo(m.wallLeftX, worldH + 40f)
+        outPath.lineTo(m.wallLeftX, m.midVaultY)
+        outPath.quadTo(m.upperEaveX, m.midVaultY - 22f, m.upperEaveX, m.upperEaveY)
+        outPath.quadTo(midCtrlX, midCtrlY, m.ceilingLeftX, eaveLipY)
+        outPath.close()
+    }
+
+    /**
      * Pilot Layer A (Viewport Parallax Space, on open sunset approach before crossing seam):
-     * Warms and deepens the eastern sunset sky with a feathered dusk veil and reveals a non-repeating
-     * distant Safavid brick Bazaar roofline along the right horizon strictly driven by [state].
+     * Reveals a non-repeating distant Safavid brick Bazaar roofline along the right horizon
+     * while preserving the continuous shared sky above.
      */
     fun drawPilotApproachDistantLayer(
         canvas: Canvas,
@@ -1445,17 +1506,18 @@ class IsfahanHeritageRenderer {
     ) {
         val atmo = state.atmosphereFactor
         if (atmo > 0.01f) {
-            val veilLeft = seamScreenX - 440f
+            val veilLeft = seamScreenX - 340f
             val veilRight = seamScreenX + 80f
+            val veilTop = worldH * 0.38f
             if (veilRight > 0f && veilLeft < viewWorldW) {
                 shaderMatrix.setScale((veilRight - veilLeft).coerceAtLeast(1f), 1f)
                 shaderMatrix.postTranslate(veilLeft, 0f)
                 approachDuskShader.setLocalMatrix(shaderMatrix)
                 shaderPaint.shader = approachDuskShader
-                shaderPaint.alpha = (atmo * 255f).toInt().coerceIn(0, 255)
+                shaderPaint.alpha = (atmo * 195f).toInt().coerceIn(0, 195)
                 canvas.drawRect(
                     veilLeft.coerceAtLeast(0f),
-                    0f,
+                    veilTop,
                     veilRight.coerceAtMost(viewWorldW),
                     worldH + 40f,
                     shaderPaint
@@ -1496,9 +1558,9 @@ class IsfahanHeritageRenderer {
     }
 
     /**
-     * Pilot Layer B (Viewport Parallax Space, spanning both clips around `seamScreenX`):
-     * Erases the vertical parallax seam between `isfahan_04` and `isfahan_05` using two matching
-     * feathered atmospheric curtains aligned behind the physical entrance vestibule.
+     * Pilot Layer B (Viewport Parallax Space, lower threshold band around `seamScreenX`):
+     * Softens the lower riverbank-to-cobblestone threshold behind the physical entrance portico
+     * while leaving the upper sky unobstructed for progressive roof occlusion.
      */
     fun drawPilotParallaxSeamCurtain(
         canvas: Canvas,
@@ -1507,13 +1569,14 @@ class IsfahanHeritageRenderer {
         worldH: Float,
         state: TransitionEvaluationState
     ) {
-        val strength = (0.35f + 0.65f * maxOf(state.atmosphereFactor, state.canopyFactor)).coerceIn(0f, 1f)
-        val curtainAlpha = (strength * 255f).toInt().coerceIn(0, 255)
+        val strength = (0.30f + 0.70f * maxOf(state.atmosphereFactor, state.canopyFactor)).coerceIn(0f, 1f)
+        val curtainAlpha = (strength * 215f).toInt().coerceIn(0, 215)
         if (curtainAlpha <= 2) return
 
-        val pivotX = seamScreenX - 24f
-        val leftStart = pivotX - 165f
-        val rightEnd = pivotX + 125f
+        val pivotX = seamScreenX - 22f
+        val leftStart = pivotX - 135f
+        val rightEnd = pivotX + 105f
+        val bandTopY = worldH * 0.50f
 
         if (pivotX > 0f && leftStart < viewWorldW) {
             shaderMatrix.setScale((pivotX - leftStart).coerceAtLeast(1f), 1f)
@@ -1523,7 +1586,7 @@ class IsfahanHeritageRenderer {
             shaderPaint.alpha = curtainAlpha
             canvas.drawRect(
                 leftStart.coerceAtLeast(0f),
-                0f,
+                bandTopY,
                 pivotX.coerceAtMost(viewWorldW),
                 worldH + 40f,
                 shaderPaint
@@ -1538,7 +1601,7 @@ class IsfahanHeritageRenderer {
             shaderPaint.alpha = curtainAlpha
             canvas.drawRect(
                 pivotX.coerceAtLeast(0f),
-                0f,
+                bandTopY,
                 rightEnd.coerceAtMost(viewWorldW),
                 worldH + 40f,
                 shaderPaint

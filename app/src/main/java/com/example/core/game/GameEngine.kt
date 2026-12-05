@@ -19,6 +19,7 @@ import com.example.features.player.CharacterGender
 import com.example.features.player.PlayerEntity
 import com.example.features.player.PlayerSkin
 import com.example.features.player.PlayerSkinCatalog
+import com.example.features.regionsession.ActiveSegmentRenderSlice
 import com.example.features.regionsession.ActiveWorldSlice
 import com.example.features.regionsession.RegionDefinition
 import com.example.features.regionsession.RegionSessionCatalog
@@ -1140,6 +1141,10 @@ class GameEngine(
 
     /** Test-friendly helper to inspect currently loaded segment IDs in ActiveWorldSlice */
     internal fun loadedSegmentIdsForTest(): List<String> = activeSlice?.loadedSegmentIds().orEmpty()
+
+    /** Test-friendly helper to inspect current ActiveSegmentRenderSlice snapshots */
+    internal fun renderSlicesForTest(): List<ActiveSegmentRenderSlice> =
+        activeSlice?.renderSlices()?.toList().orEmpty()
 
     /** Test-friendly helper to inspect current collectibles runtime list */
     internal fun collectiblesForTest(): List<CollectibleRuntime> = collectibles.toList()

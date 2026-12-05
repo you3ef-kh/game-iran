@@ -53,8 +53,11 @@ class GameRenderer {
     private val siOSePolRenderer = SiOSePolRenderer()
     private val isfahanHeritageRenderer = IsfahanHeritageRenderer()
     private val tehranMiladRenderer = TehranMiladRenderer()
+    private val sharedRegionEnvironmentRenderer = SharedRegionEnvironmentRenderer()
+    private val sharedEnvEval = SharedRegionEnvironmentEvaluation()
     private val transitionController = EnvironmentTransitionController()
     private val transitionState = TransitionEvaluationState()
+    private val pilotOcclusionPath = Path()
     private val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -90,13 +93,20 @@ class GameRenderer {
     fun preloadAssets(context: Context, theme: StageVisualTheme? = null) {
         val appContext = context.applicationContext
         when (theme) {
-            StageVisualTheme.ISFAHAN_SIO_SE_POL -> siOSePolRenderer.preload(appContext)
+            StageVisualTheme.ISFAHAN_SIO_SE_POL -> {
+                sharedRegionEnvironmentRenderer.preload(appContext)
+                siOSePolRenderer.preload(appContext)
+            }
             StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN,
             StageVisualTheme.ISFAHAN_BRIDGE_RIVER,
             StageVisualTheme.ISFAHAN_BAZAAR_ARCHES,
-            StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR -> isfahanHeritageRenderer.preload(appContext)
+            StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR -> {
+                sharedRegionEnvironmentRenderer.preload(appContext)
+                isfahanHeritageRenderer.preload(appContext)
+            }
             StageVisualTheme.TEHRAN_MILAD_SKYLINE -> tehranMiladRenderer.preload(appContext)
             null -> {
+                sharedRegionEnvironmentRenderer.preload(appContext)
                 siOSePolRenderer.preload(appContext)
                 isfahanHeritageRenderer.preload(appContext)
                 tehranMiladRenderer.preload(appContext)
@@ -156,9 +166,37 @@ class GameRenderer {
         strokePaint.alpha = 255
         val playerCenterX = player.x + player.width * 0.5f
         transitionController.evaluateSlicesInto(activeSegmentSlices, playerCenterX, transitionState)
+        SharedRegionEnvironmentRenderer.evaluateInto(
+            regionId = level.regionId,
+            activeSegmentSlices = activeSegmentSlices,
+            globalCameraX = cameraX,
+            globalCameraY = cameraY,
+            totalWorldHeight = level.worldHeight,
+            viewportWorldH = VIEWPORT_WORLD_HEIGHT,
+            transitionState = transitionState,
+            out = sharedEnvEval
+        )
 
-        // 1. Invalidate sky gradient(s) + hard-clear Surface buffer via PorterDuff.Mode.SRC
-        if (activeSegmentSlices.size > 1) {
+        // 1. Base Sky Clear + Fallback Gradient
+        // When Region-Wide Shared Sky is active (Isfahan Region Session), draw ONE continuous base
+        // clear/gradient across the full viewport (zero per-slice sky seam or gradient restart).
+        if (sharedEnvEval.isSharedEnvironmentActive) {
+            if (sharedEnvEval.shouldRenderSharedSky) {
+                val sharedShader = resolveSkyShader(
+                    slot = 0,
+                    theme = StageVisualTheme.ISFAHAN_SIO_SE_POL,
+                    region = region,
+                    levelId = "isfahan_04",
+                    canvasW = canvasW,
+                    canvasH = canvasH
+                )
+                canvas.drawColor(sharedEnvEval.fallbackSkyTopColor, PorterDuff.Mode.SRC)
+                skyPaint.shader = sharedShader
+                canvas.drawRect(0f, 0f, canvasW.toFloat(), canvasH.toFloat(), skyPaint)
+            } else {
+                canvas.drawColor(0xFF3E261C.toInt(), PorterDuff.Mode.SRC)
+            }
+        } else if (activeSegmentSlices.size > 1) {
             val firstSlice = activeSegmentSlices[0]
             val primaryShader = resolveSkyShader(
                 slot = 0,
@@ -220,7 +258,23 @@ class GameRenderer {
         try {
             canvas.scale(scale, scale)
 
-        // 2. Deep Multi-Layer Stage-Specific Iranian Cultural Parallax + Ambient Life
+        // 2. Layer A (Region-Level Shared Sky + Compatible Distant Horizon drawn ONCE across viewport)
+        if (sharedEnvEval.isSharedEnvironmentActive) {
+            sharedRegionEnvironmentRenderer.drawSharedRegionSky(
+                canvas = canvas,
+                eval = sharedEnvEval,
+                viewWorldW = visibleWorldWidth,
+                viewportWorldH = VIEWPORT_WORLD_HEIGHT
+            )
+            sharedRegionEnvironmentRenderer.drawSharedOutdoorDistantHorizon(
+                canvas = canvas,
+                eval = sharedEnvEval,
+                viewWorldW = visibleWorldWidth
+            )
+        }
+
+        // 2b. Layer B (Segment-Level Midground/Foreground Parallax Architecture & Ambient Life)
+        val useSharedBackdrop = sharedEnvEval.isSharedEnvironmentActive
         if (activeSegmentSlices.size > 1) {
             val pilotSeamScreenX = transitionState.seamX - cameraX
             var pilotApproachWorldH = VIEWPORT_WORLD_HEIGHT
@@ -228,23 +282,23 @@ class GameRenderer {
                 val slice = activeSegmentSlices[idx]
                 val isPilotPrev = transitionState.isPilotActive && idx == transitionState.pilotPrevSliceIndex
                 val isPilotNext = transitionState.isPilotActive && idx == transitionState.pilotPrevSliceIndex + 1
-                val clipLeft = when {
-                    idx == 0 -> 0f
-                    isPilotNext -> (pilotSeamScreenX - 24f).coerceIn(0f, visibleWorldWidth)
-                    else -> (slice.worldOffsetX - cameraX).coerceIn(0f, visibleWorldWidth)
-                }
-                val clipRight = when {
-                    idx == activeSegmentSlices.lastIndex -> visibleWorldWidth
-                    isPilotPrev -> (pilotSeamScreenX + 56f).coerceIn(0f, visibleWorldWidth)
-                    else -> (slice.worldOffsetX + slice.localWidth - cameraX).coerceIn(0f, visibleWorldWidth)
-                }
                 val sliceWorldH = sliceParallaxWorldH(slice)
                 if (isPilotPrev) {
                     pilotApproachWorldH = maxOf(pilotApproachWorldH, sliceWorldH)
                 }
-                if (clipRight > clipLeft) {
+
+                if (useSharedBackdrop && isPilotNext) {
+                    // Progressive architectural Bazaar roof occlusion path: ceiling extends overhead
+                    // and seals out the shared outdoor sky without any sharp vertical cut.
                     val pSave = canvas.save()
-                    canvas.clipRect(clipLeft, 0f, clipRight, VIEWPORT_WORLD_HEIGHT)
+                    isfahanHeritageRenderer.populatePilotBazaarOcclusionClipPath(
+                        outPath = pilotOcclusionPath,
+                        seamScreenX = pilotSeamScreenX,
+                        viewWorldW = visibleWorldWidth,
+                        worldH = sliceWorldH,
+                        state = transitionState
+                    )
+                    canvas.clipPath(pilotOcclusionPath)
                     drawParallaxLayers(
                         canvas = canvas,
                         region = region,
@@ -254,18 +308,47 @@ class GameRenderer {
                         viewWorldW = visibleWorldWidth,
                         worldH = sliceWorldH,
                         worldTime = worldTime,
-                        ambientEffectsEnabled = ambientEffectsEnabled
+                        ambientEffectsEnabled = ambientEffectsEnabled,
+                        useSharedBackdrop = true
                     )
-                    if (isPilotPrev) {
-                        isfahanHeritageRenderer.drawPilotApproachDistantLayer(
+                    canvas.restoreToCount(pSave)
+                } else {
+                    val clipLeft = when {
+                        idx == 0 -> 0f
+                        isPilotNext -> (pilotSeamScreenX - 24f).coerceIn(0f, visibleWorldWidth)
+                        else -> (slice.worldOffsetX - cameraX).coerceIn(0f, visibleWorldWidth)
+                    }
+                    val clipRight = when {
+                        idx == activeSegmentSlices.lastIndex -> visibleWorldWidth
+                        isPilotPrev -> (pilotSeamScreenX + 56f).coerceIn(0f, visibleWorldWidth)
+                        else -> (slice.worldOffsetX + slice.localWidth - cameraX).coerceIn(0f, visibleWorldWidth)
+                    }
+                    if (clipRight > clipLeft) {
+                        val pSave = canvas.save()
+                        canvas.clipRect(clipLeft, 0f, clipRight, VIEWPORT_WORLD_HEIGHT)
+                        drawParallaxLayers(
                             canvas = canvas,
-                            seamScreenX = pilotSeamScreenX,
+                            region = region,
+                            theme = slice.visualTheme,
+                            levelId = slice.styleSourceLevelId,
+                            cameraX = cameraX - slice.worldOffsetX,
                             viewWorldW = visibleWorldWidth,
                             worldH = sliceWorldH,
-                            state = transitionState
+                            worldTime = worldTime,
+                            ambientEffectsEnabled = ambientEffectsEnabled,
+                            useSharedBackdrop = useSharedBackdrop
                         )
+                        if (isPilotPrev) {
+                            isfahanHeritageRenderer.drawPilotApproachDistantLayer(
+                                canvas = canvas,
+                                seamScreenX = pilotSeamScreenX,
+                                viewWorldW = visibleWorldWidth,
+                                worldH = sliceWorldH,
+                                state = transitionState
+                            )
+                        }
+                        canvas.restoreToCount(pSave)
                     }
-                    canvas.restoreToCount(pSave)
                 }
             }
             if (transitionState.isPilotActive) {
@@ -288,7 +371,8 @@ class GameRenderer {
                 viewWorldW = visibleWorldWidth,
                 worldH = if (singleSlice != null) sliceParallaxWorldH(singleSlice) else parallaxWorldH,
                 worldTime = worldTime,
-                ambientEffectsEnabled = ambientEffectsEnabled
+                ambientEffectsEnabled = ambientEffectsEnabled,
+                useSharedBackdrop = useSharedBackdrop
             )
         }
 
@@ -709,7 +793,8 @@ class GameRenderer {
         viewWorldW: Float,
         worldH: Float,
         worldTime: Float,
-        ambientEffectsEnabled: Boolean
+        ambientEffectsEnabled: Boolean,
+        useSharedBackdrop: Boolean = false
     ) {
         if (theme == StageVisualTheme.ISFAHAN_SIO_SE_POL) {
             siOSePolRenderer.drawParallaxBackdrop(
@@ -718,7 +803,8 @@ class GameRenderer {
                 viewWorldW = viewWorldW,
                 worldH = worldH,
                 worldTime = worldTime,
-                ambientEffectsEnabled = ambientEffectsEnabled
+                ambientEffectsEnabled = ambientEffectsEnabled,
+                skipSharedSkyAndDistant = useSharedBackdrop
             )
             return
         }
@@ -730,7 +816,8 @@ class GameRenderer {
                 viewWorldW = viewWorldW,
                 worldH = worldH,
                 worldTime = worldTime,
-                ambientEffectsEnabled = ambientEffectsEnabled
+                ambientEffectsEnabled = ambientEffectsEnabled,
+                useSharedBackdrop = useSharedBackdrop
             )
         ) {
             return

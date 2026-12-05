@@ -8,6 +8,8 @@ import com.example.core.game.GameSessionListener
 import com.example.core.input.GameInputState
 import com.example.core.physics.PhysicsSystem
 import com.example.core.rendering.EnvironmentTransitionController
+import com.example.core.rendering.SharedRegionEnvironmentEvaluation
+import com.example.core.rendering.SharedRegionEnvironmentRenderer
 import com.example.core.rendering.TransitionEvaluationState
 import com.example.data.local.LevelProgressEntity
 import com.example.data.repositories.GameRepository
@@ -2510,6 +2512,266 @@ class GameEngineAndLevelTest {
         assertTrue("Respawn X must restore cleanly at pilot_cp4 (~6840)", respawnState.playerGlobalX in 6780f..6890f)
         assertTrue("Elapsed timer must continue across respawn", respawnState.elapsedMs > 2000L)
         assertNotNull(gemId)
+    }
+
+    @Test
+    fun sharedRegionEnvironmentSkyAndDistantHorizonAreContinuousAcrossSegmentsAndIsolatedByRegion() {
+        val isfahanProfile = SharedRegionEnvironmentRenderer.profileForRegion(RegionId.ISFAHAN)
+        assertNotNull("Isfahan must define a shared region environment profile", isfahanProfile)
+        assertTrue(File("src/main/assets/${isfahanProfile!!.skyAssetPath}").exists())
+        assertTrue(File("src/main/assets/${isfahanProfile.distantAssetPath}").exists())
+        assertNull("Non-Isfahan provinces must stay untouched in pilot", SharedRegionEnvironmentRenderer.profileForRegion(RegionId.SHIRAZ))
+        assertNull(SharedRegionEnvironmentRenderer.profileForRegion(RegionId.TEHRAN))
+        assertNull(SharedRegionEnvironmentRenderer.profileForRegion(RegionId.YAZD))
+
+        assertTrue(SharedRegionEnvironmentRenderer.isCompatibleOutdoorDistantSegment(StageVisualTheme.ISFAHAN_NAQSH_E_JAHAN))
+        assertTrue(SharedRegionEnvironmentRenderer.isCompatibleOutdoorDistantSegment(StageVisualTheme.ISFAHAN_EASTERN_CORRIDOR))
+        assertTrue(SharedRegionEnvironmentRenderer.isCompatibleOutdoorDistantSegment(StageVisualTheme.ISFAHAN_BRIDGE_RIVER))
+        assertTrue(SharedRegionEnvironmentRenderer.isCompatibleOutdoorDistantSegment(StageVisualTheme.ISFAHAN_SIO_SE_POL))
+        assertFalse(SharedRegionEnvironmentRenderer.isCompatibleOutdoorDistantSegment(StageVisualTheme.ISFAHAN_BAZAAR_ARCHES))
+
+        val isfahanRaw = TestJsonParser(File("src/main/assets/levels/isfahan.json").readText()).parseValue() as List<*>
+        val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
+        val regionDef = RegionSessionCatalog.buildForRegion(RegionId.ISFAHAN, isfahanLevels)!!
+
+        val slicesAll = regionDef.segments.map { seg ->
+            ActiveSegmentRenderSlice(
+                segmentId = seg.segmentId,
+                styleSourceLevelId = seg.styleSourceLevelId,
+                visualTheme = seg.visualTheme,
+                worldOffsetX = seg.worldOffsetX,
+                worldOffsetY = seg.worldOffsetY,
+                localWidth = seg.localWidth,
+                localHeight = seg.localHeight
+            )
+        }
+        val slice1 = slicesAll[0]
+        val slice2 = slicesAll[1]
+        val slice3 = slicesAll[2]
+        val slice4 = slicesAll[3]
+        val slice5 = slicesAll[4]
+        val slice6 = slicesAll[5]
+
+        // Independence from per-slice worldOffsetX / segment loading: at fixed global camera,
+        // overlapping or single outdoor slices produce IDENTICAL global sky & distant offsets.
+        val evalA = SharedRegionEnvironmentEvaluation()
+        val evalB = SharedRegionEnvironmentEvaluation()
+        val transition = TransitionEvaluationState().apply { reset(0f) }
+
+        SharedRegionEnvironmentRenderer.evaluateInto(
+            RegionId.ISFAHAN, listOf(slice3), 4500f, 740f, regionDef.totalWorldHeight, 540f, transition, evalA
+        )
+        SharedRegionEnvironmentRenderer.evaluateInto(
+            RegionId.ISFAHAN, listOf(slice3, slice4), 4500f, 740f, regionDef.totalWorldHeight, 540f, transition, evalB
+        )
+        assertTrue(evalA.isSharedEnvironmentActive && evalA.shouldRenderSharedSky && evalA.shouldRenderSharedDistant)
+        assertEquals("Sky offset must NOT reset when slice4 streams in", evalA.skyParallaxOffsetX, evalB.skyParallaxOffsetX, 0f)
+        assertEquals("Distant offset must NOT reset when slice4 streams in", evalA.distantParallaxOffsetX, evalB.distantParallaxOffsetX, 0f)
+        assertEquals("Shared horizon Y must NOT jump on segment boundary", evalA.sharedHorizonY, evalB.sharedHorizonY, 0f)
+
+        SharedRegionEnvironmentRenderer.evaluateInto(
+            RegionId.ISFAHAN, listOf(slice4), 4500f, 740f, regionDef.totalWorldHeight, 540f, transition, evalB
+        )
+        assertEquals("Sky offset must remain unchanged after slice3 unloads", evalA.skyParallaxOffsetX, evalB.skyParallaxOffsetX, 0f)
+        assertEquals("Distant offset must remain unchanged after slice3 unloads", evalA.distantParallaxOffsetX, evalB.distantParallaxOffsetX, 0f)
+
+        // Check continuous monotonic progression across every segment boundary in Isfahan
+        val boundaryCameras = listOf(1400f, 1760f, 2650f, 3040f, 4550f, 4920f, 6500f, 7140f, 9500f, 10200f)
+        var prevSkyX = 9999f
+        var prevDistX = 9999f
+        for (camX in boundaryCameras) {
+            SharedRegionEnvironmentRenderer.evaluateInto(
+                RegionId.ISFAHAN, listOf(slice1, slice2, slice4), camX, 620f, regionDef.totalWorldHeight, 540f, transition, evalA
+            )
+            assertEquals(-camX * isfahanProfile.skyParallaxFactor, evalA.skyParallaxOffsetX, 0.001f)
+            assertEquals(-camX * isfahanProfile.distantParallaxFactor, evalA.distantParallaxOffsetX, 0.001f)
+            assertTrue("Sky must scroll smoothly backward as camera advances", evalA.skyParallaxOffsetX < prevSkyX)
+            assertTrue("Distant horizon must scroll smoothly backward as camera advances", evalA.distantParallaxOffsetX < prevDistX)
+            prevSkyX = evalA.skyParallaxOffsetX
+            prevDistX = evalA.distantParallaxOffsetX
+        }
+
+        // Enclosed indoor Bazaar (isfahan_05 alone) skips outdoor sky & distant horizon cleanly
+        SharedRegionEnvironmentRenderer.evaluateInto(
+            RegionId.ISFAHAN, listOf(slice5), 7950f, 240f, regionDef.totalWorldHeight, 540f, transition, evalA
+        )
+        assertTrue(evalA.isSharedEnvironmentActive)
+        assertTrue("isfahan_05 alone must report fullIndoorEnclosed", evalA.fullIndoorEnclosed)
+        assertFalse(evalA.shouldRenderSharedSky)
+        assertFalse(evalA.shouldRenderSharedDistant)
+
+        // Exiting Bazaar toward riverside (isfahan_05 + isfahan_06) re-enables shared sky/distant for outdoor slice6
+        SharedRegionEnvironmentRenderer.evaluateInto(
+            RegionId.ISFAHAN, listOf(slice5, slice6), 9200f, 140f, regionDef.totalWorldHeight, 540f, transition, evalA
+        )
+        assertFalse(evalA.fullIndoorEnclosed)
+        assertTrue(evalA.shouldRenderSharedSky)
+        assertTrue(evalA.shouldRenderSharedDistant)
+    }
+
+    @Test
+    fun pilotBazaarRoofOcclusionProgressesSmoothlyAndReversesCleanly() {
+        val controller = EnvironmentTransitionController()
+        val state = TransitionEvaluationState()
+        val envEval = SharedRegionEnvironmentEvaluation()
+        val metrics = EnvironmentTransitionController.RoofOcclusionMetrics()
+
+        val slice4 = ActiveSegmentRenderSlice(
+            segmentId = "isfahan_04",
+            styleSourceLevelId = "isfahan_04",
+            visualTheme = StageVisualTheme.ISFAHAN_SIO_SE_POL,
+            worldOffsetX = 4920f,
+            worldOffsetY = 615f,
+            localWidth = 2220f,
+            localHeight = 760f,
+            boundaryGroundYGlobal = 855f
+        )
+        val slice5 = ActiveSegmentRenderSlice(
+            segmentId = "isfahan_05",
+            styleSourceLevelId = "isfahan_05",
+            visualTheme = StageVisualTheme.ISFAHAN_BAZAAR_ARCHES,
+            worldOffsetX = 7140f,
+            worldOffsetY = 175f,
+            localWidth = 2360f,
+            localHeight = 820f,
+            boundaryGroundYGlobal = 560f
+        )
+        val dualSlices = listOf(slice4, slice5)
+
+        var prevOcclusion = 0f
+        var prevCeilingX = 99999f
+        var x = 6700f
+        while (x <= 7580f + 0.01f) {
+            controller.evaluateSlicesInto(dualSlices, x, state)
+            assertTrue(state.roofOcclusionProgress >= prevOcclusion - 0.0001f)
+            prevOcclusion = state.roofOcclusionProgress
+
+            val cameraX = (x - 320f).coerceAtLeast(0f)
+            val seamScreenX = state.seamX - cameraX
+            EnvironmentTransitionController.computeRoofOcclusionMetrics(
+                seamScreenX = seamScreenX,
+                viewWorldW = 960f,
+                worldH = 540f,
+                roofOcclusionProgress = state.roofOcclusionProgress,
+                out = metrics
+            )
+            assertTrue(
+                "Overhead Bazaar ceiling edge must never lag right of lower wall edge (x=$x, ceil=${metrics.ceilingLeftX}, wall=${metrics.wallLeftX})",
+                metrics.ceilingLeftX <= metrics.wallLeftX + 0.001f
+            )
+            assertTrue(
+                "Roof ceiling edge must sweep smoothly leftward as player walks into Bazaar (x=$x, ceil=${metrics.ceilingLeftX}, prev=$prevCeilingX)",
+                metrics.ceilingLeftX <= prevCeilingX + 0.01f
+            )
+            prevCeilingX = metrics.ceilingLeftX
+            x += 20f
+        }
+
+        // At 7580f (before isfahan_04 unloads at 7720f), roof occlusion reaches 1.0 & seals the full viewport
+        controller.evaluateSlicesInto(dualSlices, 7580f, state)
+        assertEquals(1f, state.roofOcclusionProgress, 0.0001f)
+        EnvironmentTransitionController.computeRoofOcclusionMetrics(
+            seamScreenX = state.seamX - 7260f,
+            viewWorldW = 960f,
+            worldH = 540f,
+            roofOcclusionProgress = state.roofOcclusionProgress,
+            out = metrics
+        )
+        assertTrue("Bazaar roof must seal 100% of viewport by end of pilot zone", metrics.fullyEnclosed)
+        assertTrue(metrics.ceilingLeftX <= -20f && metrics.wallLeftX <= -20f)
+        SharedRegionEnvironmentRenderer.evaluateInto(
+            RegionId.ISFAHAN, dualSlices, 7260f, 400f, 1520f, 540f, state, envEval
+        )
+        assertFalse("Full roof enclosure cleanly suppresses redundant outdoor overdraw", envEval.shouldRenderSharedSky)
+
+        // Reverse movement (7580 -> 7140 -> 6700) re-opens shared outdoor sky & retracts roof overhang symmetrically
+        controller.evaluateSlicesInto(dualSlices, 7140f, state)
+        SharedRegionEnvironmentRenderer.evaluateInto(
+            RegionId.ISFAHAN, dualSlices, 6820f, 520f, 1520f, 540f, state, envEval
+        )
+        assertTrue("Shared sky must smoothly re-appear on reverse exit through Bazaar portico", envEval.shouldRenderSharedSky)
+        assertTrue("Shared distant horizon must smoothly re-appear on reverse exit", envEval.shouldRenderSharedDistant)
+        EnvironmentTransitionController.computeRoofOcclusionMetrics(
+            seamScreenX = state.seamX - 6820f,
+            viewWorldW = 960f,
+            worldH = 540f,
+            roofOcclusionProgress = state.roofOcclusionProgress,
+            out = metrics
+        )
+        assertFalse(metrics.fullyEnclosed)
+        assertTrue("Overhead ceiling overhangs further left than lower wall on reverse exit", metrics.ceilingLeftX < metrics.wallLeftX)
+    }
+
+    @Test
+    fun sharedEnvironmentRespawnAndUnloadReloadStayDeterministicWithIntactGameplay() {
+        val isfahanRaw = TestJsonParser(File("src/main/assets/levels/isfahan.json").readText()).parseValue() as List<*>
+        val isfahanLevels = isfahanRaw.map { mapJsonToLevel(it as Map<String, Any?>) }
+        val regionDef = RegionSessionCatalog.buildForRegion(RegionId.ISFAHAN, isfahanLevels)!!
+        val safeRegion = regionDef.copy(
+            startSegmentId = "isfahan_04",
+            segments = regionDef.segments.map { seg ->
+                when (seg.segmentId) {
+                    "isfahan_04" -> seg.copy(
+                        localSpawnX = 1700f,
+                        localSpawnY = 221f,
+                        traps = emptyList(),
+                        checkpoints = listOf(CheckpointDef(id = "shared_cp4", x = 1920f, y = 240f))
+                    )
+                    "isfahan_05" -> seg.copy(traps = emptyList())
+                    else -> seg
+                }
+            }
+        )
+
+        val engine = GameEngine(
+            input = GameInputState(),
+            soundEngine = SoundEngine().apply { updateSettings(music = false, sfx = false) },
+            listener = object : GameSessionListener {
+                override fun onLevelCompleted(elapsedMs: Long, deathsInRun: Int, gemsCollected: Int, totalGems: Int) = Unit
+                override fun onPlayerDied(deathsInRun: Int) = Unit
+            }
+        )
+        engine.loadRegionSession(safeRegion, PlayerSkinCatalog.skins.first())
+        val controller = EnvironmentTransitionController()
+        val transitionState = TransitionEvaluationState()
+        val envBeforeRespawn = SharedRegionEnvironmentEvaluation()
+        val envAfterRespawn = SharedRegionEnvironmentEvaluation()
+
+        val snapInitial = engine.playerSnapshotForTest()
+        val slicesInitial = engine.renderSlicesForTest()
+        controller.evaluateSlicesInto(slicesInitial, snapInitial.x + snapInitial.width * 0.5f, transitionState)
+        SharedRegionEnvironmentRenderer.evaluateInto(
+            RegionId.ISFAHAN,
+            slicesInitial,
+            engine.cameraXForTest(),
+            engine.cameraYForTest(),
+            safeRegion.totalWorldHeight,
+            GameEngine.VIEWPORT_WORLD_HEIGHT,
+            transitionState,
+            envBeforeRespawn
+        )
+        assertTrue(envBeforeRespawn.isSharedEnvironmentActive)
+        assertTrue(envBeforeRespawn.shouldRenderSharedSky)
+
+        // Advance onto checkpoint (6840) and trigger quickRespawn -> state matches exact deterministic curve
+        engine.quickRespawn()
+        repeat(4) { engine.update(0.016f, 1280, 720) }
+        val snapRespawn = engine.playerSnapshotForTest()
+        val slicesRespawn = engine.renderSlicesForTest()
+        controller.evaluateSlicesInto(slicesRespawn, snapRespawn.x + snapRespawn.width * 0.5f, transitionState)
+        SharedRegionEnvironmentRenderer.evaluateInto(
+            RegionId.ISFAHAN,
+            slicesRespawn,
+            engine.cameraXForTest(),
+            engine.cameraYForTest(),
+            safeRegion.totalWorldHeight,
+            GameEngine.VIEWPORT_WORLD_HEIGHT,
+            transitionState,
+            envAfterRespawn
+        )
+        assertEquals(envBeforeRespawn.shouldRenderSharedSky, envAfterRespawn.shouldRenderSharedSky)
+        assertEquals(-engine.cameraXForTest() * 0.03f, envAfterRespawn.skyParallaxOffsetX, 0.01f)
+        assertEquals(-engine.cameraXForTest() * 0.14f, envAfterRespawn.distantParallaxOffsetX, 0.01f)
     }
 
     @Suppress("UNCHECKED_CAST")

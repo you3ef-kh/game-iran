@@ -40,6 +40,7 @@ class TransitionEvaluationState {
     var atmosphereFactor: Float = 0f
     var distantSilhouetteAlpha: Float = 0f
     var canopyFactor: Float = 0f
+    var roofOcclusionProgress: Float = 0f
     var corridorRevealAlpha: Float = 0f
     var lightingWarmth: Float = 0f
 
@@ -56,6 +57,7 @@ class TransitionEvaluationState {
         atmosphereFactor = clamped
         distantSilhouetteAlpha = clamped
         canopyFactor = clamped
+        roofOcclusionProgress = clamped
         corridorRevealAlpha = clamped
         lightingWarmth = clamped * MAX_BACKGROUND_WARMTH
     }
@@ -74,6 +76,19 @@ class TransitionEvaluationState {
  * and transition behavior.
  */
 class EnvironmentTransitionController {
+
+    /**
+     * Pre-allocated container for Bazaar roof progressive sky-occlusion geometry in screen-scaled
+     * world coordinates.
+     */
+    class RoofOcclusionMetrics {
+        var ceilingLeftX: Float = 0f
+        var upperEaveX: Float = 0f
+        var wallLeftX: Float = 0f
+        var upperEaveY: Float = 0f
+        var midVaultY: Float = 0f
+        var fullyEnclosed: Boolean = false
+    }
 
     companion object {
         // Pilot zone for isfahan_04 (boundary 7140, streamInStartX 6600, unloadPreviousAfterX 7720):
@@ -99,6 +114,55 @@ class EnvironmentTransitionController {
         }
 
         fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t.coerceIn(0f, 1f)
+
+        /**
+         * Computes stepped/vaulted Safavid Bazaar roof geometry around [seamScreenX] so the
+         * Bazaar ceiling progressively extends overhead (`ceilingLeftX < wallLeftX`) and then
+         * seals the entire viewport `[-24 .. viewWorldW + 24]` as [roofOcclusionProgress] reaches 1.
+         */
+        fun computeRoofOcclusionMetrics(
+            seamScreenX: Float,
+            viewWorldW: Float,
+            worldH: Float,
+            roofOcclusionProgress: Float,
+            out: RoofOcclusionMetrics = RoofOcclusionMetrics()
+        ): RoofOcclusionMetrics {
+            val r = roofOcclusionProgress.coerceIn(0f, 1f)
+            if (r >= 0.999f) {
+                out.ceilingLeftX = minOf(-24f, seamScreenX - 270f)
+                out.upperEaveX = minOf(-24f, seamScreenX - 155f)
+                out.wallLeftX = minOf(-24f, seamScreenX - 22f)
+                out.upperEaveY = worldH + 40f
+                out.midVaultY = worldH + 40f
+                out.fullyEnclosed = true
+                return out
+            }
+            val approachLead = smoothstepRange(0.0f, 0.70f, r)
+            val enclosureSweep = smoothstepRange(0.62f, 1.0f, r)
+            val wallSweep = smoothstepRange(0.74f, 1.0f, r)
+
+            val outerOverhangBase = seamScreenX - 42f
+            val porticoOverhangX = seamScreenX - 270f
+            val ceilingPreSweep = lerp(outerOverhangBase, porticoOverhangX, approachLead)
+            val ceilingLeft = minOf(ceilingPreSweep, lerp(ceilingPreSweep, -24f, enclosureSweep))
+                .coerceAtMost(viewWorldW + 24f)
+
+            val eavePreSweep = lerp(seamScreenX - 28f, seamScreenX - 155f, approachLead)
+            val eaveSwept = minOf(eavePreSweep, lerp(eavePreSweep, -24f, enclosureSweep))
+                .coerceAtMost(viewWorldW + 24f)
+
+            val wallBase = seamScreenX - 22f
+            val wallLeft = minOf(wallBase, lerp(wallBase, -24f, wallSweep))
+                .coerceAtMost(viewWorldW + 24f)
+
+            out.ceilingLeftX = minOf(ceilingLeft, wallLeft)
+            out.upperEaveX = minOf(maxOf(out.ceilingLeftX, eaveSwept), wallLeft)
+            out.wallLeftX = wallLeft
+            out.upperEaveY = lerp(128f, worldH * 0.56f, r)
+            out.midVaultY = lerp(242f, worldH + 20f, smoothstepRange(0.28f, 1.0f, r))
+            out.fullyEnclosed = out.ceilingLeftX <= -20f && out.wallLeftX <= -20f
+            return out
+        }
 
         /**
          * Derives a bounded pilot [TransitionZoneConfig] from a [SegmentConnection] if it represents
@@ -145,6 +209,7 @@ class EnvironmentTransitionController {
         out.atmosphereFactor = smoothstepRange(0.00f, 0.78f, raw)
         out.distantSilhouetteAlpha = smoothstepRange(0.05f, 0.68f, raw)
         out.canopyFactor = smoothstepRange(0.18f, 0.88f, raw)
+        out.roofOcclusionProgress = smoothstepRange(0.05f, 0.96f, raw)
         out.corridorRevealAlpha = smoothstepRange(0.30f, 0.96f, raw)
         out.lightingWarmth = eased * TransitionEvaluationState.MAX_BACKGROUND_WARMTH
         return out
@@ -193,6 +258,7 @@ class EnvironmentTransitionController {
         out.atmosphereFactor = smoothstepRange(0.00f, 0.78f, raw)
         out.distantSilhouetteAlpha = smoothstepRange(0.05f, 0.68f, raw)
         out.canopyFactor = smoothstepRange(0.18f, 0.88f, raw)
+        out.roofOcclusionProgress = smoothstepRange(0.05f, 0.96f, raw)
         out.corridorRevealAlpha = smoothstepRange(0.30f, 0.96f, raw)
         out.lightingWarmth = eased * TransitionEvaluationState.MAX_BACKGROUND_WARMTH
     }

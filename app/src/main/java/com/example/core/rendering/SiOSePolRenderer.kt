@@ -85,8 +85,8 @@ class SiOSePolRenderer {
                 am.open(path).use { stream -> BitmapFactory.decodeStream(stream, null, opts) }
             }.getOrNull()
 
-            assets.sky = decode(AssetPaths.SKY)
-            assets.distantLandscape = decode(AssetPaths.DISTANT_LANDSCAPE)
+            assets.sky = SharedRegionEnvironmentRenderer.obtainSharedSky(context)
+            assets.distantLandscape = SharedRegionEnvironmentRenderer.obtainSharedDistantLandscape(context)
             assets.bridgeMain = decode(AssetPaths.BRIDGE_MAIN)
             assets.riverWater = decode(AssetPaths.RIVER_WATER)
             assets.waterReflections = decode(AssetPaths.WATER_REFLECTIONS)
@@ -113,30 +113,33 @@ class SiOSePolRenderer {
         viewWorldW: Float,
         worldH: Float,
         worldTime: Float,
-        ambientEffectsEnabled: Boolean
+        ambientEffectsEnabled: Boolean,
+        skipSharedSkyAndDistant: Boolean = false
     ) {
         val horizonY = worldH * 0.56f
 
-        // 1. Sunset Sky Bitmap (slow horizontal pan, anchored to top of sky through horizon)
-        val skyBmp = assets.sky
-        if (skyBmp != null && !skyBmp.isRecycled) {
-            val skyAspect = skyBmp.width.toFloat() / skyBmp.height.toFloat()
-            val skyDrawH = maxOf(horizonY + 26f, viewWorldW / skyAspect)
-            val skyDrawW = skyDrawH * skyAspect
-            val maxPan = (skyDrawW - viewWorldW).coerceAtLeast(0f)
-            val panX = -(cameraX * 0.03f).coerceIn(0f, maxPan)
-            srcRect.set(0, 0, skyBmp.width, skyBmp.height)
-            dstRect.set(panX, 0f, panX + maxOf(skyDrawW, viewWorldW), skyDrawH)
-            bitmapPaint.alpha = 255
-            canvas.drawBitmap(skyBmp, srcRect, dstRect, bitmapPaint)
-        } else {
-            // Headless / fallback warm sunset sun halo
-            val sunX = viewWorldW * 0.24f - cameraX * 0.02f
-            val sunY = horizonY - 58f
-            fillPaint.color = Color.argb(65, 255, 232, 165)
-            canvas.drawCircle(sunX, sunY, 64f, fillPaint)
-            fillPaint.color = Color.argb(165, 255, 244, 200)
-            canvas.drawCircle(sunX, sunY, 34f, fillPaint)
+        // 1. Sunset Sky Bitmap (skipped when Layer A Region-Wide Shared Sky already rendered it once)
+        if (!skipSharedSkyAndDistant) {
+            val skyBmp = assets.sky
+            if (skyBmp != null && !skyBmp.isRecycled) {
+                val skyAspect = skyBmp.width.toFloat() / skyBmp.height.toFloat()
+                val skyDrawH = maxOf(horizonY + 26f, viewWorldW / skyAspect)
+                val skyDrawW = skyDrawH * skyAspect
+                val maxPan = (skyDrawW - viewWorldW).coerceAtLeast(0f)
+                val panX = -(cameraX * 0.03f).coerceIn(0f, maxPan)
+                srcRect.set(0, 0, skyBmp.width, skyBmp.height)
+                dstRect.set(panX, 0f, panX + maxOf(skyDrawW, viewWorldW), skyDrawH)
+                bitmapPaint.alpha = 255
+                canvas.drawBitmap(skyBmp, srcRect, dstRect, bitmapPaint)
+            } else {
+                // Headless / fallback warm sunset sun halo
+                val sunX = viewWorldW * 0.24f - cameraX * 0.02f
+                val sunY = horizonY - 58f
+                fillPaint.color = Color.argb(65, 255, 232, 165)
+                canvas.drawCircle(sunX, sunY, 64f, fillPaint)
+                fillPaint.color = Color.argb(165, 255, 244, 200)
+                canvas.drawCircle(sunX, sunY, 34f, fillPaint)
+            }
         }
 
         // Subtle gliding birds in upper sky if ambient effects are enabled
@@ -153,33 +156,35 @@ class SiOSePolRenderer {
             }
         }
 
-        // 2. Distant Zagros & Isfahan Riverside Foliage Silhouette (0.14x parallax)
-        val landscapeBmp = assets.distantLandscape
-        if (landscapeBmp != null && !landscapeBmp.isRecycled) {
-            val tileW = 860f
-            val tileH = tileW * (landscapeBmp.height.toFloat() / landscapeBmp.width.toFloat())
-            val startX = wrapOffset(-(cameraX * 0.14f), tileW) - tileW
-            srcRect.set(0, 0, landscapeBmp.width, landscapeBmp.height)
-            bitmapPaint.alpha = 255
-            var lx = startX
-            while (lx < viewWorldW + tileW) {
-                dstRect.set(lx, horizonY - tileH + 14f, lx + tileW, horizonY + 14f)
-                canvas.drawBitmap(landscapeBmp, srcRect, dstRect, bitmapPaint)
-                lx += tileW
-            }
-        } else {
-            fillPaint.color = 0xFF8C6B78.toInt()
-            var mx = wrapOffset(-(cameraX * 0.14f), 440f) - 440f
-            while (mx < viewWorldW + 440f) {
-                path.reset()
-                path.moveTo(mx, horizonY + 10f)
-                path.lineTo(mx + 140f, horizonY - 82f)
-                path.lineTo(mx + 290f, horizonY - 46f)
-                path.lineTo(mx + 440f, horizonY - 96f)
-                path.lineTo(mx + 440f, horizonY + 10f)
-                path.close()
-                canvas.drawPath(path, fillPaint)
-                mx += 440f
+        // 2. Distant Zagros & Isfahan Riverside Foliage Silhouette (skipped when Region-Wide Distant Horizon rendered it once)
+        if (!skipSharedSkyAndDistant) {
+            val landscapeBmp = assets.distantLandscape
+            if (landscapeBmp != null && !landscapeBmp.isRecycled) {
+                val tileW = 860f
+                val tileH = tileW * (landscapeBmp.height.toFloat() / landscapeBmp.width.toFloat())
+                val startX = wrapOffset(-(cameraX * 0.14f), tileW) - tileW
+                srcRect.set(0, 0, landscapeBmp.width, landscapeBmp.height)
+                bitmapPaint.alpha = 255
+                var lx = startX
+                while (lx < viewWorldW + tileW) {
+                    dstRect.set(lx, horizonY - tileH + 14f, lx + tileW, horizonY + 14f)
+                    canvas.drawBitmap(landscapeBmp, srcRect, dstRect, bitmapPaint)
+                    lx += tileW
+                }
+            } else {
+                fillPaint.color = 0xFF8C6B78.toInt()
+                var mx = wrapOffset(-(cameraX * 0.14f), 440f) - 440f
+                while (mx < viewWorldW + 440f) {
+                    path.reset()
+                    path.moveTo(mx, horizonY + 10f)
+                    path.lineTo(mx + 140f, horizonY - 82f)
+                    path.lineTo(mx + 290f, horizonY - 46f)
+                    path.lineTo(mx + 440f, horizonY - 96f)
+                    path.lineTo(mx + 440f, horizonY + 10f)
+                    path.close()
+                    canvas.drawPath(path, fillPaint)
+                    mx += 440f
+                }
             }
         }
 
