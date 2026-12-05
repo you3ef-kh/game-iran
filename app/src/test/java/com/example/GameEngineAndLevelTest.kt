@@ -10,6 +10,7 @@ import com.example.core.physics.PhysicsSystem
 import com.example.core.rendering.EnvironmentTransitionController
 import com.example.core.rendering.SharedRegionEnvironmentEvaluation
 import com.example.core.rendering.SharedRegionEnvironmentRenderer
+import com.example.core.rendering.SiOSePolRenderer
 import com.example.core.rendering.TransitionEvaluationState
 import com.example.data.local.LevelProgressEntity
 import com.example.data.repositories.GameRepository
@@ -2772,6 +2773,115 @@ class GameEngineAndLevelTest {
         assertEquals(envBeforeRespawn.shouldRenderSharedSky, envAfterRespawn.shouldRenderSharedSky)
         assertEquals(-engine.cameraXForTest() * 0.03f, envAfterRespawn.skyParallaxOffsetX, 0.01f)
         assertEquals(-engine.cameraXForTest() * 0.14f, envAfterRespawn.distantParallaxOffsetX, 0.01f)
+    }
+
+    @Test
+    fun siOSePolIsolatedBridgeLandmarkIsRgbaSingleInstanceAndAspectPreserving() {
+        val bridgeFile = File("src/main/assets/levels/isfahan/sio_se_pol/architecture/bridge_main.png")
+        assertTrue("Missing Si-o-se-pol bridge_main.png", bridgeFile.exists())
+        val bytes = bridgeFile.readBytes()
+
+        // Parse PNG IHDR & IDAT chunks cleanly on JVM
+        var pos = 8
+        var pngW = 0
+        var pngH = 0
+        var bitDepth = 0
+        var colorType = 0
+        val idatOut = java.io.ByteArrayOutputStream()
+        while (pos + 8 <= bytes.size) {
+            val len = java.nio.ByteBuffer.wrap(bytes, pos, 4).int
+            val type = String(bytes, pos + 4, 4, Charsets.US_ASCII)
+            if (type == "IHDR") {
+                val hdr = java.nio.ByteBuffer.wrap(bytes, pos + 8, len)
+                pngW = hdr.int
+                pngH = hdr.int
+                bitDepth = hdr.get().toInt() and 0xFF
+                colorType = hdr.get().toInt() and 0xFF
+            } else if (type == "IDAT") {
+                idatOut.write(bytes, pos + 8, len)
+            }
+            pos += 12 + len
+        }
+        assertEquals(2172, pngW)
+        assertEquals(408, pngH)
+        assertEquals(8, bitDepth)
+        assertEquals("bridge_main.png must be true RGBA (PNG colorType 6)", 6, colorType)
+
+        // Decompress IDAT & check alpha channel transparency on top border & lower arch band
+        val raw = java.util.zip.InflaterInputStream(
+            java.io.ByteArrayInputStream(idatOut.toByteArray())
+        ).use { it.readBytes() }
+        val stride = 1 + pngW * 4
+        assertEquals(pngH * stride, raw.size)
+
+        // Row 0 filter 0 or Paeth-reconstructed: decode full RGBA scanlines to inspect real alpha
+        val prev = ByteArray(pngW * 4)
+        val cur = ByteArray(pngW * 4)
+        var topRowZeroAlpha = 0
+        var archBandZeroAlpha = 0
+        var archBandOpaque = 0
+        var idx = 0
+        val archStartY = (pngH * 3) / 4
+        val archEndY = (pngH * 7) / 8
+        for (y in 0 until pngH) {
+            val ft = raw[idx++].toInt() and 0xFF
+            System.arraycopy(raw, idx, cur, 0, pngW * 4)
+            idx += pngW * 4
+            when (ft) {
+                1 -> for (i in 4 until pngW * 4) cur[i] = ((cur[i].toInt() and 0xFF) + (cur[i - 4].toInt() and 0xFF)).toByte()
+                2 -> for (i in 0 until pngW * 4) cur[i] = ((cur[i].toInt() and 0xFF) + (prev[i].toInt() and 0xFF)).toByte()
+                3 -> for (i in 0 until pngW * 4) {
+                    val a = if (i >= 4) cur[i - 4].toInt() and 0xFF else 0
+                    val b = prev[i].toInt() and 0xFF
+                    cur[i] = ((cur[i].toInt() and 0xFF) + ((a + b) ushr 1)).toByte()
+                }
+                4 -> for (i in 0 until pngW * 4) {
+                    val a = if (i >= 4) cur[i - 4].toInt() and 0xFF else 0
+                    val b = prev[i].toInt() and 0xFF
+                    val c = if (i >= 4) prev[i - 4].toInt() and 0xFF else 0
+                    val pa = kotlin.math.abs(b - c)
+                    val pb = kotlin.math.abs(a - c)
+                    val pc = kotlin.math.abs(a + b - 2 * c)
+                    val pr = when {
+                        pa <= pb && pa <= pc -> a
+                        pb <= pc -> b
+                        else -> c
+                    }
+                    cur[i] = ((cur[i].toInt() and 0xFF) + pr).toByte()
+                }
+            }
+            System.arraycopy(cur, 0, prev, 0, pngW * 4)
+            if (y == 0) {
+                for (x in 0 until pngW step 8) {
+                    if ((cur[x * 4 + 3].toInt() and 0xFF) == 0) topRowZeroAlpha++
+                }
+            }
+            if (y in archStartY..archEndY) {
+                for (x in (pngW / 10) until (pngW * 9 / 10) step 8) {
+                    val a = cur[x * 4 + 3].toInt() and 0xFF
+                    if (a < 10) archBandZeroAlpha++
+                    else if (a > 200) archBandOpaque++
+                }
+            }
+        }
+        assertTrue("Top border of bridge_main.png must be transparent sky cutout", topRowZeroAlpha > (pngW / 16))
+        assertTrue("Arch openings must remain transparent to reveal shared sky/distant horizon", archBandZeroAlpha > 500)
+        assertTrue("Bridge stone masonry & piers must remain opaque", archBandOpaque > 500)
+
+        // Verify non-tiled single-landmark placement geometry & exact aspect ratio across camera travel
+        val placement = SiOSePolRenderer.BridgeLandmarkPlacement()
+        val expectedAspect = pngW.toFloat() / pngH.toFloat()
+        var prevLeftX = Float.POSITIVE_INFINITY
+        var camX = -480f
+        while (camX <= 1920f) {
+            SiOSePolRenderer.computeBridgeLandmarkPlacement(pngW, pngH, camX, worldH = 540f, out = placement)
+            assertEquals("Bridge width/height must preserve exact 2172:408 aspect ratio", expectedAspect, placement.width / placement.height, 0.0005f)
+            assertTrue("Single landmark must scroll continuously without wrap/jump resets (camX=$camX, left=${placement.leftX}, prev=$prevLeftX)", placement.leftX < prevLeftX)
+            assertTrue("Open sky must remain above bridge top", placement.topY > 60f)
+            assertTrue("Bridge base must sit cleanly on river surface", placement.bottomY in 310f..365f)
+            prevLeftX = placement.leftX
+            camX += 60f
+        }
     }
 
     @Suppress("UNCHECKED_CAST")

@@ -67,6 +67,58 @@ class SiOSePolRenderer {
     private val dstRect = RectF()
     private val tempRect = RectF()
     private val path = Path()
+    private val bridgePlacement = BridgeLandmarkPlacement()
+
+    /**
+     * Pre-allocated screen-space placement for the single continuous Si-o-se-pol landmark
+     * (`ZERO` per-frame allocations inside render).
+     */
+    class BridgeLandmarkPlacement {
+        var leftX: Float = 0f
+        var topY: Float = 0f
+        var rightX: Float = 0f
+        var bottomY: Float = 0f
+        var width: Float = 0f
+        var height: Float = 0f
+    }
+
+    companion object {
+        const val BRIDGE_LANDMARK_HEIGHT = 204f
+        const val BRIDGE_LANDMARK_START_X = 36f
+        const val BRIDGE_PARALLAX_FACTOR = 0.24f
+        const val DEFAULT_BRIDGE_SOURCE_WIDTH = 2172
+        const val DEFAULT_BRIDGE_SOURCE_HEIGHT = 408
+
+        /**
+         * Computes screen-space placement for the single non-tiled Si-o-se-pol architectural
+         * landmark while strictly preserving its source aspect ratio (`srcWidth / srcHeight`).
+         */
+        fun computeBridgeLandmarkPlacement(
+            srcWidth: Int,
+            srcHeight: Int,
+            cameraX: Float,
+            worldH: Float,
+            out: BridgeLandmarkPlacement = BridgeLandmarkPlacement()
+        ): BridgeLandmarkPlacement {
+            val safeW = if (srcWidth > 0) srcWidth else DEFAULT_BRIDGE_SOURCE_WIDTH
+            val safeH = if (srcHeight > 0) srcHeight else DEFAULT_BRIDGE_SOURCE_HEIGHT
+            val aspect = safeW.toFloat() / safeH.toFloat()
+            val height = BRIDGE_LANDMARK_HEIGHT
+            val width = height * aspect
+            val horizonY = worldH * 0.56f
+            val riverTopY = horizonY + 4f
+            val baseY = riverTopY + 14f
+            val leftX = BRIDGE_LANDMARK_START_X - cameraX * BRIDGE_PARALLAX_FACTOR
+
+            out.leftX = leftX
+            out.topY = baseY - height
+            out.rightX = leftX + width
+            out.bottomY = baseY
+            out.width = width
+            out.height = height
+            return out
+        }
+    }
 
     /**
      * Decodes and caches all Si-o-se-pol textures ONCE before the render loop runs.
@@ -229,14 +281,21 @@ class SiOSePolRenderer {
             canvas.drawRect(0f, riverTopY, viewWorldW, riverBottomY, fillPaint)
         }
 
-        // 4. Si-o-se-pol Bridge Reflection on Zayandeh Rud (0.36x parallax, aligned with bridge)
-        val bridgeH = 136f
-        val bridgeW = 980f
-        val bridgeBaseY = riverTopY + 14f
-        val bridgeStartX = wrapOffset(-(cameraX * 0.36f), bridgeW) - bridgeW
+        // 4. Single continuous Si-o-se-pol Landmark Placement (0.24x parallax, strict aspect ratio)
+        val bridgeBmp = assets.bridgeMain
+        val placement = computeBridgeLandmarkPlacement(
+            srcWidth = if (bridgeBmp != null && !bridgeBmp.isRecycled) bridgeBmp.width else DEFAULT_BRIDGE_SOURCE_WIDTH,
+            srcHeight = if (bridgeBmp != null && !bridgeBmp.isRecycled) bridgeBmp.height else DEFAULT_BRIDGE_SOURCE_HEIGHT,
+            cameraX = cameraX,
+            worldH = worldH,
+            out = bridgePlacement
+        )
 
+        // Bridge Reflection on Zayandeh Rud aligned 1:1 beneath the single bridge landmark
         val reflBmp = assets.waterReflections
-        if (reflBmp != null && !reflBmp.isRecycled) {
+        if (reflBmp != null && !reflBmp.isRecycled &&
+            placement.rightX >= -30f && placement.leftX <= viewWorldW + 30f
+        ) {
             val reflH = 88f
             val strips = if (ambientEffectsEnabled) 4 else 1
             val srcStep = reflBmp.height / strips
@@ -247,34 +306,35 @@ class SiOSePolRenderer {
                     sin((worldTime * 1.9f + s * 1.3f).toDouble()).toFloat() * (3.5f + s * 1.6f)
                 } else 0f
                 srcRect.set(0, s * srcStep, reflBmp.width, (s + 1) * srcStep)
-                var rfx = bridgeStartX + waveX
-                while (rfx < viewWorldW + bridgeW) {
-                    val ry = bridgeBaseY - 2f + s * dstStep
-                    dstRect.set(rfx, ry, rfx + bridgeW, ry + dstStep)
-                    canvas.drawBitmap(reflBmp, srcRect, dstRect, reflectionPaint)
-                    rfx += bridgeW
-                }
+                val ry = placement.bottomY - 6f + s * dstStep
+                dstRect.set(placement.leftX + waveX, ry, placement.rightX + waveX, ry + dstStep)
+                canvas.drawBitmap(reflBmp, srcRect, dstRect, reflectionPaint)
             }
         }
 
-        // 5. Authentic Si-o-se-pol Bridge (continuous horizontal flat roofline, pointed arches, zero Khaju pavilion)
-        val bridgeBmp = assets.bridgeMain
-        if (bridgeBmp != null && !bridgeBmp.isRecycled) {
-            srcRect.set(0, 0, bridgeBmp.width, bridgeBmp.height)
-            bitmapPaint.alpha = 255
-            var bx = bridgeStartX
-            while (bx < viewWorldW + bridgeW) {
-                dstRect.set(bx, bridgeBaseY - bridgeH, bx + bridgeW, bridgeBaseY)
-                canvas.drawBitmap(bridgeBmp, srcRect, dstRect, bitmapPaint)
-                bx += bridgeW
-            }
-        } else {
-            drawFallbackSiOSePolBridge(canvas, bridgeStartX, viewWorldW + bridgeW, bridgeBaseY, bridgeH)
-        }
+        // 5. Authentic Si-o-se-pol Bridge rendered ONCE as a continuous architectural landmark
+        drawSiOSePolBridgeLandmark(canvas, bridgeBmp, placement, viewWorldW)
 
         // Soft warm atmospheric haze band along distant waterline for clear foreground/background separation
         fillPaint.color = Color.argb(30, 255, 224, 178)
         canvas.drawRect(0f, riverTopY + 56f, viewWorldW, riverBottomY, fillPaint)
+    }
+
+    private fun drawSiOSePolBridgeLandmark(
+        canvas: Canvas,
+        bridgeBmp: Bitmap?,
+        placement: BridgeLandmarkPlacement,
+        viewWorldW: Float
+    ) {
+        if (placement.rightX < -16f || placement.leftX > viewWorldW + 16f) return
+        if (bridgeBmp != null && !bridgeBmp.isRecycled) {
+            srcRect.set(0, 0, bridgeBmp.width, bridgeBmp.height)
+            dstRect.set(placement.leftX, placement.topY, placement.rightX, placement.bottomY)
+            bitmapPaint.alpha = 255
+            canvas.drawBitmap(bridgeBmp, srcRect, dstRect, bitmapPaint)
+        } else {
+            drawFallbackSiOSePolBridge(canvas, placement.leftX, placement.rightX, placement.bottomY, placement.height)
+        }
     }
 
     /**
@@ -507,22 +567,21 @@ class SiOSePolRenderer {
         baseY: Float,
         bridgeH: Float
     ) {
-        val span = 540f
-        var bx = startX
-        while (bx < endX) {
-            fillPaint.color = 0xFFD98E55.toInt()
-            canvas.drawRect(bx, baseY - bridgeH, bx + span, baseY, fillPaint)
-            fillPaint.color = 0xFFE9AF76.toInt()
-            canvas.drawRect(bx, baseY - bridgeH, bx + span, baseY - bridgeH + 14f, fillPaint)
-            fillPaint.color = 0xFF3E2924.toInt()
-            for (a in 0..7) {
-                val ax = bx + 20f + a * 65f
-                tempRect.set(ax, baseY - 58f, ax + 40f, baseY)
-                canvas.drawRoundRect(tempRect, 20f, 20f, fillPaint)
-                tempRect.set(ax + 7f, baseY - 104f, ax + 33f, baseY - 72f)
-                canvas.drawRoundRect(tempRect, 12f, 12f, fillPaint)
-            }
-            bx += span
+        val totalW = (endX - startX).coerceAtLeast(1f)
+        fillPaint.color = 0xFFD98E55.toInt()
+        canvas.drawRect(startX, baseY - bridgeH, endX, baseY, fillPaint)
+        fillPaint.color = 0xFFE9AF76.toInt()
+        canvas.drawRect(startX, baseY - bridgeH, endX, baseY - bridgeH + 14f, fillPaint)
+        fillPaint.color = 0xFF3E2924.toInt()
+        val archCount = 14
+        val step = totalW / archCount
+        for (a in 0 until archCount) {
+            val ax = startX + a * step + step * 0.16f
+            val aw = step * 0.68f
+            tempRect.set(ax, baseY - bridgeH * 0.42f, ax + aw, baseY)
+            canvas.drawRoundRect(tempRect, aw * 0.5f, aw * 0.5f, fillPaint)
+            tempRect.set(ax + aw * 0.16f, baseY - bridgeH * 0.78f, ax + aw * 0.84f, baseY - bridgeH * 0.52f)
+            canvas.drawRoundRect(tempRect, aw * 0.28f, aw * 0.28f, fillPaint)
         }
     }
 
